@@ -1,5 +1,19 @@
 # SYMPHONY Changelog
 
+## [2.5] - 2026-11-28
+
+### Changed
+- **Release version:** Updated Android `versionName` to `2.5` and incremented `versionCode` to `45`.
+- **Release source:** Prepared a fresh release from the latest committed `main` branch snapshot.
+- **Release automation:** Updated GitHub release workflow defaults and trigger to publish the v2.5 APK set; aligned the Play Store AAB workflow's version checks for a later, separately requested store build.
+
+### Release scope
+- This is a version refresh/repackaging of the current source snapshot. No new application features or fixes are claimed in this entry.
+- Universal, uncompressed universal, vivo Origin Island and Android 7 legacy APKs are built separately and must pass signature verification and checksum generation before publication.
+- Physical-device installation, in-place upgrade, playback, launcher icon switching and vivo OriginOS behaviour remain device-validation tasks.
+
+---
+
 ## [2.3] - 2026-11-28
 
 ### Changed
