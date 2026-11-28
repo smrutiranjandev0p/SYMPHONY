@@ -1,6 +1,6 @@
 <p align="center">
   <!-- LOCKED BRAND ASSET: Keep this exact banner path unless the owner explicitly requests a replacement. -->
-  <img src="assets/symphony-v1.4-banner.jpg.png" alt="SYMPHONY v2.5 product showcase — Flow, Appearance, Listening Statistics and Library" width="100%" />
+  <img src="assets/symphony-v1.4-banner.jpg.png" alt="SYMPHONY v2.3 product showcase — Flow, Appearance, Listening Statistics and Library" width="100%" />
 </p>
 
 <p align="center"><strong>Your music. In motion.</strong><br/>
