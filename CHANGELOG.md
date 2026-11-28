@@ -1,5 +1,20 @@
 # SYMPHONY Changelog
 
+## [2.3] - 2026-11-28
+
+### Changed
+- **Play Store compatibility:** Raised target SDK to Android 16 (API 36) for new Google Play app submission requirements.
+- **Version metadata:** Set `versionName` to `2.3` and Android `versionCode` to `43`.
+- **Splash identity:** Carries forward the verified current Purple Glass splash artwork reference from the corrected v2.2 test build.
+
+### Release preparation
+- GitHub APK release and Play Store Android App Bundle are built as separate deliverables.
+- A dedicated Play Store AAB workflow is added for signed `bundleRelease` output.
+- Store listing, privacy policy, Data safety, content rating, app access, permission declarations, closed testing and production access remain Play Console tasks and must be completed before public launch.
+- **Device validation:** v2.2 corrected splash build was confirmed working by the developer. The v2.3 target-SDK update still requires regression and device testing.
+
+---
+
 ## [2.2] - 2026-11-28
 
 ### Fixed
