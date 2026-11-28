@@ -4,14 +4,21 @@
 
 ### Changed
 - **Release version:** Updated Android `versionName` to `2.5` and incremented `versionCode` to `45`.
-- **Release source:** Prepared a fresh release from the latest committed `main` branch snapshot.
-- **Release automation:** Updated GitHub release workflow defaults and trigger to publish the v2.5 APK set; aligned the Play Store AAB workflow's version checks for a later, separately requested store build.
+- **Release source:** Packaged the latest committed `main` branch snapshot.
+- **Release automation:** Updated the GitHub release workflow and aligned the Play Store AAB workflow's version checks for a separately requested store build.
 
-### Release scope
-- This is a version refresh/repackaging of the current source snapshot. No new application features or fixes are claimed in this entry.
-- Universal, uncompressed universal, vivo Origin Island and Android 7 legacy APKs are built separately and must pass signature verification and checksum generation before publication.
-- Physical-device installation, in-place upgrade, playback, launcher icon switching and vivo OriginOS behaviour remain device-validation tasks.
+### Published release
+- **GitHub Release:** [SYMPHONY 2.5](https://github.com/smrutiranjandev0p/SYMPHONY/releases/tag/2.5) is published (not a draft or prerelease).
+- **APK build:** [Workflow #246](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46175694241) completed successfully.
+- **Release publication:** [Workflow #15](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46175694173) completed successfully, including all four APK builds, signature verification, checksum generation and GitHub Release publication.
+- **Debug build:** [Workflow #112](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46175671086) completed successfully.
+- **Assets:** Universal, Universal Uncompressed, vivo Origin Island and Android 7 legacy APKs are attached, together with `SHA256SUMS.txt`.
+- **Android metadata:** `versionName 2.5`, `versionCode 45`, `targetSdk 36`, `compileSdk 37`.
 
+### Scope and validation
+- This is a version refresh/repackaging of the latest `main` source snapshot. No new application features or fixes are claimed in this release.
+- CI confirms the automated build, signing and publication steps completed. Physical-device installation, in-place upgrade, launcher icon switching, vivo OriginOS integration and hardware-specific playback/audio behaviour still require device testing.
+- The Google Play AAB build and Play Console submission are separate tasks and were not run as part of this GitHub APK release.
 ---
 
 ## [2.3] - 2026-11-28
