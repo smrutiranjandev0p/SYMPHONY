@@ -29,7 +29,7 @@ A native Android music player built around immersive Flow discovery, flexible pl
 
 ## Download
 
-**SYMPHONY 2.5** is built from the latest `main` branch snapshot. The release workflow publishes the verified APK variants to the [v2.5 release page](https://github.com/smrutiranjandev0p/SYMPHONY/releases/tag/2.5) after CI completes.
+**SYMPHONY 2.5** is published from the latest `main` branch snapshot. The release workflow completed successfully, verified the APK signatures, generated SHA-256 checksums and attached all four APK variants to the [v2.5 release page](https://github.com/smrutiranjandev0p/SYMPHONY/releases/tag/2.5).
 
 | Package | Compatibility | Download |
 | --- | --- | --- |
@@ -180,11 +180,12 @@ SYMPHONY/
 
 ## Current version and verification
 
-- **Version:** SYMPHONY 2.5 — release candidate prepared from the latest `main` branch snapshot.
-- **Android version metadata:** `versionName 2.5`, `versionCode 45`, `targetSdk 36`.
-- **Release assets:** Universal, Universal Uncompressed, vivo Origin Island and Android 7 legacy APK variants are built by the dedicated release workflow, with APK signature verification and SHA-256 checksums before publication.
-- **Source scope:** This version refresh packages the latest committed application source; it does not claim additional feature changes beyond the current `main` branch.
-- **Device verification:** CI results do not replace physical-device installation, in-place upgrade, launcher icon switching, vivo OriginOS integration and playback/audio testing.
+- **Version:** SYMPHONY 2.5 — published GitHub release, tag `2.5`.
+- **Android version metadata:** `versionName 2.5`, `versionCode 45`, `targetSdk 36`, `compileSdk 37`.
+- **Release assets:** Universal, Universal Uncompressed, vivo Origin Island and Android 7 legacy APKs, plus `SHA256SUMS.txt`, are attached to the [published release](https://github.com/smrutiranjandev0p/SYMPHONY/releases/tag/2.5).
+- **Release CI:** [Release workflow #15](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46175694173), [APK build #246](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46175694241) and [debug build #112](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46175671086) completed successfully.
+- **Source scope:** This is a version refresh/repackaging of the latest committed `main` snapshot; no new application features or fixes are claimed for v2.5.
+- **Device verification:** CI success does not prove physical-device installation, in-place upgrade, launcher icon switching, vivo OriginOS integration or hardware-specific playback/audio behaviour. These remain device-validation tasks.
 
 ## Project principles
 
