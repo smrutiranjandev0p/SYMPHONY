@@ -174,12 +174,10 @@ SYMPHONY/
 │   ├── architecture/       # Architecture notes
 │   ├── design/             # UI and design decisions
 │   ├── development/        # Developer and release guides
-│   ├── play-store/         # Store checklist and privacy policy
-│   └── archive/            # Retired workflows and inherited resources
+│   └── play-store/         # Store checklist and privacy policy
 ├── .github/
 │   ├── ISSUE_TEMPLATE/     # Bug and feature request forms
-│   ├── workflows/          # CI, debug, release and Pages automation
-│   └── triggers/archive/   # Historical marker records (not active)
+│   └── workflows/          # CI, debug, release and Pages automation
 ├── AGENTS.md               # Repository engineering instructions
 ├── CHANGELOG.md            # Version history
 ├── CONTRIBUTING.md

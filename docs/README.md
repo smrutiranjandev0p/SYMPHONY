@@ -31,9 +31,8 @@ This directory is the documentation home for the SYMPHONY Android project. The r
 - [Google Play launch checklist](play-store/README.md)
 - [Privacy policy source](play-store/privacy-policy.html)
 
-## Repository maintenance
+## Repository automation
 
 - [GitHub Actions and repository automation](../.github/README.md)
-- [Archived historical materials](archive/README.md)
 
-Keep release history in the changelog and current installation guidance in the root README. Historical experiments and inherited resources belong in the archive, not in active workflow or contributor instructions.
+Release history belongs in the changelog, current installation guidance belongs in the root README, and active publishing instructions belong in the release procedure.

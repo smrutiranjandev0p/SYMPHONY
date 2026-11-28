@@ -1,1 +1,0 @@
-SYMPHONY 1.3 release trigger — publish tag 1.3

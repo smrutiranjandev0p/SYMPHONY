@@ -1,3 +1,0 @@
-SYMPHONY 2.2 release trigger
-Includes Android splash logo correction and glossy dimensional Flow Heartfall lighting.
-Android versionCode: 42

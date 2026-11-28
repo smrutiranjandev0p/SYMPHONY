@@ -18,7 +18,6 @@ Release publishing and Play Store bundle generation are intentionally manual. A 
 
 - [ISSUE_TEMPLATE/](ISSUE_TEMPLATE/) contains bug-report and feature-request forms.
 - [dependabot.yml](dependabot.yml) configures dependency update proposals.
-- Archived one-time release marker files are kept under [triggers/archive/](triggers/archive/). They are not active triggers.
 
 ## Release process
 

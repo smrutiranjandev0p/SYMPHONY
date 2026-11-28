@@ -1,3 +1,0 @@
-SYMPHONY 2.5 GitHub release trigger
-Android release APKs; versionName 2.5; versionCode 45.
-Build from the latest main branch snapshot; publish only after APK signature verification and SHA-256 checksum generation.
