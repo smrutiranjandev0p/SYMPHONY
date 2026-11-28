@@ -1,6 +1,6 @@
 <p align="center">
   <!-- LOCKED BRAND ASSET: Keep this exact banner path unless the owner explicitly requests a replacement. -->
-  <img src="assets/symphony-v1.4-banner.jpg.png" alt="SYMPHONY v2.3 product showcase — Flow, Appearance, Listening Statistics and Library" width="100%" />
+  <img src="assets/symphony-v1.4-banner.jpg.png" alt="SYMPHONY v2.5 product showcase — Flow, Appearance, Listening Statistics and Library" width="100%" />
 </p>
 
 <p align="center"><strong>Your music. In motion.</strong><br/>
@@ -169,20 +169,12 @@ SYMPHONY/
 │       ├── res/            # Android resources and launcher icons
 │       └── cpp/            # Native audio and DSP components
 ├── audio/                  # USB audio driver module
-├── assets/                 # App identity, logo and showcase artwork
-├── docs/
-│   ├── architecture/       # Architecture notes
-│   ├── design/             # UI and design decisions
-│   ├── development/        # Developer and release guides
-│   └── play-store/         # Store checklist and privacy policy
-├── .github/
-│   ├── ISSUE_TEMPLATE/     # Bug and feature request forms
-│   └── workflows/          # CI, debug, release and Pages automation
-├── AGENTS.md               # Repository engineering instructions
-├── CHANGELOG.md            # Version history
-├── CONTRIBUTING.md
-├── DESIGN.md               # UI and interaction rules
-├── SECURITY.md
+├── assets/                 # Branding and showcase artwork
+├── docs/                   # Design and implementation notes
+├── .github/workflows/      # CI, APK builds and release automation
+├── AGENTS.md
+├── CHANGELOG.md
+├── DESIGN.md
 └── README.md
 ```
 
