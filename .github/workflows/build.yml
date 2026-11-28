@@ -5,12 +5,18 @@ on:
     branches: [ main, master, 'feat/**', 'feature/**' ]
     paths-ignore:
       - '**.md'
+      - 'docs/**'
+      - 'assets/**'
+      - '.github/triggers/**'
       - 'Screenshot/**'
       - '**.yml'
   pull_request:
     branches: [ main, master ]
     paths-ignore:
       - '**.md'
+      - 'docs/**'
+      - 'assets/**'
+      - '.github/triggers/**'
       - 'Screenshot/**'
       - '**.yml'
   workflow_dispatch:
