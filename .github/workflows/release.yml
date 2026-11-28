@@ -14,7 +14,7 @@ on:
       release_name:
         description: 'Release Title (e.g., SYMPHONY 2.2)'
         required: true
-        default: 'SYMPHONY 2.2'
+        default: 'SYMPHONY 2.3'
       release_notes:
         description: 'Changelog / Release Notes'
         required: false
@@ -221,7 +221,7 @@ jobs:
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           tag_name: ${{ inputs.tag_name || '2.3' }}
-          name: ${{ inputs.release_name || 'SYMPHONY 2.2' }}
+          name: ${{ inputs.release_name || 'SYMPHONY 2.3' }}
           body_path: release_body.md
           files: |
             final_apk/*.apk
