@@ -169,12 +169,22 @@ SYMPHONY/
 │       ├── res/            # Android resources and launcher icons
 │       └── cpp/            # Native audio and DSP components
 ├── audio/                  # USB audio driver module
-├── assets/                 # Branding and showcase artwork
-├── docs/                   # Design and implementation notes
-├── .github/workflows/      # CI, APK builds and release automation
-├── AGENTS.md
-├── CHANGELOG.md
-├── DESIGN.md
+├── assets/                 # App identity, logo and showcase artwork
+├── docs/
+│   ├── architecture/       # Architecture notes
+│   ├── design/             # UI and design decisions
+│   ├── development/        # Developer and release guides
+│   ├── play-store/         # Store checklist and privacy policy
+│   └── archive/            # Retired workflows and inherited resources
+├── .github/
+│   ├── ISSUE_TEMPLATE/     # Bug and feature request forms
+│   ├── workflows/          # CI, debug, release and Pages automation
+│   └── triggers/archive/   # Historical marker records (not active)
+├── AGENTS.md               # Repository engineering instructions
+├── CHANGELOG.md            # Version history
+├── CONTRIBUTING.md
+├── DESIGN.md               # UI and interaction rules
+├── SECURITY.md
 └── README.md
 ```
 
