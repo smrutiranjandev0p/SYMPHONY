@@ -1,10 +1,7 @@
-# Archived workflow trigger markers
+# Archived workflow markers
 
-This directory preserves one-off marker files formerly kept in the repository root. These files are historical records only; they do not trigger workflows.
+The files in [archive/](archive/) are preserved release and Play Store marker records from earlier repository automation.
 
-Release publishing and Google Play AAB builds are started manually from GitHub Actions using `workflow_dispatch`.
+They are historical only and are not read by any active workflow. Release publishing and Google Play AAB builds now use manual `workflow_dispatch` runs.
 
-- Release workflow: [release.yml](../workflows/release.yml)
-- Play Store AAB workflow: [play-store-aab.yml](../workflows/play-store-aab.yml)
-
-Manual dispatch avoids accidentally publishing an old or duplicate release when archived marker files are reorganised. For a new release, review version metadata and release notes, then run the relevant workflow manually.
+See the [GitHub configuration guide](../README.md) and the [release procedure](../../docs/development/RELEASING.md) for the supported process.
