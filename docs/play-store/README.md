@@ -1,14 +1,14 @@
 # SYMPHONY — Google Play launch checklist
 
-This checklist tracks preparation for the first Google Play publication. It is not a declaration that the app is already policy-compliant or approved.
+This checklist tracks preparation for the first Google Play publication. The current app version is v2.5 (versionCode 45), but the GitHub APK release is separate from Google Play delivery. This is not a declaration that the app is already policy-compliant or approved.
 
 ## Build configuration
 
 - [x] Package ID: `com.symphony.app` (must remain unchanged after first Play upload)
-- [x] Version name: `2.3`
-- [x] Version code: `43`
+- [x] Version name: `2.5` (current GitHub APK release)
+- [x] Version code: `45`
 - [x] Target SDK: Android 16 / API 36
-- [ ] Build and inspect signed Android App Bundle (`.aab`)
+- [ ] Build and inspect signed Android App Bundle (`.aab`) — separate from the published GitHub APK release; no Play Store AAB has been built for v2.5 yet
 - [ ] Enrol in Play App Signing; securely retain the upload keystore and credentials outside source control
 - [ ] Verify signing certificate continuity and app bundle contents
 
