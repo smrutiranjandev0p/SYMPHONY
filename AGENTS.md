@@ -6,8 +6,8 @@ For any UI or visual work, also read [DESIGN.md](DESIGN.md).
 ## 0. App overview
 
 SYMPHONY is an independent native Android music player written in Kotlin and Jetpack
-Compose (`com.symphony.app`). The current published release is `2.0` (Android
-`versionCode 40`); v1.5 is the previous release. Its four primary destinations are Flow, Home, Statistics and
+Compose (`com.symphony.app`). The current release target is `2.5` (Android
+`versionCode 45`); check GitHub Releases and Actions before describing it as published. Its four primary destinations are Flow, Home, Statistics and
 Library. Alongside YouTube Music browsing and playback, it includes offline
 downloads, local device audio, Spotify playlist imports/Canvas, Last.fm
 scrobbling and statistics, podcasts, Listen Together (`jam`), Discord Rich
@@ -18,7 +18,7 @@ and bit-perfect USB DAC output).
 ### Modules and build
 
 - **`:app`** — main Android application (`compileSdk 37`, default `minSdk 29` or
-  `-PminSdk=24`, `targetSdk 35`, JVM 17). Build types: `debug`, `release`
+  `-PminSdk=24`, `targetSdk 36`, JVM 17). Build types: `debug`, `release`
   (R8 + resource shrinking), `rawRelease` (release-signed without shrinking).
   `-PvivoOrigin=true` switches `applicationId` to `com.tencent.qqmusic`.
 - **`:audio:decent-usb-audio-driver`** — C++/CMake USB audio driver library
