@@ -8,6 +8,8 @@ dependencies {
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
     implementation(compose.materialIconsExtended)
+    // Java Sound MP3 decoder SPI; WAV and AIFF are supported by the JDK.
+    implementation("com.googlecode.soundlibs:mp3spi:1.9.5.4")
 }
 
 compose.desktop {
