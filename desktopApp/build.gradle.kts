@@ -6,8 +6,8 @@ plugins {
 
 dependencies {
     implementation(compose.desktop.currentOs)
-    implementation("org.jetbrains.compose.material3:material3:1.10.3")
-    implementation("org.jetbrains.compose.material:material-icons-extended:1.10.3")
+    implementation(compose.material3)
+    implementation(compose.materialIconsExtended)
 }
 
 compose.desktop {
