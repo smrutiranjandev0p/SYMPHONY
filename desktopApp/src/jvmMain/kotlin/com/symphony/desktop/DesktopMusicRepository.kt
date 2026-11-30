@@ -122,13 +122,32 @@ class DesktopMusicRepository(
     }
 
     private fun findThumbnail(root: JSONObject): String? {
-        val all = mutableListOf<JSONObject>()
-        collectObjects(root, "thumbnails", all)
-        return all.asSequence().flatMap { obj ->
-            val array = obj.optJSONArray("thumbnails")
-            if (array == null) emptySequence() else (0 until array.length()).asSequence().mapNotNull { array.optJSONObject(it) }
-        }.mapNotNull { it.optString("url").takeIf(String::isNotBlank) }
-            .lastOrNull()
+        fun find(value: Any?): String? = when (value) {
+            is JSONObject -> {
+                val thumbnails = value.optJSONArray("thumbnails")
+                val fromArray = thumbnails?.let { array ->
+                    (0 until array.length()).mapNotNull { index ->
+                        array.optJSONObject(index)?.optString("url")?.takeIf(String::isNotBlank)
+                    }.lastOrNull()
+                }
+                fromArray ?: run {
+                    val keys = value.keys()
+                    var found: String? = null
+                    while (keys.hasNext() && found == null) found = find(value.opt(keys.next()))
+                    found
+                }
+            }
+            is JSONArray -> {
+                var found: String? = null
+                for (index in 0 until value.length()) {
+                    if (found != null) break
+                    found = find(value.opt(index))
+                }
+                found
+            }
+            else -> null
+        }
+        return find(root)
             ?.replace("w60-h60", "w544-h544")
             ?.replace("w120-h120", "w544-h544")
     }
