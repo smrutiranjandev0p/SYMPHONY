@@ -1,5 +1,19 @@
 # SYMPHONY Changelog
 
+## [2.6] - 2026-11-30
+
+### Changed
+- **YouTube extractor updates:** Updated InnerTubeX from `0.11.2` to `0.13.2`, NewPipe Extractor from `v0.26.5` to `v0.27.1`, and jsoup from `1.18.3` to `1.24.1`.
+- **InnerTubeX compatibility:** Updated the stream-capability adapter for the four-argument API. HLS and bounded-range audio remain enabled; SABR and progressive/muxed streams remain disabled for SYMPHONY's audio-only playback path.
+- **Release update details:** The GitHub release workflow now uses the matching version section from this changelog when manual release notes are not supplied. Manually supplied notes still take precedence, and a missing version section stops the release.
+
+### Validation
+- **Automated regression/build checks:** GitHub Actions Build SYMPHONY APK #335 completed successfully, including download/playback/scrobbler regression tests, release APK build, APK signature verification, checksum generation and artifact upload.
+- **Release-note extraction:** Validated matching-version extraction for `2.6` and `v2.6`, manual-note precedence, and rejection when a version section is missing.
+- **Release status:** Prepared for the next release; not merged, built as a v2.6 release package, or published. Physical-device streaming and in-place upgrade testing remain pending.
+
+---
+
 ## [2.5] - 2026-11-28
 
 ### Changed
