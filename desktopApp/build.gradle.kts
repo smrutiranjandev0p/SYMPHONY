@@ -22,7 +22,7 @@ dependencies {
     // reflective adapter compatible with the Android compiler metadata boundary.
     runtimeOnly("com.github.MetrolistGroup.innertubex:innertubex:v0.13.2")
     implementation("io.ktor:ktor-client-core:3.6.0")
-    runtimeOnly("io.ktor:ktor-client-cio:3.6.0")
+    implementation("io.ktor:ktor-client-cio:3.6.0")
 
     // FFmpeg-backed Windows decoding for Opus/WebM/AAC and streamed HTTPS sources.
     implementation("org.bytedeco:javacv:1.5.14")
