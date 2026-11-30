@@ -19,6 +19,10 @@ on:
       - "settings.gradle.kts"
       - ".github/workflows/desktop-build.yml"
 
+concurrency:
+  group: desktop-build-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
