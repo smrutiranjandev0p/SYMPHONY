@@ -15,6 +15,23 @@ dependencies {
     implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.26.5")
     // Embedded tag and cover-art reader used by the Windows Flow/library views.
     implementation("net.jthink:jaudiotagger:3.0.1")
+    implementation("org.json:json:20250517")
+    implementation("org.jsoup:jsoup:1.18.3")
+
+    // InnerTubeX has a Kotlin Multiplatform JVM target. Runtime-only keeps the
+    // reflective adapter compatible with the Android compiler metadata boundary.
+    runtimeOnly("com.github.MetrolistGroup.innertubex:innertubex:v0.13.2")
+    implementation("io.ktor:ktor-client-core:3.6.0")
+    runtimeOnly("io.ktor:ktor-client-cio:3.6.0")
+
+    // FFmpeg-backed Windows decoding for Opus/WebM/AAC and streamed HTTPS sources.
+    implementation("org.bytedeco:javacv:1.5.14")
+    implementation("org.bytedeco:ffmpeg:8.1.2-1.5.14")
+    runtimeOnly("org.bytedeco:javacpp:1.5.14:windows-x86_64")
+    runtimeOnly("org.bytedeco:ffmpeg:8.1.2-1.5.14:windows-x86_64")
+
+    // Global Windows media-key handling (Play/Pause, Next, Previous).
+    implementation("com.github.kwhat:jnativehook:2.2.2")
 }
 
 compose.desktop {
