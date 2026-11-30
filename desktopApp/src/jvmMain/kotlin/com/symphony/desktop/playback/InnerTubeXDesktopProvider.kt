@@ -135,6 +135,7 @@ class InnerTubeXDesktopProvider : AudioSourceProvider, AutoCloseable {
                 headers = headers,
                 expiresAtEpochMs = expires,
                 provider = id,
+                loudnessDb = decimalProperty(result, "loudnessDb"),
             )
         } catch (cancel: CancellationException) {
             throw cancel
@@ -169,6 +170,9 @@ class InnerTubeXDesktopProvider : AudioSourceProvider, AutoCloseable {
 
     private fun numberProperty(receiver: Any, name: String): Long? =
         (property(receiver, name) as? Number)?.toLong()
+
+    private fun decimalProperty(receiver: Any, name: String): Double? =
+        (property(receiver, name) as? Number)?.toDouble()
 
     private fun property(receiver: Any, name: String): Any? {
         val suffix = name.replaceFirstChar { it.uppercase() }
