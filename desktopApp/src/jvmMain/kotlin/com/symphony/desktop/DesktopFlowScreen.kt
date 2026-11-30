@@ -75,6 +75,7 @@ fun DesktopFlowScreen(
     tracks: List<DesktopTrack>,
     currentIndex: Int,
     isPlaying: Boolean,
+    audioLevel: Float,
     favorites: Set<String>,
     artworkStyle: String,
     heartfallEnabled: Boolean,
@@ -121,6 +122,7 @@ fun DesktopFlowScreen(
             FlowDesktopPage(
                 track = track,
                 isPlaying = active,
+                audioLevel = if (selected) audioLevel else 0f,
                 isLiked = track.stableId in favorites,
                 artworkStyle = artworkStyle,
                 heartfallEnabled = heartfallEnabled,
@@ -139,6 +141,7 @@ fun DesktopFlowScreen(
 private fun FlowDesktopPage(
     track: DesktopTrack,
     isPlaying: Boolean,
+    audioLevel: Float,
     isLiked: Boolean,
     artworkStyle: String,
     heartfallEnabled: Boolean,
@@ -186,7 +189,7 @@ private fun FlowDesktopPage(
                 ),
             ),
         )
-        if (auraEnabled) FlowDesktopAura()
+        if (auraEnabled) FlowDesktopAura(audioLevel)
         if (heartfallEnabled) FlowDesktopHeartfall()
         FlowDesktopArtworkBorder(artworkStyle)
 
@@ -309,14 +312,17 @@ private fun FlowDesktopArtworkBorder(style: String) {
 }
 
 @Composable
-private fun FlowDesktopAura() {
+private fun FlowDesktopAura(audioLevel: Float) {
     val transition = rememberInfiniteTransition(label = "flow-aura")
-    val alpha by transition.animateFloat(
-        initialValue = 0.09f,
-        targetValue = 0.24f,
+    val idlePulse by transition.animateFloat(
+        initialValue = 0.055f,
+        targetValue = 0.10f,
         animationSpec = infiniteRepeatable(tween(1800), repeatMode = RepeatMode.Reverse),
-        label = "flow-aura-alpha",
+        label = "flow-aura-idle",
     )
+    // The active intensity comes from the Windows mixer meter; idle animation
+    // remains subtle when a driver does not expose level data.
+    val alpha = (idlePulse + audioLevel.coerceIn(0f, 1f) * 0.34f).coerceIn(0.04f, 0.42f)
     Box(
         Modifier.fillMaxSize().background(
             Brush.radialGradient(
