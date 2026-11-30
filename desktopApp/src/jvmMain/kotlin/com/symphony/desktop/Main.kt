@@ -59,6 +59,10 @@ private fun SymphonyDesktop() {
     var duration by remember { mutableFloatStateOf(1f) }
     var volume by remember { mutableFloatStateOf(store.volume) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var flowArtworkStyle by remember { mutableStateOf(store.flowArtworkStyle) }
+    var flowHeartfallEnabled by remember { mutableStateOf(store.flowHeartfallEnabled) }
+    var flowAuraEnabled by remember { mutableStateOf(store.flowAuraEnabled) }
+    val flowTracks = remember(tracks) { tracks.map(DesktopTrackMetadata::read) }
 
     DisposableEffect(player) { onDispose { player.close() } }
     LaunchedEffect(player, repeatMode, shuffle, tracks, currentIndex) {
@@ -175,7 +179,43 @@ private fun SymphonyDesktop() {
             Text("WINDOWS EDITION  •  PREVIEW", color = Muted, fontSize = 9.sp)
         }
 
-        Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 34.dp, vertical = 26.dp)) {
+        Column(Modifier.weight(1f).fillMaxHeight().padding(
+            horizontal = if (selectedPage == "Flow") 14.dp else 34.dp,
+            vertical = if (selectedPage == "Flow") 14.dp else 26.dp,
+        )) {
+            if (selectedPage == "Flow") {
+                DesktopFlowScreen(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    tracks = flowTracks,
+                    currentIndex = currentIndex,
+                    isPlaying = playing,
+                    favorites = favorites,
+                    artworkStyle = flowArtworkStyle,
+                    heartfallEnabled = flowHeartfallEnabled,
+                    auraEnabled = flowAuraEnabled,
+                    onPlayTrack = ::playTrack,
+                    onTogglePlayback = { index ->
+                        try {
+                            if (currentIndex == index) {
+                                player.toggle()
+                                playing = player.isPlaying()
+                            } else playTrack(index)
+                        } catch (error: Exception) {
+                            errorMessage = error.message ?: "Unable to control playback"
+                        }
+                    },
+                    onToggleFavorite = { track ->
+                        favorites = if (track.stableId in favorites) favorites - track.stableId else favorites + track.stableId
+                        store.favoritePaths = favorites
+                    },
+                    onOpenLibrary = { selectedPage = "Library" },
+                    onOpenSettings = { selectedPage = "Settings" },
+                    onToggleAura = {
+                        flowAuraEnabled = !flowAuraEnabled
+                        store.flowAuraEnabled = flowAuraEnabled
+                    },
+                )
+            } else {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column {
                     Text(selectedPage.uppercase(), color = Violet, fontSize = 11.sp, letterSpacing = 2.sp)
@@ -267,6 +307,31 @@ private fun SymphonyDesktop() {
                         Text("Desktop settings", fontSize = 21.sp, fontWeight = FontWeight.Bold)
                         Text("Your imported library, favorites, playback mode and volume are saved locally and restored when SYMPHONY opens.", color = Muted, fontSize = 12.sp)
                         HorizontalDivider(color = Muted.copy(alpha = 0.22f))
+                        Text("Flow artwork frame", fontWeight = FontWeight.SemiBold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("titanium", "crystal", "aurora", "obsidian", "prism", "none").forEach { style ->
+                                FilterChip(
+                                    selected = flowArtworkStyle == style,
+                                    onClick = { flowArtworkStyle = style; store.flowArtworkStyle = style },
+                                    label = { Text(style.replaceFirstChar { it.uppercase() }) },
+                                )
+                            }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Heartfall", modifier = Modifier.weight(1f))
+                            Switch(checked = flowHeartfallEnabled, onCheckedChange = {
+                                flowHeartfallEnabled = it
+                                store.flowHeartfallEnabled = it
+                            })
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Audio-reactive aura", modifier = Modifier.weight(1f))
+                            Switch(checked = flowAuraEnabled, onCheckedChange = {
+                                flowAuraEnabled = it
+                                store.flowAuraEnabled = it
+                            })
+                        }
+                        HorizontalDivider(color = Muted.copy(alpha = 0.22f))
                         Text("Keyboard shortcuts", fontWeight = FontWeight.SemiBold)
                         Text("Space  —  Play / pause", color = Muted, fontSize = 12.sp)
                         Text("Left / Right  —  Seek 5 seconds", color = Muted, fontSize = 12.sp)
@@ -314,6 +379,7 @@ private fun SymphonyDesktop() {
                         }
                     }
                 }
+            }
             }
             errorMessage?.let { Spacer(Modifier.height(6.dp)); Text(it, color = Color(0xFFFF9292), fontSize = 12.sp) }
             Spacer(Modifier.height(12.dp))
