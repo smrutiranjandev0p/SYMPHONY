@@ -37,6 +37,7 @@ class DesktopDspProcessor {
     private var configuredSignature = ""
     private var bassGainDb = 3.0f
     private var targetLoudnessDb = -14.0f
+    private var adaptiveNormalizerGain = 1.0
 
     @Synchronized
     fun setEqualizerGains(gains: FloatArray) {
@@ -66,9 +67,26 @@ class DesktopDspProcessor {
         if (pcm.isEmpty() || channels <= 0) return
         configure(sampleRate.coerceAtLeast(8_000))
         val volume = masterVolume.coerceIn(0f, 1f).toDouble()
-        val normalizeGain = if (normalizationEnabled && sourceLoudnessDb != null && sourceLoudnessDb.isFinite()) {
+        val normalizeGain = if (!normalizationEnabled) {
+            adaptiveNormalizerGain = 1.0
+            1.0
+        } else if (sourceLoudnessDb != null && sourceLoudnessDb.isFinite()) {
+            adaptiveNormalizerGain = 1.0
             10.0.pow(((targetLoudnessDb - sourceLoudnessDb).coerceIn(-12.0, 6.0)) / 20.0)
-        } else 1.0
+        } else {
+            // Fallback for local files / providers without loudness tags.
+            // Slow gain convergence avoids audible pumping between PCM blocks.
+            var energy = 0.0
+            for (sample in pcm) {
+                val normalized = sample / 32768.0
+                energy += normalized * normalized
+            }
+            val rms = kotlin.math.sqrt(energy / pcm.size).coerceAtLeast(0.025)
+            val targetRms = 10.0.pow(targetLoudnessDb.toDouble() / 20.0).coerceIn(0.08, 0.28)
+            val requested = (targetRms / rms).coerceIn(0.55, 2.8)
+            adaptiveNormalizerGain += (requested - adaptiveNormalizerGain) * 0.045
+            adaptiveNormalizerGain.coerceIn(0.55, 2.8)
+        }
         val clarityGain = if (studioClarityEnabled) 1.04 else 1.0
         val totalGain = volume * normalizeGain * clarityGain
         var frame = 0
