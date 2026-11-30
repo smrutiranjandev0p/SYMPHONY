@@ -13,6 +13,18 @@ class DesktopSettingsStore {
         get() = prefs.get("theme", "dark")
         set(value) = prefs.put("theme", value)
 
+    var flowArtworkStyle: String
+        get() = prefs.get("flowArtworkStyle", "titanium")
+        set(value) = prefs.put("flowArtworkStyle", value)
+
+    var flowHeartfallEnabled: Boolean
+        get() = prefs.getBoolean("flowHeartfallEnabled", true)
+        set(value) = prefs.putBoolean("flowHeartfallEnabled", value)
+
+    var flowAuraEnabled: Boolean
+        get() = prefs.getBoolean("flowAuraEnabled", true)
+        set(value) = prefs.putBoolean("flowAuraEnabled", value)
+
     var volume: Float
         get() = prefs.getFloat("volume", 0.85f).coerceIn(0f, 1f)
         set(value) = prefs.putFloat("volume", value.coerceIn(0f, 1f))
