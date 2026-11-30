@@ -209,6 +209,11 @@ class DesktopPlaybackEngine : AutoCloseable {
                 line.drain()
                 currentPosition = currentDuration.takeIf { it > 0L } ?: currentPosition
             }
+        } catch (error: LinkageError) {
+            if (!stopRequested) {
+                failure = "Windows FFmpeg runtime could not load: " + (error.message ?: error.javaClass.simpleName)
+                requestedPlaying = false
+            }
         } catch (error: Exception) {
             if (!stopRequested) {
                 failure = error.message ?: error.javaClass.simpleName
