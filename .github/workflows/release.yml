@@ -12,7 +12,7 @@ on:
         required: true
         default: 'SYMPHONY 2.5'
       release_notes:
-        description: 'Changelog / Release Notes'
+        description: 'Optional release notes; when blank, the matching version section is read from CHANGELOG.md'
         required: false
         default: ''
 
@@ -180,7 +180,7 @@ jobs:
       - name: Prepare Release Notes & Compatibility Notice
         env:
           TAG: ${{ inputs.tag_name || '2.5' }}
-          NOTES: ${{ inputs.release_notes || 'SYMPHONY 2.5 is a version refresh of the latest main-branch codebase. No additional feature changes are claimed in this release. See CHANGELOG.md for release details.' }}
+          NOTES: ${{ inputs.release_notes }}
         run: |
           cat << 'EOF' | sed 's/^ *//' > notice.md
           ### 📦 Download Packages & Compatibility
@@ -203,6 +203,22 @@ jobs:
           EOF
 
           sed -i "s/__TAG__/${TAG}/g" notice.md
+
+          # When no notes are supplied manually, publish the exact version
+          # section from CHANGELOG.md so the Android in-app updater shows
+          # the real changes for this release instead of a generic message.
+          if [ -z "$(printf '%s' "$NOTES" | tr -d '[:space:]')" ]; then
+            CHANGELOG_VERSION="${TAG#v}"
+            NOTES="$(awk -v tag="$CHANGELOG_VERSION" '
+              index($0, "## [" tag "]") == 1 { found=1; print; next }
+              found && /^## \[/ { exit }
+              found { print }
+            ' CHANGELOG.md)"
+            if [ -z "$(printf '%s' "$NOTES" | tr -d '[:space:]')" ]; then
+              echo "::error::No CHANGELOG.md section found for release tag $TAG. Add ## [$CHANGELOG_VERSION] before publishing or provide release_notes."
+              exit 1
+            fi
+          fi
 
           if echo "$NOTES" | grep -q "android7"; then
             printf "%s\n" "$NOTES" > release_body.md
