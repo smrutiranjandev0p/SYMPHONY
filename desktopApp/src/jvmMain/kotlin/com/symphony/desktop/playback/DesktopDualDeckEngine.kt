@@ -156,6 +156,8 @@ class DesktopDualDeckEngine : AutoCloseable {
 
     fun isPlaying(): Boolean = decks[activeDeck].isPlaying()
 
+    fun isCrossfading(): Boolean = transitionThread?.isAlive == true
+
     fun audioLevel(): Float = maxOf(decks[0].audioLevel(), decks[1].audioLevel())
 
     fun positionMs(): Long = decks[activeDeck].positionMs()
