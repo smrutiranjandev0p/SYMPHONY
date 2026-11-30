@@ -11,7 +11,7 @@ on:
       - "settings.gradle.kts"
       - ".github/workflows/desktop-build.yml"
   push:
-    branches: [desktop]
+    branches: [Desktop-SYMPHONY]
     paths:
       - "desktopApp/**"
       - "gradle/**"
@@ -36,9 +36,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
       - name: Compile desktop application
-        run: .\gradlew.bat :desktopApp:compileKotlin
+        run: .\\gradlew.bat :desktopApp:compileKotlin
       - name: Package Windows EXE
-        run: .\gradlew.bat :desktopApp:packageExe
+        run: .\\gradlew.bat :desktopApp:packageExe
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
