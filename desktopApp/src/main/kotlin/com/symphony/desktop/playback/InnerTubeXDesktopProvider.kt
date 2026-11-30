@@ -117,10 +117,12 @@ class InnerTubeXDesktopProvider : AudioSourceProvider, AutoCloseable {
             val resolvedId = stringProperty(result, "videoId") ?: return null
             val url = stringProperty(result, "audioUrl") ?: return null
             if (resolvedId != videoId || !url.startsWith("https://")) return null
-            val headers = property(result, "headers") as? Map<*, *>
-                ?.mapNotNull { (key, value) ->
-                    (key as? String)?.let { name -> (value as? String)?.let { name to it } }
-                }?.toMap().orEmpty()
+            val rawHeaders = property(result, "headers") as? Map<*, *> ?: emptyMap<Any?, Any?>()
+            val headers = rawHeaders.entries.mapNotNull { entry ->
+                val name = entry.key as? String
+                val value = entry.value as? String
+                if (name.isNullOrBlank() || value.isNullOrBlank()) null else name to value
+            }.toMap()
             val metadata = property(result, "mediaMetadata")
             val seconds = metadata?.let { numberProperty(it, "durationSeconds") }
             val expires = url.substringAfter("expire=", "").substringBefore('&').toLongOrNull()?.times(1_000L)

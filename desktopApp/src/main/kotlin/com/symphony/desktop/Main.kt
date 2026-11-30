@@ -502,7 +502,7 @@ private fun SymphonyDesktop() {
                         Card(Modifier.weight(1f).fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel)) {
                             Column(Modifier.fillMaxSize().padding(25.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text("Flow appearance", fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                                Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                                     listOf("titanium","crystal","aurora","obsidian","prism","none").forEach { style ->
                                         FilterChip(selected = artworkStyle == style, onClick = { artworkStyle = style; store.flowArtworkStyle = style }, label = { Text(style.replaceFirstChar { it.uppercase() }) })
                                     }
