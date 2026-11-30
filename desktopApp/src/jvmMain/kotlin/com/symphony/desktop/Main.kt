@@ -215,7 +215,7 @@ private fun SymphonyDesktop() {
 
     fun downloadTrack(track: DesktopTrack) {
         if (!track.isOnline) { infoText = "This track is already local."; return }
-        val safeName = track.title.replace(Regex("[\\\\/:*?""<>|]"), "_") + ".audio"
+        val safeName = track.title.replace(Regex("[^a-zA-Z0-9._ -]"), "_") + ".audio"
         val chooser = JFileChooser().apply {
             dialogTitle = "Save audio"
             selectedFile = File(System.getProperty("user.home"), "Downloads/" + safeName)
