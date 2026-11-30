@@ -34,6 +34,7 @@ class DesktopDspProcessor {
     private var filters = Array(15) { Biquad() }
     private var bassFilter = Biquad()
     private var configuredRate = 0
+    private var configuredSignature = ""
     private var bassGainDb = 3.0f
     private var targetLoudnessDb = -14.0f
 
@@ -98,12 +99,15 @@ class DesktopDspProcessor {
     }
 
     private fun configure(sampleRate: Int) {
-        if (sampleRate == configuredRate) return
+        val bass = if (studioClarityEnabled) 3.2f else if (bassEnhancementEnabled) bassGainDb else 0f
+        val signature = "${sampleRate}|${equalizerEnabled}|${studioClarityEnabled}|${bassEnhancementEnabled}|" +
+            gainsDb.joinToString(",")
+        if (signature == configuredSignature) return
         configuredRate = sampleRate
+        configuredSignature = signature
         filters = Array(15) { index ->
             Biquad.peaking(sampleRate.toDouble(), BAND_FREQUENCIES_HZ[index], Q, gainsDb[index].toDouble())
         }
-        val bass = if (studioClarityEnabled) 3.2f else bassGainDb
         bassFilter = Biquad.peaking(sampleRate.toDouble(), 72.0, 0.80, bass.toDouble())
     }
 
