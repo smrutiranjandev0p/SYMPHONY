@@ -40,14 +40,18 @@ fun main() = application {
 
 @Composable
 private fun SymphonyDesktop() {
+    val store = remember { DesktopSettingsStore() }
     var selectedPage by remember { mutableStateOf("Flow") }
-    var tracks by remember { mutableStateOf(emptyList<File>()) }
+    var tracks by remember { mutableStateOf(store.libraryPaths.map(::File).filter { it.isFile }) }
+    var favorites by remember { mutableStateOf(store.favoritePaths) }
+    var shuffle by remember { mutableStateOf(store.shuffle) }
+    var repeatMode by remember { mutableStateOf(store.repeatMode) }
     val player = remember { DesktopPlaybackEngine() }
     var currentIndex by remember { mutableIntStateOf(-1) }
     var playing by remember { mutableStateOf(false) }
     var position by remember { mutableFloatStateOf(0f) }
     var duration by remember { mutableFloatStateOf(1f) }
-    var volume by remember { mutableFloatStateOf(0.85f) }
+    var volume by remember { mutableFloatStateOf(store.volume) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(player) { onDispose { player.close() } }
@@ -68,6 +72,7 @@ private fun SymphonyDesktop() {
             player.play()
             currentIndex = index
             playing = true
+            store.incrementPlayCount(tracks[index].absolutePath)
             errorMessage = null
         } catch (error: Exception) {
             errorMessage = error.message ?: "Unable to play this audio file"
@@ -82,6 +87,7 @@ private fun SymphonyDesktop() {
         }
         if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
             tracks = (tracks + chooser.selectedFiles).distinctBy { it.absolutePath }
+            store.libraryPaths = tracks.map { it.absolutePath }
         }
     }
 
@@ -98,7 +104,7 @@ private fun SymphonyDesktop() {
                 }
             }
             Spacer(Modifier.height(42.dp))
-            listOf("Flow", "Home", "Statistics", "Library").forEach { page ->
+            listOf("Flow", "Home", "Statistics", "Library", "Favorites", "Sound Lab", "Settings").forEach { page ->
                 val active = selectedPage == page
                 Row(
                     Modifier.fillMaxWidth().padding(vertical = 4.dp)
@@ -126,6 +132,9 @@ private fun SymphonyDesktop() {
                         "Flow" -> "Feel every moment."
                         "Home" -> "Your music universe."
                         "Statistics" -> "Your listening story."
+                        "Favorites" -> "Your saved tracks."
+                        "Sound Lab" -> "Playback controls."
+                        "Settings" -> "Desktop preferences."
                         else -> "Your collection."
                     }, fontSize = 30.sp, fontWeight = FontWeight.Bold)
                 }
@@ -181,11 +190,13 @@ private fun SymphonyDesktop() {
                     }
                 } else {
                     LazyColumn(Modifier.fillMaxSize().padding(10.dp)) {
-                        itemsIndexed(tracks) { index, file ->
-                            val active = index == currentIndex
+                        val listToShow = if (selectedPage == "Favorites") tracks.filter { it.absolutePath in favorites } else tracks
+                        itemsIndexed(listToShow) { _, file ->
+                            val trackIndex = tracks.indexOf(file)
+                            val active = trackIndex == currentIndex
                             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
                                 .background(if (active) Color(0xFF27213B) else Color.Transparent, RoundedCornerShape(14.dp))
-                                .clickable { playTrack(index) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                .clickable { playTrack(trackIndex) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Surface(Modifier.size(46.dp), RoundedCornerShape(12.dp), color = Color(0xFF30294A)) {
                                     Box(contentAlignment = Alignment.Center) { Text("♫", color = Color(0xFFD9CCFF), fontSize = 24.sp) }
                                 }
@@ -196,6 +207,15 @@ private fun SymphonyDesktop() {
                                     Text(file.parent ?: "Local file", color = Muted, fontSize = 11.sp, maxLines = 1)
                                 }
                                 Text(if (active && playing) "PLAYING" else "▶", color = if (active) Violet else Muted, fontSize = 11.sp)
+                                Text(
+                                    if (file.absolutePath in favorites) "♥" else "♡",
+                                    modifier = Modifier.clickable {
+                                        favorites = if (file.absolutePath in favorites) favorites - file.absolutePath else favorites + file.absolutePath
+                                        store.favoritePaths = favorites
+                                    }.padding(start = 12.dp, end = 8.dp),
+                                    color = if (file.absolutePath in favorites) Color(0xFFFF6B81) else Muted,
+                                    fontSize = 18.sp
+                                )
                             }
                         }
                     }
@@ -214,14 +234,34 @@ private fun SymphonyDesktop() {
                         Text(tracks.getOrNull(currentIndex)?.nameWithoutExtension ?: "Nothing playing", fontWeight = FontWeight.SemiBold, maxLines = 1)
                         Text(if (currentIndex >= 0) "Local audio" else "Choose a track", color = Muted, fontSize = 11.sp)
                     }
-                    Text("‹", Modifier.clickable { if (currentIndex > 0) playTrack(currentIndex - 1) }.padding(8.dp),
-                        color = Color.White, fontSize = 26.sp)
+                    Text("⤨", Modifier.clickable { shuffle = !shuffle; store.shuffle = shuffle }.padding(7.dp),
+                        color = if (shuffle) Violet else Muted, fontSize = 18.sp)
+                    Text("‹", Modifier.clickable {
+                        if (position > 3000f) { player.seekTo(0); position = 0f }
+                        else if (currentIndex > 0) playTrack(currentIndex - 1)
+                    }.padding(8.dp), color = Color.White, fontSize = 26.sp)
                     Text(if (playing) "Ⅱ" else "▶", Modifier.clickable {
                         try { if (currentIndex >= 0) { player.toggle(); playing = player.isPlaying() } }
                         catch (error: Exception) { errorMessage = error.message }
                     }.padding(10.dp), color = Violet, fontSize = 24.sp)
-                    Text("›", Modifier.clickable { if (currentIndex + 1 < tracks.size) playTrack(currentIndex + 1) }.padding(8.dp),
-                        color = Color.White, fontSize = 26.sp)
+                    Text("›", Modifier.clickable {
+                        val next = when {
+                            repeatMode == "one" && currentIndex >= 0 -> currentIndex
+                            shuffle && tracks.size > 1 -> tracks.indices.filter { it != currentIndex }.random()
+                            currentIndex + 1 < tracks.size -> currentIndex + 1
+                            repeatMode == "all" -> 0
+                            else -> -1
+                        }
+                        if (next >= 0) playTrack(next)
+                    }.padding(8.dp), color = Color.White, fontSize = 26.sp)
+                    Text(
+                        when (repeatMode) { "all" -> "↻"; "one" -> "↻¹"; else -> "↻" },
+                        Modifier.clickable {
+                            repeatMode = when (repeatMode) { "off" -> "all"; "all" -> "one"; else -> "off" }
+                            store.repeatMode = repeatMode
+                        }.padding(6.dp),
+                        color = if (repeatMode == "off") Muted else Violet, fontSize = 16.sp
+                    )
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Slider(value = position.coerceIn(0f, duration), onValueChange = {
@@ -234,7 +274,7 @@ private fun SymphonyDesktop() {
                     }
                     Spacer(Modifier.width(14.dp))
                     Text("VOL", color = Muted, fontSize = 9.sp)
-                    Slider(value = volume, onValueChange = { volume = it; player.setVolume(it) }, modifier = Modifier.width(96.dp))
+                    Slider(value = volume, onValueChange = { volume = it; store.volume = it; player.setVolume(it) }, modifier = Modifier.width(96.dp))
                 }
             }
         }
