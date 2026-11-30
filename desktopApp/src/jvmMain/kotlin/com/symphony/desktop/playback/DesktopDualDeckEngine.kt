@@ -138,6 +138,22 @@ class DesktopDualDeckEngine : AutoCloseable {
         decks.forEach { it.setEqualizer(gainsDb, enabled) }
     }
 
+    fun setEffects(
+        bassEnhancement: Boolean,
+        normalization: Boolean,
+        peakProtection: Boolean,
+        studioClarity: Boolean,
+        targetLoudnessDb: Float = -14f,
+    ) {
+        decks.forEach { deck ->
+            deck.dsp.bassEnhancementEnabled = bassEnhancement
+            deck.dsp.normalizationEnabled = normalization
+            deck.dsp.peakProtectionEnabled = peakProtection
+            deck.dsp.studioClarityEnabled = studioClarity
+            deck.dsp.setTargetLoudnessDb(targetLoudnessDb)
+        }
+    }
+
     fun isPlaying(): Boolean = decks[activeDeck].isPlaying()
 
     fun audioLevel(): Float = maxOf(decks[0].audioLevel(), decks[1].audioLevel())
