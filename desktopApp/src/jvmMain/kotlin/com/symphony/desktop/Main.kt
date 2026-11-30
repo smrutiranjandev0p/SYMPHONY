@@ -61,7 +61,7 @@ private fun SymphonyDesktop() {
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(player) { onDispose { player.close() } }
-    LaunchedEffect(player, repeatMode, shuffle, tracks) {
+    LaunchedEffect(player, repeatMode, shuffle, tracks, currentIndex) {
         var wasPlaying = false
         while (true) {
             val nowPlaying = player.isPlaying()
