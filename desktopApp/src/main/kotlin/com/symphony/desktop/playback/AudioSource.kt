@@ -4,7 +4,7 @@ data class ResolvedAudioSource(
     val trackId: String, val title: String, val streamUrl: String,
     val mimeType: String?, val bitrateBps: Int?, val durationMs: Long?,
     val headers: Map<String, String> = emptyMap(),
-    val expiresAtEpochMs: Long? = null, val provider: String,
+    val expiresAtEpochMs: Long? = null, val provider: String, val loudnessDb: Double? = null,
 )
 interface AudioSourceProvider {
     val id: String
