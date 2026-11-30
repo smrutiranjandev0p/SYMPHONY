@@ -132,7 +132,7 @@ private fun SymphonyDesktop() {
     Row(Modifier.fillMaxSize().background(Night).onPreviewKeyEvent { event ->
         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
         when (event.key) {
-            Key.Space -> {
+            Key.Spacebar -> {
                 if (currentIndex >= 0) { player.toggle(); playing = player.isPlaying() }
                 true
             }
