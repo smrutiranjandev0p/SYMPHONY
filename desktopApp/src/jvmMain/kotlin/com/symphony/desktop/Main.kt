@@ -408,7 +408,7 @@ private fun SymphonyDesktop() {
                         duration = duration,
                         lyrics = lyrics,
                         lyricsLoading = lyricsLoading,
-                        isFavorite = currentTrack?.stableId in favorites,
+                        isFavorite = currentTrack?.stableId?.let { it in favorites } == true,
                         onPlayPause = { if (currentId != null) player.toggle() else tracks.firstOrNull()?.let(::playTrack) },
                         onPrevious = ::previousTrack,
                         onNext = ::nextTrack,
