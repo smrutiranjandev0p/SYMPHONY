@@ -558,7 +558,7 @@ private fun SymphonyDesktop() {
             NowPlayingBar(
                 track = currentTrack, playing = playing, position = position, duration = duration,
                 volume = volume, shuffle = shuffle, repeatMode = repeatMode,
-                onPrevious = ::previousTrack, onToggle = { if (currentId != null) player.toggle() else tracks.firstOrNull()?.let(::playTrack) },
+                onPrevious = ::previousTrack, onToggle = { if (player.currentTitle() != null) togglePlayback() else if (currentId == null) tracks.firstOrNull()?.let(::playTrack) },
                 onNext = ::nextTrack, onSeek = { value -> position = value; player.seekTo(value.toLong()) },
                 onVolume = { value -> volume = value; store.volume = value; player.setVolume(value) },
                 onShuffle = { shuffle = !shuffle; store.shuffle = shuffle },
