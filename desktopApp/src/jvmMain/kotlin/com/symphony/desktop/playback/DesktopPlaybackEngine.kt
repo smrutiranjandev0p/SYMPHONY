@@ -67,7 +67,7 @@ class DesktopPlaybackEngine : AutoCloseable {
             headers = source.headers,
             file = null,
             title = source.title,
-            loudnessDb = null,
+            loudnessDb = source.loudnessDb,
             durationHintMs = source.durationMs,
         )
         seekOffsetMs = 0L
