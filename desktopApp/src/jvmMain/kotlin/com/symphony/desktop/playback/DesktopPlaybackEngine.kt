@@ -107,6 +107,15 @@ class DesktopPlaybackEngine : AutoCloseable {
     @Synchronized
     fun isPlaying(): Boolean = clip?.isRunning == true && !paused
 
+    /**
+     * Best-effort playback level from the active Windows mixer line.
+     * Some drivers do not expose a level meter; those correctly report zero.
+     */
+    @Synchronized
+    fun audioLevel(): Float = runCatching {
+        clip?.level?.takeIf { it.isFinite() && it >= 0f }?.coerceIn(0f, 1f) ?: 0f
+    }.getOrDefault(0f)
+
     @Synchronized
     fun positionMs(): Long = (clip?.microsecondPosition ?: 0L) / 1000L
 
