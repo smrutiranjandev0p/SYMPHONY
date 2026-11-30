@@ -47,3 +47,13 @@ compose.desktop {
         }
     }
 }
+
+ 
+// Runs offline integration checks against the packaged JVM runtime classpath.
+tasks.register<JavaExec>("verifyDesktopRuntime") {
+    group = "verification"
+    description = "Verifies InnerTubeX/NewPipe runtime wiring, resolver fallback, and desktop DSP."
+    dependsOn(tasks.named("classes"))
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("com.symphony.desktop.playback.DesktopRuntimeVerificationKt")
+}
