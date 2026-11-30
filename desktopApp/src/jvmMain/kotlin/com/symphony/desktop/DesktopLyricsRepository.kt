@@ -53,7 +53,7 @@ class DesktopLyricsRepository(
                     }
                     (minutes * 60L + seconds) * 1_000L + fractionMs to text
                 }
-            }.flatten().sortedBy { it.first }
+            }.flatten().sortedBy { it.first }.toList()
             if (parsed.isNotEmpty()) {
                 return DesktopLyrics(
                     synced = true,
@@ -65,7 +65,7 @@ class DesktopLyricsRepository(
         }
 
         val lines = source.lines().map(String::trim).filter(String::isNotBlank)
-        return lines.takeIf(List<String>::isNotEmpty)?.let { DesktopLyrics(false, it, source) }
+        return lines.takeIf { it.isNotEmpty() }?.let { DesktopLyrics(false, it, source) }
     }
 
     private fun enc(value: String): String = URLEncoder.encode(value, StandardCharsets.UTF_8)
