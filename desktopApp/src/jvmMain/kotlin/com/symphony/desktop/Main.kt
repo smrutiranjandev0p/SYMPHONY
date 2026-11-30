@@ -105,6 +105,7 @@ private fun SymphonyDesktop() {
     }
     val currentIndex = tracks.indexOfFirst { it.stableId == currentId }
     val currentTrack = tracks.getOrNull(currentIndex)
+    var playbackRequestId by remember { mutableStateOf(0L) }
     val activeLyricIndex = lyrics?.timestampsMs?.indexOfLast { it <= position.toLong() } ?: -1
 
     fun applyDsp() {
@@ -125,6 +126,8 @@ private fun SymphonyDesktop() {
 
     fun playTrack(track: DesktopTrack, withTransition: Boolean = true) {
         val previous = currentId
+        val requestId = playbackRequestId + 1L
+        playbackRequestId = requestId
         val shouldFade = withTransition && player.isPlaying() && previous != null &&
             (crossfadeSeconds > 0 || autoMix)
         currentId = track.stableId
@@ -136,18 +139,23 @@ private fun SymphonyDesktop() {
                 player.setEffects(bassEnabled, normalization, peakProtection, clarity)
                 if (track.isOnline) {
                     val source = sources.resolve(track)
+                    if (requestId != playbackRequestId) return@launch
                     if (shouldFade) player.crossfadeTo(source, maxOf(crossfadeSeconds, if (autoMix) 5 else 3) * 1_000L)
                     else { player.load(source); player.play() }
                 } else {
                     val mediaFile = track.file ?: error("Local media path is missing")
+                    if (requestId != playbackRequestId) return@launch
                     if (shouldFade) player.crossfadeTo(mediaFile, maxOf(crossfadeSeconds, if (autoMix) 5 else 3) * 1_000L)
                     else { player.load(mediaFile); player.play() }
                 }
+                if (requestId != playbackRequestId) return@launch
                 store.incrementPlayCount(track.stableId)
                 playCount = store.totalPlays
             } catch (failure: Exception) {
-                currentId = previous
-                errorText = failure.message ?: "Playback could not start"
+                if (requestId == playbackRequestId) {
+                    currentId = previous
+                    errorText = failure.message ?: "Playback could not start"
+                }
             }
         }
     }
