@@ -426,7 +426,16 @@ private fun SymphonyDesktop() {
                                     lyricsLoading -> CircularProgressIndicator()
                                     lyrics == null -> Text("No lyrics found for this track.", color = Muted)
                                     else -> LazyColumn(Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        itemsIndexed(lyrics!!.lines) { _, line -> Text(line, fontSize = 19.sp, color = Color(0xFFEAE6F7), modifier = Modifier.padding(vertical = 7.dp)) }
+                                        itemsIndexed(lyrics!!.lines) { index, line ->
+                                            val active = lyrics!!.synced && index == activeLyricIndex
+                                            Text(
+                                                line,
+                                                fontSize = if (active) 22.sp else 19.sp,
+                                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                                color = if (active) Color(0xFFCBB8FF) else Color(0xFFEAE6F7),
+                                                modifier = Modifier.padding(vertical = 7.dp),
+                                            )
+                                        }
                                     }
                                 }
                             }
