@@ -20,8 +20,7 @@ object DesktopMediaKeyService {
     private val listener = object : NativeKeyListener {
         override fun nativeKeyPressed(event: NativeKeyEvent) {
             when (event.keyCode) {
-                NativeKeyEvent.VC_MEDIA_PLAY,
-                NativeKeyEvent.VC_MEDIA_PLAY_PAUSE -> playPause?.invoke()
+                NativeKeyEvent.VC_MEDIA_PLAY -> playPause?.invoke()
                 NativeKeyEvent.VC_MEDIA_NEXT -> next?.invoke()
                 NativeKeyEvent.VC_MEDIA_PREVIOUS -> previous?.invoke()
             }
