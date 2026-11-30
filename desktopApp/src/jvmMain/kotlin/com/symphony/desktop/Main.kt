@@ -162,6 +162,12 @@ private fun SymphonyDesktop() {
 
     fun playAt(index: Int) { tracks.getOrNull(index)?.let(::playTrack) }
 
+    fun togglePlayback() {
+        if (player.currentTitle() == null) return
+        runCatching { player.toggle() }
+            .onFailure { failure -> errorText = failure.message ?: "Playback control failed" }
+    }
+
     fun nextTrack() {
         if (tracks.isEmpty()) return
         val target = when {
@@ -253,7 +259,7 @@ private fun SymphonyDesktop() {
 
     SideEffect {
         DesktopMediaKeyService.setHandlers(
-            onPlayPause = { scope.launch { if (currentId != null) player.toggle() else tracks.firstOrNull()?.let(::playTrack) } },
+            onPlayPause = { scope.launch { if (player.currentTitle() != null) togglePlayback() else if (currentId == null) tracks.firstOrNull()?.let(::playTrack) } },
             onNext = { scope.launch { nextTrack() } },
             onPrevious = { scope.launch { previousTrack() } },
         )
@@ -299,7 +305,7 @@ private fun SymphonyDesktop() {
     Row(Modifier.fillMaxSize().background(Night).onPreviewKeyEvent { event ->
         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
         when (event.key) {
-            Key.Spacebar -> { if (currentId != null) player.toggle() else tracks.firstOrNull()?.let(::playTrack); true }
+            Key.Spacebar -> { if (player.currentTitle() != null) togglePlayback() else if (currentId == null) tracks.firstOrNull()?.let(::playTrack); true }
             Key.DirectionLeft -> { player.seekTo((position.toLong() - 5_000).coerceAtLeast(0)); true }
             Key.DirectionRight -> { player.seekTo((position.toLong() + 5_000).coerceAtMost(duration.toLong())); true }
             Key.DirectionUp -> { volume = (volume + 0.05f).coerceAtMost(1f); store.volume = volume; player.setVolume(volume); true }
@@ -353,7 +359,7 @@ private fun SymphonyDesktop() {
                     onTogglePlayback = { index ->
                         val target = tracks.getOrNull(index)
                         if (target != null && target.stableId != currentId) playTrack(target)
-                        else if (currentId != null) player.toggle()
+                        else togglePlayback()
                     },
                     onToggleFavorite = ::toggleFavorite,
                     onOpenLibrary = { page = "Library" },
@@ -417,7 +423,7 @@ private fun SymphonyDesktop() {
                         lyrics = lyrics,
                         lyricsLoading = lyricsLoading,
                         isFavorite = currentTrack?.stableId?.let { it in favorites } == true,
-                        onPlayPause = { if (currentId != null) player.toggle() else tracks.firstOrNull()?.let(::playTrack) },
+                        onPlayPause = { if (player.currentTitle() != null) togglePlayback() else if (currentId == null) tracks.firstOrNull()?.let(::playTrack) },
                         onPrevious = ::previousTrack,
                         onNext = ::nextTrack,
                         onSeek = { value -> position = value; player.seekTo(value.toLong()) },
