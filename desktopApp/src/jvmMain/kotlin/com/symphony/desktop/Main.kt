@@ -57,6 +57,7 @@ private fun SymphonyDesktop() {
     var playing by remember { mutableStateOf(false) }
     var position by remember { mutableFloatStateOf(0f) }
     var duration by remember { mutableFloatStateOf(1f) }
+    var audioLevel by remember { mutableFloatStateOf(0f) }
     var volume by remember { mutableFloatStateOf(store.volume) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var flowArtworkStyle by remember { mutableStateOf(store.flowArtworkStyle) }
@@ -71,6 +72,7 @@ private fun SymphonyDesktop() {
             val nowPlaying = player.isPlaying()
             val nowPosition = player.positionMs().toFloat()
             val nowDuration = player.durationMs().toFloat().coerceAtLeast(1f)
+            audioLevel = if (nowPlaying) player.audioLevel() else 0f
             playing = nowPlaying
             position = nowPosition
             duration = nowDuration
@@ -189,6 +191,7 @@ private fun SymphonyDesktop() {
                     tracks = flowTracks,
                     currentIndex = currentIndex,
                     isPlaying = playing,
+                    audioLevel = audioLevel,
                     favorites = favorites,
                     artworkStyle = flowArtworkStyle,
                     heartfallEnabled = flowHeartfallEnabled,
