@@ -2,14 +2,6 @@ name: Desktop build
 
 on:
   workflow_dispatch:
-  pull_request:
-    branches: [main]
-    paths:
-      - "desktopApp/**"
-      - "gradle/**"
-      - "build.gradle.kts"
-      - "settings.gradle.kts"
-      - ".github/workflows/desktop-build.yml"
   push:
     branches: [Desktop-SYMPHONY]
     paths:
