@@ -85,6 +85,7 @@ fun DesktopFlowScreen(
     onToggleFavorite: (DesktopTrack) -> Unit,
     onOpenLibrary: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenLyrics: () -> Unit,
     onToggleAura: () -> Unit,
 ) {
     if (tracks.isEmpty()) {
@@ -130,7 +131,7 @@ fun DesktopFlowScreen(
                 onTogglePlayback = { onTogglePlayback(page) },
                 onToggleLike = { onToggleFavorite(track) },
                 onOpenMore = onOpenLibrary,
-                onOpenLyrics = onOpenLibrary,
+                onOpenLyrics = onOpenLyrics,
                 onToggleAura = onToggleAura,
             )
         }
