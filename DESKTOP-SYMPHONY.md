@@ -1,31 +1,37 @@
-# SYMPHONY Desktop — Windows Port
+# SYMPHONY Desktop — Windows Edition
 
 Active development branch: `Desktop-SYMPHONY`
 
-The desktop app follows the Android SYMPHONY product direction and visual identity. Android-only APIs are replaced with Windows/JVM equivalents; the Android `main` branch is not modified by desktop development.
+The Windows port follows Android SYMPHONY's visual identity and product model. Platform-only APIs are replaced by JVM/Windows equivalents. Desktop changes are isolated from Android `main`.
 
-## Working in the current desktop preview
+## Ported desktop capabilities
 
-- Compose Desktop Windows application shell with Flow, Home, Statistics, Library, Favorites, Sound Lab and Settings navigation.
-- Local audio import for MP3, WAV and AIFF files.
-- Local playback with play/pause, previous/next, seek and volume.
-- Shuffle and repeat modes, including automatic next-track behavior at end of playback.
-- Favorites and imported library paths persisted in the current Windows user profile.
-- Local play-count statistics.
-- Keyboard shortcuts: Space for play/pause, Left/Right for 5-second seek, Up/Down for volume.
-- Windows EXE packaging through GitHub Actions.
+- Compose Desktop shell with Flow, Home, Discover, Queue, Lyrics, Downloads, Statistics, Library, Favorites, Sound Lab and Settings.
+- Artwork-first vertical Flow with the Android-style centred transport, track metadata, favorites, cinematic overlay, artwork borders and Heartfall.
+- Local music import and embedded tag/cover-art extraction.
+- YouTube Music WEB_REMIX search using the live signed-out web bootstrap configuration.
+- Shared online/local track model and queue used by Flow, search, library and player controls.
+- InnerTubeX JVM extractor adapter as primary provider, with NewPipe Extractor fallback through one expiring source resolver.
+- FFmpeg decoding for local and HTTPS media streams, with request-header forwarding and Windows audio output through Java Sound's `SourceDataLine`.
+- Dedicated 15-band EQ matching Android's frequency centres, bass enhancement, loudness adjustment using source loudness metadata when available, peak protection and Studio Clarity stage.
+- Two-deck overlap/crossfade transport.
+- LRCLIB lyrics lookup, current-track lyrics screen and an audio download path that reuses the stream resolver.
+- Global Windows media-key hooks for Play/Pause, Previous and Next, plus keyboard controls.
+- Per-user persistence for library paths, favorites, volume, EQ, Flow effects, shuffle/repeat, crossfade and AutoMix toggle.
+- Windows EXE/MSI packaging workflow.
 
-## Port still required before calling it Android feature parity
+## Current limitations — do not treat as full Android parity yet
 
-- Replace the Java Sound preview backend with a robust Windows streaming/audio backend.
-- Complete the real InnerTubeX JVM adapter and connect provider resolution to playback; the current NewPipe/InnerTubeX layer is only the resolver foundation/adapter contract.
-- Port the Android DSP chain to a desktop real-time audio pipeline: 5-band/parametric EQ, bass enhancement, peak protection, loudness normalization, crossfade and AutoMix.
-- Recreate Android's artwork-first vertical Flow using real artwork metadata, animated atmosphere, border effects and audio-reactive visualization.
-- Add persistent playlists, metadata/tag editing, library folder monitoring and search.
-- Add Windows system media keys, media-session integration, notifications, system tray and startup settings.
-- Add desktop equivalents for lyrics, motion artwork, sharing/sync and supported external-device integrations.
-- Complete Windows device testing for audio output, long playback sessions, suspend/resume, mixed formats and installer upgrade/uninstall.
+- InnerTubeX is hosted through its JVM runtime API and uses a signed-out session. Android's account-cookie/token provider, BotGuard PoToken generation and authenticated library features are not yet ported.
+- Windows FFmpeg reads the resolved URL directly. Android-specific bounded-range/SABR/segmented paths are not all implemented in the desktop transport.
+- LRCLIB lyrics are fetched, but Android's full karaoke line timing, translation/source selection and lyric styling are not yet ported.
+- AutoMix currently schedules a two-deck crossfade. Android's acoustic signature extraction, beat/key analysis, transition planning, deck EQ and vocal checks are not yet ported.
+- The desktop DSP is a working JVM PCM implementation, not a bit-identical port of every Android native Oboe/libsoxr/direct-output path. Bit-perfect USB output, device-specific sample-rate negotiation, exclusive output and full signal-path diagnostics are not yet ported.
+- Downloaded streams are saved as audio files, but the complete Android download stack (format/codec remux, tags, playlist management, progress persistence, resume, notifications and offline library integration) is not yet ported.
+- Windows media keys are handled through a keyboard hook. Windows System Media Transport Controls, lock-screen metadata, tray integration, notifications and startup controls are not yet ported.
+- Cloud/account sync, Android Cast, Android Auto, torch hardware integration, phone widgets, sharing and other Android-only services need separate Windows product decisions.
+- The artwork aura uses the desktop decoder's PCM level. It is not yet the same full Android Flow rhythm analyser.
 
-## Release gate
+## Verification and release gate
 
-A green CI build proves the code compiles and packages. It does not by itself prove audio output, provider resolution, DSP quality or feature parity. Keep this branch in preview until those checks pass on a real Windows machine.
+A green CI run proves that the Windows code compiles and the installer packages. It does not prove that online extraction works against live YouTube sessions, every codec plays on every sound device, EQ is perceptually matched, or the application behaves correctly across suspend/resume and extended listening. Keep PR #19 in draft until the current Windows artifact is installed and tested on a real Windows machine.
