@@ -105,6 +105,7 @@ private fun SymphonyDesktop() {
     }
     val currentIndex = tracks.indexOfFirst { it.stableId == currentId }
     val currentTrack = tracks.getOrNull(currentIndex)
+    val activeLyricIndex = lyrics?.timestampsMs?.indexOfLast { it <= position.toLong() } ?: -1
 
     fun applyDsp() {
         store.equalizerEnabled = eqEnabled
