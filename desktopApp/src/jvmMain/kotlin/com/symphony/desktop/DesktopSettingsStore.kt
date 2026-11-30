@@ -37,6 +37,39 @@ class DesktopSettingsStore {
         get() = prefs.get("repeatMode", "off")
         set(value) = prefs.put("repeatMode", value)
 
+    var equalizerEnabled: Boolean
+        get() = prefs.getBoolean("equalizerEnabled", false)
+        set(value) = prefs.putBoolean("equalizerEnabled", value)
+
+    var equalizerGainsDb: FloatArray
+        get() = prefs.get("equalizerGainsDb", "").split(',').mapNotNull(String::toFloatOrNull)
+            .let { values -> FloatArray(15) { values.getOrElse(it) { 0f }.coerceIn(-12f, 12f) } }
+        set(value) = prefs.put("equalizerGainsDb", FloatArray(15) { value.getOrElse(it) { 0f } }.joinToString(","))
+
+    var bassEnhancementEnabled: Boolean
+        get() = prefs.getBoolean("bassEnhancementEnabled", false)
+        set(value) = prefs.putBoolean("bassEnhancementEnabled", value)
+
+    var normalizationEnabled: Boolean
+        get() = prefs.getBoolean("normalizationEnabled", false)
+        set(value) = prefs.putBoolean("normalizationEnabled", value)
+
+    var peakProtectionEnabled: Boolean
+        get() = prefs.getBoolean("peakProtectionEnabled", true)
+        set(value) = prefs.putBoolean("peakProtectionEnabled", value)
+
+    var studioClarityEnabled: Boolean
+        get() = prefs.getBoolean("studioClarityEnabled", false)
+        set(value) = prefs.putBoolean("studioClarityEnabled", value)
+
+    var crossfadeSeconds: Int
+        get() = prefs.getInt("crossfadeSeconds", 5).coerceIn(0, 12)
+        set(value) = prefs.putInt("crossfadeSeconds", value.coerceIn(0, 12))
+
+    var autoMixEnabled: Boolean
+        get() = prefs.getBoolean("autoMixEnabled", false)
+        set(value) = prefs.putBoolean("autoMixEnabled", value)
+
     var libraryPaths: List<String>
         get() = prefs.get("libraryPaths", "").split('\n').filter(String::isNotBlank)
         set(value) = prefs.put("libraryPaths", value.distinct().joinToString("\n"))
