@@ -304,7 +304,6 @@ class DesktopPlaybackEngine : AutoCloseable {
         output = null
         grabber = null
         worker = null
-        stopRequested = false
     }
 
     override fun close() {
