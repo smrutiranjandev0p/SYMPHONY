@@ -307,7 +307,7 @@ private fun SymphonyDesktop() {
                 Column { Text("SYMPHONY", fontWeight = FontWeight.Bold, letterSpacing = 2.sp); Text("WINDOWS", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp) }
             }
             Spacer(Modifier.height(25.dp))
-            listOf("Flow","Home","Discover","Queue","Lyrics","Downloads","Statistics","Library","Favorites","Sound Lab","Settings").forEach { item ->
+            listOf("Flow","Now Playing","Home","Discover","Queue","Lyrics","Downloads","Statistics","Library","Favorites","Sound Lab","Settings").forEach { item ->
                 val selected = page == item
                 Row(
                     Modifier.fillMaxWidth().padding(vertical = 2.dp)
@@ -356,7 +356,7 @@ private fun SymphonyDesktop() {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column {
                         Text(page.uppercase(), color = Violet, fontSize = 11.sp, letterSpacing = 2.sp)
-                        Text(when(page) { "Discover" -> "Find your next favourite."; "Queue" -> "Your listening journey."; "Lyrics" -> "Every word, in time."; "Downloads" -> "Your offline collection."; "Sound Lab" -> "Shape the sound."; "Settings" -> "Make SYMPHONY yours."; "Statistics" -> "Your listening story."; else -> "Your music universe." }, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                        Text(when(page) { "Discover" -> "Find your next favourite."; "Queue" -> "Your listening journey."; "Lyrics" -> "Every word, in time."; "Downloads" -> "Your offline collection."; "Sound Lab" -> "Shape the sound."; "Settings" -> "Make SYMPHONY yours."; "Statistics" -> "Your listening story."; "Now Playing" -> "All the details, one player."; else -> "Your music universe." }, fontSize = 27.sp, fontWeight = FontWeight.Bold)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(tracks.size.toString() + " TRACKS", color = Muted, fontSize = 11.sp)
@@ -399,6 +399,22 @@ private fun SymphonyDesktop() {
                             }
                         }
                     }
+                    "Now Playing" -> DesktopFullPlayer(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        track = currentTrack,
+                        playing = playing,
+                        position = position,
+                        duration = duration,
+                        lyrics = lyrics,
+                        lyricsLoading = lyricsLoading,
+                        isFavorite = currentTrack?.stableId in favorites,
+                        onPlayPause = { if (currentId != null) player.toggle() else tracks.firstOrNull()?.let(::playTrack) },
+                        onPrevious = ::previousTrack,
+                        onNext = ::nextTrack,
+                        onSeek = { value -> position = value; player.seekTo(value.toLong()) },
+                        onFavorite = { currentTrack?.let(::toggleFavorite) },
+                        onOpenLyrics = { page = "Lyrics" },
+                    )
                     "Lyrics" -> {
                         Card(Modifier.weight(1f).fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel)) {
                             Column(Modifier.fillMaxSize().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
