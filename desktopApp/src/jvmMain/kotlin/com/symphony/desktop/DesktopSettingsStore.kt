@@ -1,0 +1,52 @@
+package com.symphony.desktop
+
+import java.util.prefs.Preferences
+
+/**
+ * Small, per-user Windows/JVM preference store. No account or cloud service is
+ * required; settings remain local to this Windows user profile.
+ */
+class DesktopSettingsStore {
+    private val prefs = Preferences.userRoot().node("com/symphony/desktop")
+
+    var theme: String
+        get() = prefs.get("theme", "dark")
+        set(value) = prefs.put("theme", value)
+
+    var volume: Float
+        get() = prefs.getFloat("volume", 0.85f).coerceIn(0f, 1f)
+        set(value) = prefs.putFloat("volume", value.coerceIn(0f, 1f))
+
+    var shuffle: Boolean
+        get() = prefs.getBoolean("shuffle", false)
+        set(value) = prefs.putBoolean("shuffle", value)
+
+    var repeatMode: String
+        get() = prefs.get("repeatMode", "off")
+        set(value) = prefs.put("repeatMode", value)
+
+    var libraryPaths: List<String>
+        get() = prefs.get("libraryPaths", "").split('\n').filter(String::isNotBlank)
+        set(value) = prefs.put("libraryPaths", value.distinct().joinToString("\n"))
+
+    var favoritePaths: Set<String>
+        get() = prefs.get("favoritePaths", "").split('\n').filter(String::isNotBlank).toSet()
+        set(value) = prefs.put("favoritePaths", value.joinToString("\n"))
+
+    fun incrementPlayCount(path: String) {
+        val key = "plays." + path.hashCode().toUInt().toString(16)
+        prefs.putInt(key, prefs.getInt(key, 0) + 1)
+        prefs.put("lastPlayed", path)
+        prefs.putLong("lastPlayedAt", System.currentTimeMillis())
+        prefs.putInt("totalPlays", prefs.getInt("totalPlays", 0) + 1)
+    }
+
+    val totalPlays: Int get() = prefs.getInt("totalPlays", 0)
+    val lastPlayedPath: String? get() = prefs.get("lastPlayed", null)
+    val lastPlayedAt: Long get() = prefs.getLong("lastPlayedAt", 0L)
+
+    fun playCount(path: String): Int {
+        val key = "plays." + path.hashCode().toUInt().toString(16)
+        return prefs.getInt(key, 0)
+    }
+}
