@@ -12,6 +12,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -46,6 +51,7 @@ private fun SymphonyDesktop() {
     var favorites by remember { mutableStateOf(store.favoritePaths) }
     var shuffle by remember { mutableStateOf(store.shuffle) }
     var repeatMode by remember { mutableStateOf(store.repeatMode) }
+    var totalPlays by remember { mutableIntStateOf(store.totalPlays) }
     val player = remember { DesktopPlaybackEngine() }
     var currentIndex by remember { mutableIntStateOf(-1) }
     var playing by remember { mutableStateOf(false) }
@@ -73,6 +79,7 @@ private fun SymphonyDesktop() {
             currentIndex = index
             playing = true
             store.incrementPlayCount(tracks[index].absolutePath)
+            totalPlays = store.totalPlays
             errorMessage = null
         } catch (error: Exception) {
             errorMessage = error.message ?: "Unable to play this audio file"
@@ -91,7 +98,20 @@ private fun SymphonyDesktop() {
         }
     }
 
-    Row(Modifier.fillMaxSize().background(Night)) {
+    Row(Modifier.fillMaxSize().background(Night).onPreviewKeyEvent { event ->
+        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+        when (event.key) {
+            Key.Space -> {
+                if (currentIndex >= 0) { player.toggle(); playing = player.isPlaying() }
+                true
+            }
+            Key.DirectionLeft -> { player.seekTo((position.toLong() - 5_000).coerceAtLeast(0)); true }
+            Key.DirectionRight -> { player.seekTo((position.toLong() + 5_000).coerceAtMost(duration.toLong())); true }
+            Key.DirectionUp -> { volume = (volume + 0.05f).coerceAtMost(1f); store.volume = volume; player.setVolume(volume); true }
+            Key.DirectionDown -> { volume = (volume - 0.05f).coerceAtLeast(0f); store.volume = volume; player.setVolume(volume); true }
+            else -> false
+        }
+    }) {
         Column(Modifier.width(232.dp).fillMaxHeight().background(Color(0xFF0D1019)).padding(22.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(Modifier.size(44.dp), RoundedCornerShape(14.dp), color = Violet) {
@@ -139,7 +159,7 @@ private fun SymphonyDesktop() {
                     }, fontSize = 30.sp, fontWeight = FontWeight.Bold)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("\${tracks.size} TRACKS", color = Muted, fontSize = 11.sp, letterSpacing = 1.sp)
+                    Text(tracks.size.toString() + " TRACKS", color = Muted, fontSize = 11.sp, letterSpacing = 1.sp)
                     Spacer(Modifier.width(14.dp))
                     Button(onClick = ::importTracks, shape = RoundedCornerShape(12.dp)) { Text("＋  Import music") }
                 }
@@ -179,12 +199,55 @@ private fun SymphonyDesktop() {
             Spacer(Modifier.height(12.dp))
             Card(Modifier.weight(1f).fillMaxWidth(), shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(containerColor = Panel)) {
-                if (tracks.isEmpty()) {
+                if (selectedPage == "Statistics") {
+                    Column(Modifier.fillMaxSize().padding(28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Text("Your listening overview", fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            SummaryTile("TOTAL PLAYS", totalPlays.toString(), Modifier.weight(1f))
+                            SummaryTile("TRACKS", tracks.size.toString(), Modifier.weight(1f))
+                            SummaryTile("FAVORITES", favorites.size.toString(), Modifier.weight(1f))
+                        }
+                        Text("Statistics are stored locally on this Windows profile.", color = Muted, fontSize = 12.sp)
+                    }
+                } else if (selectedPage == "Sound Lab") {
+                    Column(Modifier.fillMaxSize().padding(28.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
+                        Text("Playback controls", fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                        Text("Master volume", color = Muted, fontSize = 12.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Slider(value = volume, onValueChange = { volume = it; store.volume = it; player.setVolume(it) }, modifier = Modifier.weight(1f))
+                            Text((volume * 100).toInt().toString() + "%", modifier = Modifier.width(48.dp), color = Muted)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Shuffle", modifier = Modifier.weight(1f))
+                            Switch(checked = shuffle, onCheckedChange = { shuffle = it; store.shuffle = it })
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Repeat mode: " + when (repeatMode) { "all" -> "All"; "one" -> "One"; else -> "Off" }, modifier = Modifier.weight(1f))
+                            Button(onClick = {
+                                repeatMode = when (repeatMode) { "off" -> "all"; "all" -> "one"; else -> "off" }
+                                store.repeatMode = repeatMode
+                            }) { Text("Change") }
+                        }
+                        HorizontalDivider(color = Muted.copy(alpha = 0.22f))
+                        Text("EQ, crossfade, normalization and AutoMix need the Windows DSP engine before they can be enabled. Android controls are not shown as working until their desktop audio path is connected.", color = Muted, fontSize = 12.sp)
+                    }
+                } else if (selectedPage == "Settings") {
+                    Column(Modifier.fillMaxSize().padding(28.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                        Text("Desktop settings", fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                        Text("Your imported library, favorites, playback mode and volume are saved locally and restored when SYMPHONY opens.", color = Muted, fontSize = 12.sp)
+                        HorizontalDivider(color = Muted.copy(alpha = 0.22f))
+                        Text("Keyboard shortcuts", fontWeight = FontWeight.SemiBold)
+                        Text("Space  —  Play / pause", color = Muted, fontSize = 12.sp)
+                        Text("Left / Right  —  Seek 5 seconds", color = Muted, fontSize = 12.sp)
+                        Text("Up / Down  —  Volume", color = Muted, fontSize = 12.sp)
+                        Text("Supported local formats in this preview: MP3, WAV and AIFF.", color = Muted, fontSize = 12.sp)
+                    }
+                } else if (tracks.isEmpty() || (selectedPage == "Favorites" && favorites.isEmpty())) {
                     Column(Modifier.fillMaxSize().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center) {
-                        Text("Your library starts here", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                        Text(if (selectedPage == "Favorites") "No favorites yet" else "Your library starts here", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(8.dp))
-                        Text("Import MP3, WAV or AIFF files to start listening.", color = Muted)
+                        Text(if (selectedPage == "Favorites") "Tap the heart beside a track to save it here." else "Import MP3, WAV or AIFF files to start listening.", color = Muted)
                         Spacer(Modifier.height(18.dp))
                         Button(onClick = ::importTracks) { Text("Import audio files") }
                     }
@@ -277,6 +340,17 @@ private fun SymphonyDesktop() {
                     Slider(value = volume, onValueChange = { volume = it; store.volume = it; player.setVolume(it) }, modifier = Modifier.width(96.dp))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SummaryTile(label: String, value: String, modifier: Modifier = Modifier) {
+    Card(modifier.height(112.dp), shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF202638))) {
+        Column(Modifier.fillMaxSize().padding(15.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Text(label, color = Muted, fontSize = 9.sp, letterSpacing = 1.2.sp)
+            Text(value, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
