@@ -77,15 +77,24 @@ class InnerTubeXDesktopProvider : AudioSourceProvider, AutoCloseable {
             ?: error("InnerTubeX YtConfigParserImpl constructor not found")
 
         val extractorType = load("com.metrolist.innertubex.extraction.InnerTubeExtractor")
-        val extractorConstructor = extractorType.constructors.firstOrNull {
-            it.parameterCount == 9 &&
-                it.parameterTypes[0].isInstance(parser) &&
-                it.parameterTypes[1].isInstance(cipher) &&
-                it.parameterTypes[2].isInstance(innerTube) &&
-                it.parameterTypes.last().name == "kotlin.jvm.internal.DefaultConstructorMarker"
+        // Mirror Android's constructWithDefaults boundary: the public
+        // constructor keeps the first three required arguments and defaults
+        // fallback strategy, health monitor and logger via mask 120.
+        val extractorConstructor = extractorType.declaredConstructors.firstOrNull { candidate ->
+            candidate.parameterCount >= 5 &&
+                candidate.parameterTypes[candidate.parameterCount - 2] == Int::class.javaPrimitiveType &&
+                candidate.parameterTypes.last().name == "kotlin.jvm.internal.DefaultConstructorMarker" &&
+                candidate.parameterTypes[0].isInstance(parser) &&
+                candidate.parameterTypes[1].isInstance(cipher) &&
+                candidate.parameterTypes[2].isInstance(innerTube)
         } ?: error("InnerTubeX InnerTubeExtractor JVM constructor not found")
-        // Defaults: fallback strategy, token provider, health monitor and logger.
-        extractor = extractorConstructor.newInstance(parser, cipher, innerTube, null, null, null, null, 120, null)
+        extractorConstructor.isAccessible = true
+        val extractorArgs = arrayOfNulls<Any?>(extractorConstructor.parameterCount)
+        extractorArgs[0] = parser
+        extractorArgs[1] = cipher
+        extractorArgs[2] = innerTube
+        extractorArgs[extractorConstructor.parameterCount - 2] = 120
+        extractor = extractorConstructor.newInstance(*extractorArgs)
     }
 
     override suspend fun resolve(track: SourceTrack): ResolvedAudioSource? {

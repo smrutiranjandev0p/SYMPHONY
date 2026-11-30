@@ -564,6 +564,7 @@ private fun SymphonyDesktop() {
                 onShuffle = { shuffle = !shuffle; store.shuffle = shuffle },
                 onRepeat = { repeatMode = when(repeatMode) { "off" -> "all"; "all" -> "one"; else -> "off" }; store.repeatMode = repeatMode },
                 onQueue = { page = "Queue" },
+                onOpenPlayer = { page = "Now Playing" },
             )
         }
     }
@@ -597,6 +598,7 @@ private fun NowPlayingBar(
     shuffle: Boolean, repeatMode: String, onPrevious: () -> Unit, onToggle: () -> Unit,
     onNext: () -> Unit, onSeek: (Float) -> Unit, onVolume: (Float) -> Unit,
     onShuffle: () -> Unit, onRepeat: () -> Unit, onQueue: () -> Unit,
+    onOpenPlayer: () -> Unit,
 ) {
     Card(Modifier.fillMaxWidth().height(94.dp), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF191D2B))) {
         Row(Modifier.fillMaxSize().padding(horizontal = 13.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -607,7 +609,7 @@ private fun NowPlayingBar(
                 }
             }
             Spacer(Modifier.width(9.dp))
-            Column(Modifier.width(150.dp)) {
+            Column(Modifier.width(150.dp).clickable(onClick = onOpenPlayer)) {
                 Text(track?.title ?: "Nothing playing", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(track?.artist ?: "Choose music", color = Muted, fontSize = 10.sp, maxLines = 1)
             }

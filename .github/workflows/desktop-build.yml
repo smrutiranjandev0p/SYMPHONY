@@ -33,6 +33,12 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
       - name: Compile desktop application
         run: .\\gradlew.bat :desktopApp:compileKotlin
+      - name: Verify desktop entry point was compiled
+        shell: pwsh
+        run: |
+          if (!(Test-Path "desktopApp/build/classes/kotlin/main/com/symphony/desktop/MainKt.class")) {
+            throw "Desktop MainKt.class was not compiled. Refusing to package an empty desktop app."
+          }
       - name: Package Windows EXE
         run: .\\gradlew.bat :desktopApp:packageExe :desktopApp:packageMsi
       - name: Upload Windows installer
