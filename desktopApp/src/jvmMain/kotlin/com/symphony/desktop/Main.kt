@@ -61,11 +61,19 @@ private fun SymphonyDesktop() {
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(player) { onDispose { player.close() } }
-    LaunchedEffect(player) {
+    LaunchedEffect(player, repeatMode, shuffle, tracks) {
+        var wasPlaying = false
         while (true) {
-            playing = player.isPlaying()
-            position = player.positionMs().toFloat()
-            duration = player.durationMs().toFloat().coerceAtLeast(1f)
+            val nowPlaying = player.isPlaying()
+            val nowPosition = player.positionMs().toFloat()
+            val nowDuration = player.durationMs().toFloat().coerceAtLeast(1f)
+            playing = nowPlaying
+            position = nowPosition
+            duration = nowDuration
+            if (wasPlaying && !nowPlaying && currentIndex >= 0 && nowDuration > 1f && nowPosition >= nowDuration - 350f) {
+                nextTrack()
+            }
+            wasPlaying = nowPlaying
             delay(250)
         }
     }
@@ -84,6 +92,29 @@ private fun SymphonyDesktop() {
         } catch (error: Exception) {
             errorMessage = error.message ?: "Unable to play this audio file"
             playing = false
+        }
+    }
+
+    fun nextTrack() {
+        if (tracks.isEmpty()) return
+        val next = when {
+            repeatMode == "one" && currentIndex >= 0 -> currentIndex
+            shuffle && tracks.size > 1 -> tracks.indices.filter { it != currentIndex }.random()
+            currentIndex < tracks.lastIndex -> currentIndex + 1
+            repeatMode == "all" -> 0
+            else -> -1
+        }
+        if (next >= 0) playTrack(next)
+    }
+
+    fun previousTrack() {
+        if (tracks.isEmpty()) return
+        if (position > 3_000f) {
+            player.seekTo(0)
+            position = 0f
+        } else {
+            val previous = if (currentIndex > 0) currentIndex - 1 else if (repeatMode == "all") tracks.lastIndex else 0
+            playTrack(previous)
         }
     }
 
@@ -299,24 +330,12 @@ private fun SymphonyDesktop() {
                     }
                     Text("⤨", Modifier.clickable { shuffle = !shuffle; store.shuffle = shuffle }.padding(7.dp),
                         color = if (shuffle) Violet else Muted, fontSize = 18.sp)
-                    Text("‹", Modifier.clickable {
-                        if (position > 3000f) { player.seekTo(0); position = 0f }
-                        else if (currentIndex > 0) playTrack(currentIndex - 1)
-                    }.padding(8.dp), color = Color.White, fontSize = 26.sp)
+                    Text("‹", Modifier.clickable { previousTrack() }.padding(8.dp), color = Color.White, fontSize = 26.sp)
                     Text(if (playing) "Ⅱ" else "▶", Modifier.clickable {
                         try { if (currentIndex >= 0) { player.toggle(); playing = player.isPlaying() } }
                         catch (error: Exception) { errorMessage = error.message }
                     }.padding(10.dp), color = Violet, fontSize = 24.sp)
-                    Text("›", Modifier.clickable {
-                        val next = when {
-                            repeatMode == "one" && currentIndex >= 0 -> currentIndex
-                            shuffle && tracks.size > 1 -> tracks.indices.filter { it != currentIndex }.random()
-                            currentIndex + 1 < tracks.size -> currentIndex + 1
-                            repeatMode == "all" -> 0
-                            else -> -1
-                        }
-                        if (next >= 0) playTrack(next)
-                    }.padding(8.dp), color = Color.White, fontSize = 26.sp)
+                    Text("›", Modifier.clickable { nextTrack() }.padding(8.dp), color = Color.White, fontSize = 26.sp)
                     Text(
                         when (repeatMode) { "all" -> "↻"; "one" -> "↻¹"; else -> "↻" },
                         Modifier.clickable {
