@@ -446,7 +446,6 @@ android {
             )
             it.systemProperty("robolectric.dependency.repo.id", "mavenCentralGoogleMirror")
         }
-        }
     }
 }
 
@@ -620,6 +619,7 @@ tasks.matching {
 }.configureEach {
     dependsOn(prepareNativeBridge)
 }
+
 
 
 
