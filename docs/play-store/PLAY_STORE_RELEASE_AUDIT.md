@@ -25,11 +25,15 @@ The published GitHub APK release is separate and remains unchanged.
 - [x] Manual native-library review previously found 16 KB-compatible load segment alignment for the inspected arm64-v8a and x86_64 binaries; repeat against the final AAB before submission.
 
 Evidence:
-- Latest workflow run: https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46654114299
-- Branch commit: `21e835949797b2d0690cf417ea6d518553b91a96`
-- Artifact ID: `15490333759` (`SYMPHONY-Play-Store-AAB`; expires 31 December 2026)
-- AAB SHA-256: `5a40486ea93e12ab86b3cbf1365812eb40bc85e33cc8d8c5b82289bb99e67d57`
+- Latest verified workflow run: https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46662781066
+- Branch commit: `502e129cb24538272dbe6b8f442f51054c2591d1`
+- Artifact ID: `15495304163` (`SYMPHONY-Play-Store-AAB`; expires 31 December 2026)
+- Artifact ZIP SHA-256: `bf784ce103159970e1e5af5c15e7a9a70031b3e9d871ba8247adf29807aa6a5a`
+- AAB file: `SYMPHONY-v2.6-Play-Store.aab` (32,987,004 bytes)
+- AAB SHA-256: `1bd0504d7ee405b16679d0ce42aa9f3b04322fa24c361000167a588a81d174e9`
 - Signer certificate SHA-256: `E01903ADC2158F7B23A9BAEA9B6BB34DDCFC C7848FF15B276FF50C0BA58E95A8` (remove the space when comparing).
+- Unit test report artifact: `15495732018`; 1,269 tests across 187 suites, zero failures, errors or skipped tests.
+- Local verification: `jarsigner -verify -certs` reported `jar verified`. The signer is self-signed; Play Console upload-key enrollment and parity with the public APK signer remain unverified.
 
 **Signing-key compatibility:** This AAB is signed with the project's existing `release` signing configuration (certificate SHA-256 above). Before the first Play release, compare it with the signer used by the public v2.6 APK. If users should be able to update an APK installation from Google Play without uninstalling, configure Play App Signing to use that same existing app-signing key rather than accepting a different Google-generated app-signing key. The upload key and app-signing key are distinct concepts; keep the private keystore/passwords out of the repository and back them up securely. See [Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756) and [Android app signing](https://developer.android.com/studio/publish/app-signing).
 
@@ -43,12 +47,14 @@ Evidence:
 5. Excluded the shared DataStore preferences file and WebView profile/cookies from Android cloud backup and device transfer.
 6. Hardened the manual backup/export and restore paths to redact reusable third-party credentials.
 7. Updated the AAB workflow to build the workflow-selected ref and name the artifact from the configured version.
+8. Added local-library Flow/Search UI, gated the online-provider/import/catalogue routes and removed online-provider controls from Play settings.
+9. Added Play-build network guards for YouTube/Googlevideo/YouTubei and Spotify on the main OkHttp transport and InnerTube-specific client.
 
 ## Critical blocker: YouTube media extraction
 
-The Play variant currently still compiles the same YouTube extraction implementation as the APK variant. The source tree contains InnerTubeX/NewPipe stream resolution for YouTube audio and video, YouTube-related downloads/import and YouTube Music account/session handling. The Play-specific manifest overlay and updater flag do not disable these features.
+The Play variant now uses local-library Flow/Search screens, replaces the online catalogue/import/download/social routes with local-only notices, hides online-provider settings, and installs request guards on the primary OkHttp transport and InnerTube-specific client. These are meaningful safeguards, but the Play variant still compiles the InnerTubeX/NewPipe extraction implementation and related dependencies.
 
-The Play version must not expose the current unofficial scraping/stream extraction behaviour as a way to play or download YouTube audio/video. Before submission, implement a real Play-specific boundary: remove/disable the extractor, download and audio/video-separation paths from the Play product; route YouTube links to the official YouTube app/player if retained; use independently licensed providers for SYMPHONY background audio. Do not create a review-only switch or hide a still-accessible feature during review.
+The remaining release blocker is to prove that no extraction, audio/video separation, download or background-play path can be invoked through alternate HTTP clients, background startup/sync, deep links, restored queues, reflection or other non-UI entry points. Add tests against the Play variant and remove extractor code/dependencies from that variant where feasible. Until that audit is complete, do not claim that the policy boundary is fully enforced or submit the AAB.
 
 References:
 - YouTube Terms of Service: https://www.youtube.com/t/terms
