@@ -656,7 +656,27 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 modifier = Modifier.fillMaxSize().safeHorizontalContentPadding(),
             ) {
-                when (tab) {
+                if (BuildConfig.PLAY_STORE_DISTRIBUTION &&
+                    (tab == SettingsTab.YOUTUBE || tab == SettingsTab.SPOTIFY)
+                ) {
+                    item {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(24.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(
+                                "Online music integrations are not included in the Google Play edition.",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                "Use your local library for playback. Equalizer, audio controls, appearance and listening statistics remain available.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                } else when (tab) {
                     null -> {
                         if (!BuildConfig.PLAY_STORE_DISTRIBUTION) item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -688,7 +708,7 @@ fun SettingsScreen(
                                             icon = Icons.Filled.Album,
                                             iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                             iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            title = stringResource(R.string.set_cat_scrobbler…),
+                                            title = stringResource(R.string.set_cat_scrobblers),
                                             subtitle = stringResource(R.string.set_cat_scrobbler_sub),
                                             onClick = { activeTab = SettingsTab.SCROBBLERS },
                                             position = position,
