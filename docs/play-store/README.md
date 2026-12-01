@@ -1,75 +1,114 @@
 # SYMPHONY — Google Play launch checklist
 
-This checklist tracks preparation for the first Google Play publication. The current app version is v2.6 (versionCode 46), but the GitHub APK release is separate from Google Play delivery. This is not a declaration that the app is already policy-compliant or approved.
+**Preparation branch:** `play-store-release`  
+**Baseline:** v2.6 · `versionCode 46` · package `com.symphony.app`  
+**Status:** Signed AAB built and CI-verified. **Not yet cleared for Play Console submission.**
 
-## Build configuration
+The GitHub APK release and Google Play edition are separate distribution paths. The published APK release remains unchanged.
 
-- [x] Package ID: `com.symphony.app` (must remain unchanged after first Play upload)
-- [x] Version name: `2.6` (current GitHub APK release)
-- [x] Version code: `46`
-- [x] Target SDK: Android 16 / API 36
-- [ ] Build and inspect the dedicated `playStore` signed Android App Bundle (`:app:bundlePlayStore`) — separate from the published GitHub APK release; no Play Store AAB has been built yet
-- [ ] Enrol in Play App Signing; securely retain the upload keystore and credentials outside source control
-- [ ] Verify signing certificate continuity against the intended Play upload key and inspect the merged Play Store manifest
+## Build configuration and CI evidence
+
+- [x] Package ID: `com.symphony.app`
+- [x] Version name/code: `2.6` / `46`
+- [x] Target SDK: Android 16 / API 36 (meets the current new-app submission requirement effective 31 August 2026)
+- [x] Dedicated `playStore` build type derived from release
+- [x] Remove `REQUEST_INSTALL_PACKAGES` from Play manifest
+- [x] Disable GitHub APK self-update path for Play distribution
+- [x] Signed AAB built successfully by GitHub Actions
+- [x] Unit tests: 1,269 passed
+- [x] Play manifest and updater flag verification passed
+- [x] AAB JAR signature and metadata verification passed
+- [ ] Compare the upload certificate SHA-256 with the upload key certificate enrolled in Play Console
+- [ ] Validate AAB with bundletool / Play Console and finish physical-device install/upgrade testing
+- [ ] Run and review Play-specific lint; the current Gradle configuration disables release lint failure, so successful bundle CI is not a clean lint result
+
+**Build evidence**
+
+- Workflow: [Play Store AAB run #33](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46627505758)
+- Branch commit: `e42520b7faa2f5d53eb05f4efa523441af5ebc27`
+- Artifact: `SYMPHONY-Play-Store-AAB` (artifact ID `15478698072`)
+- Artifact retention expiry: 31 December 2026
+- AAB SHA-256: `7d913ae3f779f4af48ba067378e8dc51a0ab52e378b13a47cc81ebdaccc4e55f`
+- AAB signer certificate SHA-256: `E01903ADC2158F7B23A9BAEA9B6BB34DDCFC C7848FF15B276FF50C0BA58E95A8` (remove the space when comparing)
+
+The CI signature check proves the bundle is signed; it does **not** prove that the certificate matches the upload key registered in Play Console. Never replace or regenerate the existing release key to make a mismatch disappear.
+
+## Critical policy blocker — online YouTube extraction
+
+The current `playStore` build still contains the same InnerTubeX / NewPipe YouTube stream-extraction path as the APK build, including audio/video stream resolution and YouTube-related download/import features. The Play manifest overlay only removes sideload-install permission; it does not make these features compliant.
+
+Before any Play Console submission, create and test a genuine Play-specific experience that does not scrape or extract YouTube media streams, does not separate YouTube audio from video, does not download YouTube content, and does not play YouTube content in the background. A compliant alternative is to open the official YouTube app / official player for YouTube links, or use a separately licensed music catalogue for SYMPHONY's own background playback. Do not hide the feature only during review or use review-only switches.
+
+Official references:
+- [YouTube Terms of Service](https://www.youtube.com/t/terms) — automated access/scraping and downloading/reuse restrictions.
+- [YouTube API Services Developer Policies](https://developers.google.com/youtube/terms/developer-policies-guide) — restrictions on blocking ads, separating audio/video, downloads and background playback for API clients.
+- [Google Play Intellectual Property policy](https://support.google.com/googleplay/android-developer/answer/9888072).
+
+This is a release blocker, not a cosmetic checklist item. The direct APK remains a separate product channel, but it is not an exemption from YouTube's Terms of Service or copyright law.
 
 ## Developer account
 
-- [x] Complete Google identity verification (developer confirmed verified on 1 December 2026)
+- [x] Developer identity verification (developer-confirmed 1 December 2026)
 - [ ] Complete phone number verification
 - [ ] Complete developer account contact details
-- [ ] Confirm developer display name and public developer profile
+- [ ] Confirm public developer display name and profile
 
-## Store listing
+## Store listing assets and text
 
-- [ ] App title and short description
-- [ ] Full description reviewed for accurate feature claims
-- [ ] 512 × 512 PNG app icon
-- [ ] 1024 × 500 feature graphic
-- [ ] Phone screenshots (at least the required number and dimensions)
-- [ ] Support email and public contact details
-- [ ] Public privacy policy URL that describes actual app and SDK data practices
+- [ ] App title and short description finalised
+- [ ] Full description checked against the actual Play-specific build
+- [ ] 512 × 512 px 32-bit PNG app icon, max 1 MB
+- [ ] 1024 × 500 px feature graphic (JPEG or 24-bit PNG, no alpha)
+- [ ] 2–8 real phone screenshots (320–3840 px; no fabricated UI)
+- [ ] Public support email/contact
+- [ ] Public privacy-policy URL verified worldwide, HTTPS, without login
+- [ ] Privacy policy also reachable from inside the app
+
+The repository has launcher artwork, but a Play Console listing icon, feature graphic and verified phone screenshots have not yet been prepared/approved as store assets.
 
 ## App content and policy declarations
 
-- [x] Secure explicit backup/export: exclude reusable third-party credentials from new exports and strip them when restoring legacy backups. Users must reconnect integrations after restore.
-- [ ] Complete Data safety form from a code/SDK/network data audit; do not guess answers
+- [ ] Complete Data safety form from a code, SDK and network data audit; do not guess
 - [ ] Complete content rating questionnaire
 - [ ] Set target audience and age group accurately
-- [ ] Complete app access instructions; provide reviewer access only if gated features require it
-- [ ] Declare ads accurately (including third-party SDK behaviour, if any)
-- [ ] Review all sensitive permissions and justify core functionality
-- [ ] Complete foreground service declarations and media playback use details where requested
-- [ ] Review user-generated content/community features and moderation/reporting requirements if applicable
-- [ ] Review intellectual-property, music-source, streaming and third-party service terms; only list features and content we are authorised to distribute
-- [ ] Provide account deletion path if users can create accounts, and meet applicable deletion policy
-- [ ] Test privacy, permissions, crash-free launch, playback, background playback, notifications, media controls, audio routes and device compatibility
+- [ ] Complete app access instructions and explain any gated feature to reviewers
+- [ ] Declare ads accurately, including behaviour of third-party SDKs if present
+- [ ] Review every sensitive permission and justify it against core functionality
+- [ ] Complete foreground-service / media playback declarations where requested
+- [ ] Review user-generated content, social/community features and moderation/reporting duties if applicable
+- [ ] Review copyright, music-source, lyrics, recognition, import and third-party service terms
+- [ ] Confirm GPLv3 and FFmpeg distribution notices/source obligations
+- [ ] Provide an account deletion route if any account-creation feature is exposed
+
+### Privacy policy status
+
+A draft exists at `docs/play-store/privacy-policy.html`. The public GitHub Pages URL has not yet been verified as reachable, and the policy must be reconciled with the exact final Play build, its SDKs, data flows, credentials, permissions and service integrations before submission.
 
 ## Testing and rollout
 
-- [ ] Upload AAB to Internal testing and install from Play
-- [ ] Run closed test with at least 12 opted-in testers continuously for 14 days (new personal developer account requirement; account creation date confirmed by developer)
-- [ ] Collect tester feedback and fix issues
-- [ ] Apply for production access and answer testing/readiness questions
-- [ ] Submit production release for review
-- [ ] Start with a staged rollout and monitor Android vitals and feedback
+- [ ] Upload the final compliant AAB to Internal testing
+- [ ] Install the Play-distributed app from Google Play and test upgrades, playback, notifications, media controls, audio routes, permissions and supported devices
+- [ ] Run Closed testing with at least 12 opted-in testers continuously for 14 days (confirmed new personal-account requirement)
+- [ ] Collect real feedback and fix issues
+- [ ] Apply for Production access and answer testing/readiness questions honestly
+- [ ] Submit Production release for Google review
+- [ ] Begin with a staged rollout and monitor Android vitals and feedback
 
-## Current known review risks to investigate
+Google requires qualifying new personal developer accounts to run a closed test with at least 12 testers opted in continuously for 14 days before applying for Production access. See [official testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465).
 
-- Main manifest requests `RECORD_AUDIO`, `CAMERA`, `READ_MEDIA_AUDIO`, legacy storage permissions, and foreground service permissions. Confirm each is necessary, runtime-requested appropriately, and accurately explained.
-- The dedicated `playStore` build type removes `REQUEST_INSTALL_PACKAGES` through a manifest overlay and disables GitHub APK update checking/installation in `AppUpdateManager`. Verify the merged manifest and runtime behaviour from a built AAB.
-- The app integrates external music services/sources and playlist imports. Review their terms, content rights, branding and distribution policies before submission.
-- Do not publish the vivo Origin Island package under the normal Play package. It is a separate special-purpose build and is not the Play Store package.
+## Branch implementation status
 
-## Branch implementation status (`play-store-release`)
+- [x] Isolated `play-store-release` preparation branch created from `main`
+- [x] Separate Play build type, same app ID and release signing config
+- [x] Remove `REQUEST_INSTALL_PACKAGES` from Play variant manifest
+- [x] Disable GitHub APK update polling/installation in Play variant
+- [x] Exclude shared DataStore/WebView authentication material from Android cloud backup and device transfer
+- [x] Harden explicit JSON backup export/restore to remove reusable third-party credentials
+- [x] CI builds the selected branch, not hard-coded `main`
+- [x] AAB workflow and unit tests pass
+- [ ] Implement and test the Play-specific music-source policy boundary
+- [ ] Complete policy, data-safety, listing, privacy and signing-certificate checks
 
-- [x] Create isolated `play-store-release` branch from `main`; do not merge into `main` during preparation.
-- [x] Add `playStore` release build type, retaining the same application ID, version code/name and release signing configuration.
-- [x] Remove `REQUEST_INSTALL_PACKAGES` from the Play variant manifest and disable the GitHub APK updater in that variant.
-- [x] Exclude `files/datastore/symphony_prefs.preferences_pb` from Android cloud backup and device transfer because the shared DataStore contains third-party authentication material. Manual export also redacts reusable credentials; test coverage added for current exports and legacy backup imports.
-- [x] Make the AAB workflow build the selected branch instead of hard-coding `main`; name artifacts from the configured version.
-- [ ] Run CI on this branch and inspect the merged manifest, AAB metadata and upload certificate.
-- [ ] Review release lint policy: current module configuration disables release-build lint failure; establish a Play-specific lint gate before submission.
+## Release boundary
 
-## Important
-
-Google Play review and production access are controlled by Google. CI success does not mean policy approval. Do not submit until every applicable declaration has been checked against the actual shipped code, SDKs, privacy policy and service contracts.
+Do not merge this branch into `main`, change the published v2.6 tag, replace signing keys, or submit the current AAB until the policy blocker and all applicable checks are resolved. A successful CI build is not Google Play approval.
