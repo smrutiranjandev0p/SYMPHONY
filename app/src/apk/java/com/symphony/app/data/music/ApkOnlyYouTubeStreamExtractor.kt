@@ -36,7 +36,7 @@ class ApkOnlyYouTubeStreamExtractor @Inject constructor(
     @Volatile
     private var initialized = false
 
-    fun invalidateCache(@Suppress("UNUSED_PARAMETER") videoId: String) = Unit
+    override fun invalidateCache(@Suppress("UNUSED_PARAMETER") videoId: String) = Unit
 
     override suspend fun resolveAudioStream(
         videoId: String,
@@ -456,7 +456,7 @@ class ApkOnlyYouTubeStreamExtractor @Inject constructor(
     /** A rejected signed URL usually means NewPipe's cached player script is
      * stale. Clear that state locally so playback can recover without an app
      * force-stop. */
-    fun invalidatePlayerState(videoId: String) {
+    override fun invalidatePlayerState(videoId: String) {
         invalidateCache(videoId)
         runCatching { YoutubeJavaScriptPlayerManager.clearAllCaches() }
     }

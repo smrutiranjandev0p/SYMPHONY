@@ -6,6 +6,10 @@ package com.symphony.app.data.music
  * not the implementation, so no extractor implementation can enter its DEX.
  */
 internal interface YouTubeStreamResolver {
+    fun invalidateCache(videoId: String)
+
+    fun invalidatePlayerState(videoId: String)
+
     suspend fun resolveAudioStream(
         videoId: String,
         preferM4a: Boolean = false,
