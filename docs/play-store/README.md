@@ -24,11 +24,11 @@ The GitHub APK release and Google Play edition are separate distribution paths. 
 
 **Build evidence**
 
-- Latest workflow: [Play Store AAB build](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46652134053)
-- Branch commit: `94a11e9d5da080348b120bbb393dea5753304605`
-- Artifact: `SYMPHONY-Play-Store-AAB` (artifact ID `15490144730`)
+- Latest workflow: [Play Store AAB build](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46654114299)
+- Branch commit: `21e835949797b2d0690cf417ea6d518553b91a96`
+- Artifact: `SYMPHONY-Play-Store-AAB` (artifact ID `15490333759`)
 - Artifact retention expiry: 31 December 2026
-- AAB SHA-256: `d6e144c9c32bce0fbf10527a39607c8c973c71ac11e0a5719c23390db4abc4c7`
+- AAB SHA-256: `5a40486ea93e12ab86b3cbf1365812eb40bc85e33cc8d8c5b82289bb99e67d57`
 - AAB signer certificate SHA-256: `E01903ADC2158F7B23A9BAEA9B6BB34DDCFC C7848FF15B276FF50C0BA58E95A8` (remove the space when comparing)
 
 The CI signature check proves the bundle is signed; it does **not** prove that the certificate matches the upload key registered in Play Console. Never replace or regenerate the existing release key to make a mismatch disappear.
