@@ -85,6 +85,49 @@ object Md3SchemeBuilder {
     /** True for grey/black/white seeds: their hue is meaningless ([hueOf] gives 0, red). */
     fun isAchromatic(hex: String): Boolean = saturationOf(hex) < 0.1f
 
+    private data class ArtworkAccentTokens(
+        val primary: Color,
+        val onPrimary: Color,
+        val primaryContainer: Color,
+        val onPrimaryContainer: Color,
+    )
+
+    /**
+     * Artwork accents use the cover's display-space HSV hue directly. HCT hue is a
+     * perceptual hue angle and is not numerically interchangeable with RGB/HSV hue;
+     * feeding it into a display-hue assertion can rotate some covers dramatically.
+     */
+    private fun artworkAccentColor(seedHex: String, value: Float): Color {
+        val saturation = if (isAchromatic(seedHex)) 0f else saturationOf(seedHex).coerceIn(0f, 1f)
+        val argb = android.graphics.Color.HSVToColor(floatArrayOf(hueOf(seedHex).toFloat(), saturation, value))
+        return Color(argb)
+    }
+
+    private fun contrastingContent(background: Color): Color {
+        val black = Color.Black
+        val white = Color.White
+        return if (contrast(background, white) >= contrast(background, black)) white else black
+    }
+
+    private fun artworkAccentTokens(seedHex: String, isDark: Boolean) = ArtworkAccentTokens(
+        primary = artworkAccentColor(seedHex, if (isDark) 0.88f else 0.48f),
+        onPrimary = contrastingContent(artworkAccentColor(seedHex, if (isDark) 0.88f else 0.48f)),
+        primaryContainer = artworkAccentColor(seedHex, if (isDark) 0.28f else 0.94f),
+        onPrimaryContainer = contrastingContent(artworkAccentColor(seedHex, if (isDark) 0.28f else 0.94f)),
+    )
+
+    private fun ColorScheme.withArtworkAccents(seedHex: String, isDark: Boolean): ColorScheme {
+        val accents = artworkAccentTokens(seedHex, isDark)
+        return copy(
+            primary = accents.primary,
+            onPrimary = accents.onPrimary,
+            primaryContainer = accents.primaryContainer,
+            onPrimaryContainer = accents.onPrimaryContainer,
+            inversePrimary = accents.primaryContainer,
+            surfaceTint = accents.primary,
+        )
+    }
+
     private fun DynamicScheme.toComposeColorScheme(useLegacyColors: Boolean = false): ColorScheme {
         return if (this.isDark) {
             val bg = if (useLegacyColors) Color(mdc.background().getArgb(this)) else DarkBackground
@@ -196,9 +239,10 @@ object Md3SchemeBuilder {
         }
         val hct = Hct.fromInt(argb)
         val baseScheme = SchemeNeutral(hct, isDark, 0.0)
-        // Build directly from the source colour so the palette retains its measured hue
-        // and chroma. A reduced fixed chroma can make every cover look like the same tint.
-        val priPalette = TonalPalette.fromInt(argb)
+        // Keep normal dynamic schemes perceptually restrained while allowing vivid
+        // source covers to retain more chroma than muted artwork.
+        val priChroma = (hct.chroma * 0.6).coerceIn(8.0, 48.0)
+        val priPalette = TonalPalette.fromHueAndChroma(hct.hue, priChroma)
 
         return DynamicScheme(
             baseScheme.sourceColorHct,
@@ -252,8 +296,10 @@ object Md3SchemeBuilder {
     ): Pair<ColorScheme, ColorScheme> {
         val darkScheme = generateDynamicScheme(seed, isDark = true).toComposeColorScheme(useLegacyColors).let {
             if (amoled) applyAmoledTheme(it) else it
-        }
-        val lightScheme = generateDynamicScheme(seed, isDark = false).toComposeColorScheme(useLegacyColors)
+        }.withArtworkAccents(seed, isDark = true)
+        val lightScheme = generateDynamicScheme(seed, isDark = false)
+            .toComposeColorScheme(useLegacyColors)
+            .withArtworkAccents(seed, isDark = false)
         return darkScheme to lightScheme
     }
 
