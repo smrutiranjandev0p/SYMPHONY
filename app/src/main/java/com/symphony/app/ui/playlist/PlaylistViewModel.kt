@@ -1,5 +1,7 @@
 package com.symphony.app.ui.playlist
 
+import com.symphony.app.BuildConfig
+
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -123,6 +125,7 @@ class PlaylistViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun toggleYtSync(playlistId: Long) {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) return
         viewModelScope.launch {
             // A failed read must abort the toggle: an empty fallback here
             // would rewrite the sync selection from a partial list.
@@ -154,7 +157,7 @@ class PlaylistViewModel @Inject constructor(
                 settingsPreferences.settings.map { it.spotifyPlaylistsSyncEnabled },
                 spotifyPreferences.isConnected,
             ) { enabled, connected ->
-                enabled && connected
+                !BuildConfig.PLAY_STORE_DISTRIBUTION && enabled && connected
             }.distinctUntilChanged().collect { active ->
                 _uiState.update { it.copy(isSpotifySyncEnabled = active) }
                 if (active) {
@@ -217,6 +220,10 @@ class PlaylistViewModel @Inject constructor(
      *  the Playlist tab regains visibility (e.g. right after Generate
      *  saves a new playlist) — see PlaylistScreen's LaunchedEffect. */
     fun loadSpotifyPlaylists() {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) {
+            _uiState.update { it.copy(spotifyPlaylists = emptyList(), isSpotifyLoading = false, isSpotifySyncEnabled = false) }
+            return
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(isSpotifyLoading = true) }
             val (raw, likedCount) = coroutineScope {
@@ -271,7 +278,8 @@ class PlaylistViewModel @Inject constructor(
                 android.util.Log.e("PlaylistViewModel", "Error reading local playlists", e)
                 emptyList()
             }
-            val remote = runCatching { ytMusicLibraryManager.playlists.value }.getOrDefault(emptyList())
+            val remote = if (BuildConfig.PLAY_STORE_DISTRIBUTION) emptyList()
+                else runCatching { ytMusicLibraryManager.playlists.value }.getOrDefault(emptyList())
             val all = mergeAndDeduplicatePlaylists(local, remote, _uiState.value.sortMode)
             val newest = justGeneratedId ?: all.maxByOrNull { it.createdAtMillis }?.id
             _uiState.update { current ->
@@ -306,14 +314,16 @@ class PlaylistViewModel @Inject constructor(
                     }
                 }
             }
-            try {
-                ytMusicLibraryManager.refresh()
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (e: Exception) {
-                android.util.Log.e("PlaylistViewModel", "Error refreshing YT library", e)
+            if (!BuildConfig.PLAY_STORE_DISTRIBUTION) {
+                try {
+                    ytMusicLibraryManager.refresh()
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (e: Exception) {
+                    android.util.Log.e("PlaylistViewModel", "Error refreshing YT library", e)
+                }
+                runCatching { ytMusicSyncManager.syncNow("playlist_open") }
             }
-            runCatching { ytMusicSyncManager.syncNow("playlist_open") }
         }
     }
 
