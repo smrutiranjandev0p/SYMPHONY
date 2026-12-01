@@ -1,5 +1,7 @@
 package com.symphony.app.data.ytmusic
 
+import com.symphony.app.BuildConfig
+
 import android.content.Context
 import com.symphony.app.data.generate.GeneratedTrack
 import com.symphony.app.data.generate.StoredTrack
@@ -128,7 +130,7 @@ class YtMusicLibraryManager @Inject constructor(
                 }
             } catch (_: Exception) {}
         }
-        applicationScope.launch {
+        if (!BuildConfig.PLAY_STORE_DISTRIBUTION) applicationScope.launch {
             val persistedConnection = preferences.connection.first()
             auth.connection.first { it == persistedConnection }
             handleConnection(persistedConnection)
@@ -138,7 +140,7 @@ class YtMusicLibraryManager @Inject constructor(
         // gives connected playlists near-real-time behavior without importing.
         // Only while a screen is shown: polling in a UI-less background
         // process got the app killed for excessive CPU.
-        applicationScope.launch {
+        if (!BuildConfig.PLAY_STORE_DISTRIBUTION) applicationScope.launch {
             while (true) {
                 delay(REALTIME_REFRESH_MS)
                 if (AppVisibility.isVisible && auth.connection.value.isConnected) refresh()
@@ -147,6 +149,11 @@ class YtMusicLibraryManager @Inject constructor(
     }
 
     private suspend fun handleConnection(connection: YtConnection) {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) {
+            _accountPlaylists.value = emptyList()
+            _libraryReady.value = true
+            return
+        }
         if (connection.isConnected) {
             if (_accountPlaylists.value.isEmpty()) {
                 val cached = preferences.cachedLibraryPlaylists().map { it.toSummary() }
@@ -172,7 +179,9 @@ class YtMusicLibraryManager @Inject constructor(
         _libraryReady.value = true
     }
 
-    suspend fun refresh() = refreshMutex.withLock {
+    suspend fun refresh() {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) return
+        refreshMutex.withLock {
         withContext(Dispatchers.IO) {
             if (!auth.connection.value.isConnected) return@withContext
             try {
@@ -189,6 +198,7 @@ class YtMusicLibraryManager @Inject constructor(
             } catch (_: Exception) {
                 // Keep the last successful account library visible while offline.
             }
+        }
         }
     }
 
