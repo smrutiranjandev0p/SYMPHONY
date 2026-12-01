@@ -604,6 +604,17 @@ tasks.withType<Test> {
     }
 }
 
+// Remote YouTube account-sync tests belong to the APK distribution. The Play
+// variant runs its own regression test proving that these workers never start.
+tasks.withType<Test>()
+    .matching { it.name == "testPlayStoreUnitTest" }
+    .configureEach {
+        filter {
+            excludeTestsMatching("com.symphony.app.data.ytmusic.YtLikedSongsSyncTest")
+            excludeTestsMatching("com.symphony.app.data.ytmusic.YtRemoteAddGuardTest")
+        }
+    }
+
 val nativeVaultFp = MessageDigest.getInstance("SHA-256")
     .digest("$nativeVaultCertPrefix:$nativeVaultSecret".toByteArray(Charsets.UTF_8))
     .joinToString("") { "%02x".format(it) }

@@ -7,7 +7,6 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.google.common.truth.Truth.assertThat
-import com.symphony.app.BuildConfig
 import com.symphony.app.data.generate.GeneratedTrack
 import com.symphony.app.data.generate.toGenerated
 import com.symphony.app.data.generate.youtubeVideoIdOrNull
@@ -40,18 +39,6 @@ import org.robolectric.annotation.Config
 class YtLikedSongsSyncTest {
     private val song = GeneratedTrack("Song", "Artist", url = "https://music.youtube.com/watch?v=abcdefghijk")
     private val other = GeneratedTrack("Other", "Artist", url = "https://music.youtube.com/watch?v=lmnopqrstuv")
-
-    @Test
-    fun playStoreVariantNeverStartsOrRunsRemoteLikedSongsSync() = runTest {
-        if (!BuildConfig.PLAY_STORE_DISTRIBUTION) return@runTest
-        val store = Store(listOf(song), account("A"))
-        val sync = store.sync(backgroundScope)
-
-        sync.start()
-        sync.syncNow()
-
-        assertThat(store.remoteCalls).isEqualTo(0)
-    }
 
     @Test
     fun awaitingAuthAfterOptimisticLoginDoesNotWaitForAnObsoleteGuestSnapshot() = runTest {
@@ -238,7 +225,6 @@ class YtLikedSongsSyncTest {
     private class Store(tracks: List<GeneratedTrack>, account: YtConnection) {
         var saved = SavedPlaylist(1L, "Liked Songs", "", LIKED_SONGS_MODE, tracks, 0L)
         var remote: List<GeneratedTrack> = emptyList()
-        var remoteCalls = 0
         var acceptWrites = true
         var publishWrites = true
         var complete = true
@@ -264,13 +250,12 @@ class YtLikedSongsSyncTest {
                     saved
                 }
             }
-            coEvery { api.fetchAccountInfo() } answers { remoteCalls++; identity }
+            coEvery { api.fetchAccountInfo() } answers { identity }
             coEvery { auth.updateAccountIdentity(any(), any(), any()) } answers {
                 connection.value = connection.value.copy(accountName = firstArg(), channelHandle = secondArg(), photoUrl = thirdArg())
             }
-            coEvery { api.setVideoLike(any(), any(), any()) } answers { remoteCalls++; write(firstArg(), secondArg()) }
+            coEvery { api.setVideoLike(any(), any(), any()) } answers { write(firstArg(), secondArg()) }
             coEvery { api.fetchPlaylist("LM", any(), any(), any()) } answers {
-                remoteCalls++
                 beforeFetch()
                 YouTubePlaylistResult("LM", "Liked Music", tracks = remote.map {
                     YouTubeMusicTrack(videoId = it.youtubeVideoIdOrNull()!!, title = it.name, artist = it.artist, artworkUrl = it.artworkUrl)
