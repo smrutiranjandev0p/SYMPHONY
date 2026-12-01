@@ -246,6 +246,7 @@ android {
     defaultConfig {
         applicationId = if (vivoOrigin) "com.tencent.qqmusic" else "com.symphony.app"
         buildConfigField("boolean", "VIVO_ORIGIN", vivoOrigin.toString())
+        buildConfigField("boolean", "PLAY_STORE_DISTRIBUTION", "false")
         minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 29
         targetSdk = 36
         versionCode = 46
@@ -377,6 +378,11 @@ android {
             isShrinkResources = true
             signingConfig = signingConfigs.getByName("release_config")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        create("playStore") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("release_config")
+            buildConfigField("boolean", "PLAY_STORE_DISTRIBUTION", "true")
         }
         create("rawRelease") {
             initWith(getByName("release"))
