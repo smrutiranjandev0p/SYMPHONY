@@ -99,16 +99,25 @@ object Md3SchemeBuilder {
      */
     private fun artworkAccentColor(seedHex: String, value: Float): Color {
         val saturation = if (isAchromatic(seedHex)) 0f else saturationOf(seedHex).coerceIn(0f, 1f)
-        val argb = android.graphics.Color.HSVToColor(
-            floatArrayOf(hueOf(seedHex).toFloat(), saturation, value),
-        )
-        // Construct from explicit sRGB channels instead of the packed Android ARGB int.
-        // This keeps channel interpretation unambiguous across Compose Color constructors.
+        val hueSector = hueOf(seedHex).toFloat() / 60f
+        val chroma = value * saturation
+        val secondary = chroma * (1f - abs((hueSector % 2f) - 1f))
+        val (redPrime, greenPrime, bluePrime) = when (hueSector.toInt().coerceIn(0, 5)) {
+            0 -> Triple(chroma, secondary, 0f)
+            1 -> Triple(secondary, chroma, 0f)
+            2 -> Triple(0f, chroma, secondary)
+            3 -> Triple(0f, secondary, chroma)
+            4 -> Triple(secondary, 0f, chroma)
+            else -> Triple(chroma, 0f, secondary)
+        }
+        val match = value - chroma
+        // Pure Kotlin HSV-to-sRGB conversion avoids Android Color HSV shadow behaviour
+        // in the JVM test runtime, where HSVToColor returned opaque black.
         return Color(
-            red = android.graphics.Color.red(argb) / 255f,
-            green = android.graphics.Color.green(argb) / 255f,
-            blue = android.graphics.Color.blue(argb) / 255f,
-            alpha = android.graphics.Color.alpha(argb) / 255f,
+            red = (redPrime + match).coerceIn(0f, 1f),
+            green = (greenPrime + match).coerceIn(0f, 1f),
+            blue = (bluePrime + match).coerceIn(0f, 1f),
+            alpha = 1f,
         )
     }
 
