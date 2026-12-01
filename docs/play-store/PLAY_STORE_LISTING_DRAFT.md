@@ -34,8 +34,8 @@ Feature availability depends on your device, Android version, selected permissio
 
 ## Store assets required
 
-- [ ] 512 × 512 px 32-bit PNG app icon, max 1 MB
-- [ ] 1024 × 500 px JPEG or 24-bit PNG feature graphic, no alpha channel
+- [x] 512 × 512 px 32-bit PNG app icon, max 1 MB — exported from the existing Purple Glass launcher asset; workflow [run #46653900766](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46653900766); SHA-256 `36753ac81fbd802c0c2d23bcb81054d65f64dfcf977b04fa184346da5e127d45`
+- [x] 1024 × 500 px RGB PNG feature graphic draft — supplied as `SYMPHONY-Play-Store-Feature-Graphic.png`; SHA-256 `fb8d8d83bc0a0f0a634e7c758fa2d53b6cb033549bd8cd2b57577991bb32f377`; approve design before uploading
 - [ ] 2–8 genuine phone screenshots, 320–3840 px on each side, max 8 MB each
 - [ ] Screenshot sequence should show real screens from the exact Play build (Library, local playback, queue, audio controls, appearance/settings and statistics where functional)
 - [ ] No fabricated screenshots, unsupported feature claims, third-party copyrighted artwork or misleading badges/text
