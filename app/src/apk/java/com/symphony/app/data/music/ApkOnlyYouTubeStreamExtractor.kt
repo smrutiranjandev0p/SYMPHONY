@@ -28,9 +28,9 @@ import javax.inject.Singleton
  * or account is used.
  */
 @Singleton
-class YouTubeStreamExtractor @Inject constructor(
+class ApkOnlyYouTubeStreamExtractor @Inject constructor(
     private val http: OkHttpClient,
-) {
+) : YouTubeStreamResolver {
     private val downloader = OkHttpNewPipeDownloader(http)
 
     @Volatile
@@ -38,7 +38,7 @@ class YouTubeStreamExtractor @Inject constructor(
 
     fun invalidateCache(@Suppress("UNUSED_PARAMETER") videoId: String) = Unit
 
-    suspend fun resolveAudioStream(
+    override suspend fun resolveAudioStream(
         videoId: String,
         preferM4a: Boolean = false,
         preferOpus: Boolean = false,
@@ -286,7 +286,7 @@ class YouTubeStreamExtractor @Inject constructor(
         return Regex("""\d+""").find(resolution.orEmpty())?.value?.toIntOrNull() ?: 0
     }
 
-    internal fun probePlayableVideo(stream: YouTubeVideoStream): Boolean {
+    override fun probePlayableVideo(stream: YouTubeVideoStream): Boolean {
         val request = playbackProbeRequest(stream.url, stream.requestHeaders)
         val call = http.newCall(request)
         call.timeout().timeout(PROBE_TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
@@ -405,7 +405,7 @@ class YouTubeStreamExtractor @Inject constructor(
         }
     }
 
-    suspend fun getSignatureTimestamp(videoId: String): Int? = withContext(Dispatchers.IO) {
+    override suspend fun getSignatureTimestamp(videoId: String): Int? = withContext(Dispatchers.IO) {
         if (BuildConfig.PLAY_STORE_DISTRIBUTION) return@withContext null
         initialize()
         try {
@@ -417,7 +417,7 @@ class YouTubeStreamExtractor @Inject constructor(
         }
     }
 
-    fun decipherStreamUrl(videoId: String, signatureCipher: String): String? {
+    override fun decipherStreamUrl(videoId: String, signatureCipher: String): String? {
         if (BuildConfig.PLAY_STORE_DISTRIBUTION) return null
         initialize()
         val parameters = "https://cipher.invalid/?$signatureCipher".toHttpUrlOrNull() ?: return null
@@ -502,71 +502,6 @@ class YouTubeStreamExtractor @Inject constructor(
     }
 }
 
-internal const val YOUTUBE_ORIGIN = "https://www.youtube.com"
-
-/** Where googlevideo stops authorising some clients' URLs: the first MiB plays, the rest is 403. */
-internal const val PROBE_AUTH_BOUNDARY_BYTES = 1L * 1024 * 1024
-internal const val PROBE_WINDOW_BYTES = 1L * 1024 * 1024
-/** How much of the probe's answer must arrive, so a body that stalls after its headers fails. */
-internal const val PROBE_READ_BYTES = 16L * 1024
-
-/**
- * A full 1 MiB window (two-byte probes hide media HTTP 403s), taken just past
- * [PROBE_AUTH_BOUNDARY_BYTES] when the URL's `clen` says the file reaches it.
- * A probe of the opening passed for URLs that serve only the first MiB, and
- * the song then stopped about a minute in; reading where that cut-off bites
- * rejects them before playback instead.
- */
-internal fun playbackProbeRequest(url: String, headers: Map<String, String>): okhttp3.Request {
-    val length = url.toHttpUrlOrNull()?.queryParameter("clen")?.toLongOrNull()?.takeIf { it > 0L }
-    val start = if (length != null && length > PROBE_AUTH_BOUNDARY_BYTES + PROBE_READ_BYTES) {
-        PROBE_AUTH_BOUNDARY_BYTES
-    } else {
-        0L
-    }
-    val end = (start + PROBE_WINDOW_BYTES - 1).let { if (length != null) minOf(it, length - 1) else it }
-    return okhttp3.Request.Builder()
-        .url(url)
-        .header("Accept", "audio/*,*/*;q=0.8")
-        .header("Accept-Encoding", "identity")
-        .header("Range", "bytes=$start-$end")
-        .apply {
-            headers.forEach { (name, value) -> header(name, value) }
-        }
-        .build()
-}
-
-/** HTTP 403 and 410 are not playable. A tiny 206 is only accepted when the open itself succeeded. */
-internal fun acceptsPlaybackProbe(code: Int, contentType: String): Boolean {
-    if (code == 403 || code == 410) return false
-    val type = contentType.lowercase()
-    val playableType = !type.contains("text/html") &&
-        !type.contains("application/json") &&
-        !type.contains("text/plain")
-    return (code == 200 || code == 206) && playableType
-}
-
-/**
- * Probes at most [limit] distinct URLs. A failed candidate is not retried.
- * [probe] may throw [kotlinx.coroutines.CancellationException].
- */
-internal fun <T> selectProbedCandidate(
-    candidates: List<T>,
-    urlOf: (T) -> String,
-    probe: (T) -> Boolean,
-    limit: Int,
-): T? {
-    val seen = HashSet<String>()
-    var probed = 0
-    for (candidate in candidates) {
-        if (probed >= limit) break
-        val url = urlOf(candidate)
-        if (url.isBlank() || !seen.add(url)) continue
-        probed++
-        if (probe(candidate)) return candidate
-    }
-    return null
-}
 
 private class OkHttpNewPipeDownloader(
     private val http: OkHttpClient,
@@ -610,5 +545,3 @@ private class OkHttpNewPipeDownloader(
     }
 }
 
-internal const val YOUTUBE_WEB_USER_AGENT =
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"

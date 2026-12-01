@@ -41,6 +41,6 @@
 -checkdiscard class org.schabi.newpipe.extractor.**
 -checkdiscard class com.metrolist.innertubex.**
 -checkdiscard class org.mozilla.javascript.**
--checkdiscard class com.symphony.app.data.music.YouTubeStreamExtractor
+-checkdiscard class com.symphony.app.data.music.ApkOnlyYouTubeStreamExtractor
 -checkdiscard class com.symphony.app.data.music.InnerTubeXStreamExtractor
 -dontobfuscate

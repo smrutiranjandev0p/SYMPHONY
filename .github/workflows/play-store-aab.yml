@@ -118,7 +118,7 @@ jobs:
           mkdir -p /tmp/symphony-play-aab
           unzip -q "$AAB" -d /tmp/symphony-play-aab
           for DEX in /tmp/symphony-play-aab/base/dex/*.dex; do
-            if strings "$DEX" | grep -E 'Lorg/schabi/newpipe/extractor/|Lcom/metrolist/innertubex/|Lorg/mozilla/javascript/|Lcom/symphony/app/data/music/YouTubeStreamExtractor;|Lcom/symphony/app/data/music/InnerTubeXStreamExtractor;'; then
+            if strings "$DEX" | grep -E 'Lorg/schabi/newpipe/extractor/|Lcom/metrolist/innertubex/|Lorg/mozilla/javascript/|Lcom/symphony/app/data/music/ApkOnlyYouTubeStreamExtractor;|Lcom/symphony/app/data/music/InnerTubeXStreamExtractor;'; then
               echo "::error::APK-only extractor bytecode found in Play DEX: $DEX"
               exit 1
             fi

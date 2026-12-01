@@ -5,7 +5,8 @@ import android.content.Context
 import androidx.annotation.Keep
 import com.symphony.app.data.music.InnerTubeMusicApi
 import com.symphony.app.data.music.InnerTubeXStreamExtractor
-import com.symphony.app.data.music.YouTubeStreamExtractor
+import com.symphony.app.data.music.ApkOnlyYouTubeStreamExtractor
+import com.symphony.app.data.music.YouTubeStreamResolver
 import com.symphony.app.data.music.potoken.BotGuardTokenGenerator
 import com.symphony.app.data.ytmusic.YtMusicHistorySyncManager
 import com.symphony.app.data.ytmusic.YtMusicSyncManager
@@ -21,7 +22,7 @@ import kotlinx.coroutines.launch
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 internal interface ApkOnlyRuntimeEntryPoint {
-    fun youTubeStreamExtractor(): YouTubeStreamExtractor
+    fun youTubeStreamExtractor(): ApkOnlyYouTubeStreamExtractor
     fun innerTubeXStreamExtractor(): InnerTubeXStreamExtractor
     fun innerTubeMusicApi(): InnerTubeMusicApi
     fun ytMusicSyncManager(): YtMusicSyncManager
@@ -58,7 +59,7 @@ object ApkOnlyStartup {
     }
 
     @JvmStatic @Keep
-    fun youTubeStreamExtractor(context: Context): YouTubeStreamExtractor =
+    internal fun youTubeStreamExtractor(context: Context): YouTubeStreamResolver =
         entryPoint(context).youTubeStreamExtractor()
 
     @JvmStatic @Keep
