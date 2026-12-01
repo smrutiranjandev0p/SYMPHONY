@@ -65,6 +65,27 @@ object NetworkModule {
 
         return OkHttpClient.Builder()
             .dispatcher(dispatcher)
+            // The Play edition is a local-first music player. Keep a hard
+            // network boundary as defence in depth: stale queues, restored
+            // preferences, deep links and accidental future UI calls must
+            // never invoke unofficial YouTube/Spotify endpoints.
+            .addInterceptor { chain ->
+                val request = chain.request()
+                val host = request.url.host.lowercase()
+                val blockedForPlayStore = BuildConfig.PLAY_STORE_DISTRIBUTION && (
+                    host == "youtube.com" || host.endsWith(".youtube.com") ||
+                        host == "youtu.be" ||
+                        host == "googlevideo.com" || host.endsWith(".googlevideo.com") ||
+                        host == "ytimg.com" || host.endsWith(".ytimg.com") ||
+                        host == "youtubei.googleapis.com" || host.endsWith(".youtubei.googleapis.com") ||
+                        host == "spotify.com" || host.endsWith(".spotify.com") ||
+                        host == "scdn.co" || host.endsWith(".scdn.co")
+                    )
+                if (blockedForPlayStore) {
+                    throw java.io.IOException("This provider is unavailable in the SYMPHONY Play Store edition")
+                }
+                chain.proceed(request)
+            }
             .cache(cache)
             .connectionPool(ConnectionPool(10, 5, TimeUnit.MINUTES))
             .connectTimeout(15, TimeUnit.SECONDS)
