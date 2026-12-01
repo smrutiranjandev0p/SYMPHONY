@@ -18,7 +18,6 @@ import android.provider.MediaStore
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.symphony.app.MainActivity
-import com.symphony.app.BuildConfig
 import com.symphony.app.R
 import com.symphony.app.data.local.db.DownloadedTrackDao
 import com.symphony.app.data.local.db.DownloadedTrackEntity
@@ -493,7 +492,6 @@ class TrackDownloadManager @Inject constructor(
         videoId: String? = null,
         durationMs: Long? = null,
     ) {
-        if (BuildConfig.PLAY_STORE_DISTRIBUTION) return
         val key = makeDownloadKey(title, artist)
         // Admission and job registration share [admissionLock] with the wipe so a
         // worker cannot start, or publish its handle, after the wipe has snapshotted.
@@ -519,10 +517,6 @@ class TrackDownloadManager @Inject constructor(
         videoId: String?,
         durationMs: Long?,
     ) {
-            if (BuildConfig.PLAY_STORE_DISTRIBUTION) {
-                forgetDownloadKey(key)
-                return
-            }
             // Bound the number of simultaneous downloads: each one holds
             // sockets, buffers and (during tagging) a decoded cover bitmap,
             // and unbounded overlap OOMed low-RAM devices after a few songs.
