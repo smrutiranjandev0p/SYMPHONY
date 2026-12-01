@@ -101,20 +101,18 @@ internal fun MusicPlaybackService.notifyChildrenChangedSafely(parentId: String) 
     }
 
 
-internal fun MusicPlaybackService.isAllowedMediaClient(clientPackageName: String, clientUid: Int): Boolean = runCatching {
-        // System_server sometimes proxies browse connections (notably some
-        // Android Auto ROMs); always allow it.
-        if (clientUid == android.os.Process.SYSTEM_UID || clientUid == android.os.Process.myUid()) return@runCatching true
-        // Android Auto projection & automotive packages
-        if (clientPackageName == "com.google.android.projection.gearhead" ||
-            clientPackageName == "com.google.android.carprojection" ||
-            clientPackageName == "com.google.android.apps.auto.repl" ||
-            clientPackageName == "com.google.android.googlequicksearchbox"
-        ) return@runCatching true
-        val packages = packageManager.getPackagesForUid(clientUid)
-        if (packages.isNullOrEmpty()) return@runCatching true
-        packages.contains(clientPackageName)
-    }.getOrDefault(true)
+internal fun MusicPlaybackService.isAllowedMediaClient(clientPackageName: String, clientUid: Int): Boolean =
+    runCatching {
+        // System_server may proxy Android Auto browse connections.
+        if (clientUid == android.os.Process.SYSTEM_UID || clientUid == android.os.Process.myUid()) {
+            return@runCatching true
+        }
+
+        // Never trust the package-name string supplied by the remote browser on its own.
+        // Resolve the UID-to-package mapping and fail closed if PackageManager cannot verify it.
+        if (clientPackageName.isBlank()) return@runCatching false
+        packageManager.getPackagesForUid(clientUid)?.contains(clientPackageName) == true
+    }.getOrDefault(false)
 
     /**
      * OriginOS music card / Origin Island lyrics: once per track, hand the

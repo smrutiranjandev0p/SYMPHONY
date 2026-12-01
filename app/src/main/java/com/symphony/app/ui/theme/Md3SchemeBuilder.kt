@@ -196,10 +196,9 @@ object Md3SchemeBuilder {
         }
         val hct = Hct.fromInt(argb)
         val baseScheme = SchemeNeutral(hct, isDark, 0.0)
-        // Preserve the cover's colour character: the old 8..16 clamp made vivid and muted
-        // covers indistinguishable. Scale chroma while retaining a restrained upper bound.
-        val priChroma = (hct.chroma * 0.6).coerceIn(8.0, 48.0)
-        val priPalette = TonalPalette.fromHueAndChroma(hct.hue, priChroma)
+        // Build directly from the source colour so the palette retains its measured hue
+        // and chroma. A reduced fixed chroma can make every cover look like the same tint.
+        val priPalette = TonalPalette.fromInt(argb)
 
         return DynamicScheme(
             baseScheme.sourceColorHct,
