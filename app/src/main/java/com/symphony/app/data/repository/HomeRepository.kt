@@ -1,5 +1,7 @@
 package com.symphony.app.data.repository
 
+import com.symphony.app.BuildConfig
+
 import com.symphony.app.data.local.SessionPreferences
 import com.symphony.app.data.local.awaitLoadedSession
 import com.symphony.app.data.model.FriendEntry
@@ -88,7 +90,11 @@ class HomeRepository @Inject constructor(
 
     private val playableCheckSemaphore = kotlinx.coroutines.sync.Semaphore(6)
 
-    private suspend fun filterPlayable(tracks: List<HomeTrack>): List<HomeTrack> = coroutineScope {
+    private suspend fun filterPlayable(tracks: List<HomeTrack>): List<HomeTrack> {
+        // Play distribution can show listening history and metadata, but it
+        // must never resolve Last.fm rows to unofficial YouTube media streams.
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) return tracks
+        return coroutineScope {
         if (tracks.isEmpty()) return@coroutineScope emptyList()
         val checks = tracks.map { track ->
             async(Dispatchers.IO) {
@@ -111,6 +117,7 @@ class HomeRepository @Inject constructor(
             }
         }
         checks.awaitAll().filterNotNull()
+        }
     }
 
     private suspend fun requireSession(): com.symphony.app.data.local.SessionData =
