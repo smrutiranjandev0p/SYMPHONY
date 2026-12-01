@@ -40,9 +40,9 @@ class ApkOnlyYouTubeStreamExtractor @Inject constructor(
 
     override suspend fun resolveAudioStream(
         videoId: String,
-        preferM4a: Boolean = false,
-        preferOpus: Boolean = false,
-        maxBitrateBps: Int? = null,
+        preferM4a: Boolean,
+        preferOpus: Boolean,
+        maxBitrateBps: Int?,
     ): YouTubeAudioStream = withContext(Dispatchers.IO) {
         ensureExtractionAllowed()
         val now = System.currentTimeMillis()
