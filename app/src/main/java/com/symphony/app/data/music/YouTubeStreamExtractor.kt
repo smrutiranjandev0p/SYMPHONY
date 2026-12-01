@@ -1,5 +1,7 @@
 package com.symphony.app.data.music
 
+import com.symphony.app.BuildConfig
+
 import android.net.Uri
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +44,7 @@ class YouTubeStreamExtractor @Inject constructor(
         preferOpus: Boolean = false,
         maxBitrateBps: Int? = null,
     ): YouTubeAudioStream = withContext(Dispatchers.IO) {
+        ensureExtractionAllowed()
         val now = System.currentTimeMillis()
         initialize()
         val info = try {
@@ -77,6 +80,7 @@ class YouTubeStreamExtractor @Inject constructor(
     suspend fun resolveVideoStreamBundle(
         videoId: String,
     ): SyncedVideoStreamBundle = withContext(Dispatchers.IO) {
+        ensureExtractionAllowed()
         val now = System.currentTimeMillis()
         initialize()
         val info = try {
@@ -402,6 +406,7 @@ class YouTubeStreamExtractor @Inject constructor(
     }
 
     suspend fun getSignatureTimestamp(videoId: String): Int? = withContext(Dispatchers.IO) {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) return@withContext null
         initialize()
         try {
             YoutubeJavaScriptPlayerManager.getSignatureTimestamp(videoId)
@@ -413,6 +418,7 @@ class YouTubeStreamExtractor @Inject constructor(
     }
 
     fun decipherStreamUrl(videoId: String, signatureCipher: String): String? {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) return null
         initialize()
         val parameters = "https://cipher.invalid/?$signatureCipher".toHttpUrlOrNull() ?: return null
         var resolvedUrl = parameters.queryParameter("url") ?: run {
@@ -440,6 +446,7 @@ class YouTubeStreamExtractor @Inject constructor(
     }
 
     fun deobfuscateThrottlingParameter(videoId: String, url: String): String {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) return url
         initialize()
         return runCatching {
             YoutubeJavaScriptPlayerManager.getUrlWithThrottlingParameterDeobfuscated(videoId, url)
@@ -455,6 +462,7 @@ class YouTubeStreamExtractor @Inject constructor(
     }
 
     fun preWarm() {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) return
         initialize()
     }
 
@@ -468,6 +476,12 @@ class YouTubeStreamExtractor @Inject constructor(
             else -> "?"
         }
         return "$base$separator${Uri.encode(name)}=${Uri.encode(value)}$fragment"
+    }
+
+    private fun ensureExtractionAllowed() {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) {
+            throw IOException("YouTube stream extraction is unavailable in the SYMPHONY Play Store edition")
+        }
     }
 
     private fun initialize() {

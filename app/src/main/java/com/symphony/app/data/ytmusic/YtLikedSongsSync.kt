@@ -1,5 +1,7 @@
 package com.symphony.app.data.ytmusic
 
+import com.symphony.app.BuildConfig
+
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -131,7 +133,7 @@ class YtLikedSongsSync @Inject constructor(
 
     @Synchronized
     fun start() {
-        if (started) return
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION || started) return
         started = true
         applicationScope.launch(Dispatchers.IO) {
             for (ignored in requests) {
@@ -209,6 +211,7 @@ class YtLikedSongsSync @Inject constructor(
         }
 
     internal suspend fun syncNow() = withContext(Dispatchers.IO) {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) return@withContext
         syncMutex.withLock sync@ {
             val connection = auth.awaitLoadedConnection()
             val account = connection.likeAccountKey()

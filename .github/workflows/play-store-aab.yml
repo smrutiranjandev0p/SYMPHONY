@@ -53,8 +53,8 @@ jobs:
           test -n "$SIGNING_KEY" || { echo "::error::SIGNING_KEY secret is required for a signed Play Store bundle"; exit 1; }
           test -n "$RELEASE_STORE_PASSWORD" || { echo "::error::Release keystore password secret is missing"; exit 1; }
 
-      - name: Run unit tests
-        run: ./gradlew --no-daemon :app:testDebugUnitTest --stacktrace
+      - name: Run debug and Play variant unit tests
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:testPlayStoreUnitTest --stacktrace
 
       - name: Upload unit test reports
         if: always()
@@ -64,6 +64,8 @@ jobs:
           path: |
             app/build/test-results/testDebugUnitTest/
             app/build/reports/tests/testDebugUnitTest/
+            app/build/test-results/testPlayStoreUnitTest/
+            app/build/reports/tests/testPlayStoreUnitTest/
           if-no-files-found: warn
           retention-days: 14
 

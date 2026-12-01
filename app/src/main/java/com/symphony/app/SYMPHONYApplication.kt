@@ -73,7 +73,9 @@ class SYMPHONYApplication : Application(), ImageLoaderFactory {
         // inside keeps it in sync with DataStore afterwards.
         runCatching { appLocaleManager.get().start() }
         runCatching { com.symphony.app.playback.PlaybackDiagnostics.install(this) }
-        runCatching { com.symphony.app.data.music.potoken.BotGuardTokenGenerator.initialize(this) }
+        if (!BuildConfig.PLAY_STORE_DISTRIBUTION) {
+            runCatching { com.symphony.app.data.music.potoken.BotGuardTokenGenerator.initialize(this) }
+        }
         runCatching { com.symphony.app.data.canvas.CanvasCache.init(this) }
         // On-demand lyric translation/romanization keeps its bounded result
         // cache under the app cache directory so Android may reclaim it.
@@ -86,13 +88,12 @@ class SYMPHONYApplication : Application(), ImageLoaderFactory {
         applicationScope.launch(Dispatchers.IO) {
             runCatching { themeRepository.get().reconcileAppIcon() }
         }
-        applicationScope.launch(Dispatchers.IO) {
-            // NewPipe is optional fallback infrastructure. A broken extractor
-            // install must not escape an application-scope coroutine.
-            runCatching { streamExtractor.get().preWarm() }
-            // Warm the InnerTube web config (visitor data) so the first
-            // playback's direct-URL fast path can attach it immediately.
-            runCatching { innerTubeMusicApi.get().preWarmPlayback() }
+        if (!BuildConfig.PLAY_STORE_DISTRIBUTION) {
+            applicationScope.launch(Dispatchers.IO) {
+                // NewPipe and InnerTube prewarming is only for the APK distribution.
+                runCatching { streamExtractor.get().preWarm() }
+                runCatching { innerTubeMusicApi.get().preWarmPlayback() }
+            }
         }
         applicationScope.launch(Dispatchers.IO) {
             delay(OPTIONAL_STARTUP_DELAY_MS)
