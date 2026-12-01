@@ -54,7 +54,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class PlayStoreLocalLibraryViewModel @Inject constructor(
-    playlistRepository: PlaylistRepository,
+    private val playlistRepository: PlaylistRepository,
 ) : ViewModel() {
     val localTracks = playlistRepository.playlists
         .map { playlists -> playlists.firstOrNull { it.mode == LOCAL_SONGS_MODE }?.tracks.orEmpty() }
