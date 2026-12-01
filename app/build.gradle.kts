@@ -189,6 +189,8 @@ abstract class PrepareNativeBridgeTask : DefaultTask() {
 
 android {
     namespace = "com.symphony.app"
+    // Run the unit-test source set against the actual Play distribution BuildConfig.
+    testBuildType = "playStore"
     // Android 17 / API 37.0; CI installs the 37.0 SDK package and aliases it for AGP.
     compileSdk = 37
 
