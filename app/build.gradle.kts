@@ -436,10 +436,16 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
-        // Robolectric otherwise uses repo1.maven.org at test runtime. The canonical
-        // Maven Central host is more reliable on hosted CI runners.
+        // Robolectric fetches instrumented Android SDK jars at test runtime.
+        // Maven Central can rate-limit these large downloads with HTTP 429 on CI;
+        // use Google's mirror of Maven Central for these runtime-only artifacts.
         unitTests.all {
-            it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+            it.systemProperty(
+                "robolectric.dependency.repo.url",
+                "https://maven-central.storage-download.googleapis.com/maven2/",
+            )
+            it.systemProperty("robolectric.dependency.repo.id", "mavenCentralGoogleMirror")
+        }
         }
     }
 }
