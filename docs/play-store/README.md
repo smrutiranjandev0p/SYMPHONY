@@ -31,6 +31,7 @@ This checklist tracks preparation for the first Google Play publication. The cur
 
 ## App content and policy declarations
 
+- [ ] **Blocker:** secure explicit backup/export: it currently includes reusable third-party credentials in readable JSON. Add passphrase-based authenticated encryption or exclude credentials and require re-authentication after restore.
 - [ ] Complete Data safety form from a code/SDK/network data audit; do not guess answers
 - [ ] Complete content rating questionnaire
 - [ ] Set target audience and age group accurately
