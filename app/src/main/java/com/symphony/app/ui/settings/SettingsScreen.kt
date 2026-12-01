@@ -1,5 +1,7 @@
 package com.symphony.app.ui.settings
 
+import com.symphony.app.BuildConfig
+
 import androidx.compose.material3.HorizontalDivider
 import com.symphony.app.data.scrobbler.ExtraService
 import com.symphony.app.data.local.SeekbarStyle
@@ -656,7 +658,7 @@ fun SettingsScreen(
             ) {
                 when (tab) {
                     null -> {
-                        item {
+                        if (!BuildConfig.PLAY_STORE_DISTRIBUTION) item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel("Collaboration & Social")
                                 SettingsGroup(rowCount = 1) { _, position ->
@@ -677,6 +679,24 @@ fun SettingsScreen(
                             }
                         }
 
+                        if (BuildConfig.PLAY_STORE_DISTRIBUTION) {
+                            item {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    SectionLabel("Listening Services")
+                                    SettingsGroup(rowCount = 1) { _, position ->
+                                        SettingsActionCard(
+                                            icon = Icons.Filled.Album,
+                                            iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            title = stringResource(R.string.set_cat_scrobbler…),
+                                            subtitle = stringResource(R.string.set_cat_scrobbler_sub),
+                                            onClick = { activeTab = SettingsTab.SCROBBLERS },
+                                            position = position,
+                                        )
+                                    }
+                                }
+                            }
+                        } else {
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel("Services & Add-ons")
@@ -730,6 +750,7 @@ fun SettingsScreen(
                                     }
                                 }
                             }
+                        }
                         }
 
                         item {
@@ -820,7 +841,7 @@ fun SettingsScreen(
 
                     val isIgnored = BatteryOptimizationHelper.isIgnoringBatteryOptimizations(context)
                     val audioRows = buildList<@Composable (GroupPosition) -> Unit> {
-                        add { position ->
+                        if (!BuildConfig.PLAY_STORE_DISTRIBUTION) add { position ->
                             SettingsActionCard(
                                 icon = Icons.Filled.Wifi,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
@@ -835,7 +856,7 @@ fun SettingsScreen(
                                 isHighlighted = (highlightedSettingId == "audio.streaming_quality" || highlightedSettingId == "audio.wifi_streaming_quality"),
                             )
                         }
-                        add { position ->
+                        if (!BuildConfig.PLAY_STORE_DISTRIBUTION) add { position ->
                             SettingsActionCard(
                                 icon = Icons.Filled.SignalCellularAlt,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
@@ -850,7 +871,7 @@ fun SettingsScreen(
                                 isHighlighted = (highlightedSettingId == "audio.cellular_streaming_quality"),
                             )
                         }
-                        add { position ->
+                        if (!BuildConfig.PLAY_STORE_DISTRIBUTION) add { position ->
                             SettingsActionCard(
                                 icon = Icons.Filled.CloudDownload,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
@@ -2037,7 +2058,7 @@ fun SettingsScreen(
                             }
                         }
 
-                        item {
+                        if (!BuildConfig.PLAY_STORE_DISTRIBUTION) item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel(stringResource(R.string.settings_section_content))
                                 SettingsGroup(rowCount = 1) { _, position ->
@@ -2060,6 +2081,7 @@ fun SettingsScreen(
                             }
                         }
 
+                        if (!BuildConfig.PLAY_STORE_DISTRIBUTION) {
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel(stringResource(R.string.settings_section_imports))
@@ -2107,6 +2129,9 @@ fun SettingsScreen(
 
 
                     }
+
+
+                        }
 
                     SettingsTab.DATA_BACKUP -> {
                         item {
@@ -2763,7 +2788,7 @@ fun SettingsScreen(
         )
     }
 
-    if (showQualityDialog) {
+    if (showQualityDialog && !BuildConfig.PLAY_STORE_DISTRIBUTION) {
         val tiers = listOfNotNull(
             Triple(
                 CELLULAR_QUALITY_AUTO,
@@ -2948,7 +2973,7 @@ fun SettingsScreen(
         )
     }
 
-    if (showDownloadQualityDialog) {
+    if (showDownloadQualityDialog && !BuildConfig.PLAY_STORE_DISTRIBUTION) {
         val downloadTiers = listOf(
             Triple(28, "Dolby Atmos", "Spatial Immersive Audio • Master Audio" to "ATMOS"),
             Triple(27, "Hi-Res Audio (Max)", "Up to 24-bit / 192 kHz • Studio Master FLAC" to "24-BIT / 192k"),
