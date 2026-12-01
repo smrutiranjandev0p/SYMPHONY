@@ -709,7 +709,7 @@ fun SettingsScreen(
                                             iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                             iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                             title = stringResource(R.string.set_cat_scrobblers),
-                                            subtitle = stringResource(R.string.set_cat_scrobbler_sub),
+                                            subtitle = stringResource(R.string.set_cat_scrobblers_sub),
                                             onClick = { activeTab = SettingsTab.SCROBBLERS },
                                             position = position,
                                         )
