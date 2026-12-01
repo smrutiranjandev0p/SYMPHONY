@@ -1,5 +1,7 @@
 package com.symphony.app.data.music
 
+import com.symphony.app.BuildConfig
+
 import android.content.Context
 import android.net.Uri
 import android.util.Log
@@ -52,6 +54,7 @@ class InnerTubeXStreamExtractor @Inject constructor(
         authScope: String,
         maxBitrateBps: Int? = null,
     ): YouTubeAudioStream? = withContext(Dispatchers.IO) {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) return@withContext null
         val stack = runtime ?: return@withContext null
         try {
             val connection = ytAuth.connection.value
@@ -112,6 +115,7 @@ class InnerTubeXStreamExtractor @Inject constructor(
 
     /** Keep the request timestamp and the decoding script from the same watch-page config. */
     internal suspend fun fetchCipherContext(videoId: String): PlaybackCipherContext? = withContext(Dispatchers.IO) {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) return@withContext null
         val startedAt = android.os.SystemClock.elapsedRealtime()
         val stack = runtime ?: return@withContext null
         val runtimeMs = android.os.SystemClock.elapsedRealtime() - startedAt
@@ -143,6 +147,7 @@ class InnerTubeXStreamExtractor @Inject constructor(
      * of the first decipher, which otherwise pays seconds on the first tap.
      */
     internal suspend fun preloadCipher(playerUrl: String) = withContext(Dispatchers.IO) {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) return@withContext
         val stack = runtime ?: return@withContext
         val startedAt = android.os.SystemClock.elapsedRealtime()
         try {
@@ -167,6 +172,7 @@ class InnerTubeXStreamExtractor @Inject constructor(
         directUrls: List<String> = emptyList(),
     ): Map<String, String> =
         withContext(Dispatchers.IO) {
+            if (BuildConfig.PLAY_STORE_DISTRIBUTION) return@withContext emptyMap()
             if (ciphers.isEmpty() && directUrls.isEmpty()) return@withContext emptyMap()
             Log.i(TAG, "stage=local-cipher begin")
             val stack = runtime ?: return@withContext emptyMap()
