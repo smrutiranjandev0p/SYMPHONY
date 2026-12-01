@@ -64,7 +64,7 @@ This is a release blocker, not a cosmetic checklist item. The direct APK remains
 - [ ] Public privacy-policy URL verified worldwide, HTTPS, without login
 - [ ] Privacy policy also reachable from inside the app
 
-The repository has launcher artwork, but a Play Console listing icon, feature graphic and verified phone screenshots have not yet been prepared/approved as store assets.
+The Play Store icon and first feature-graphic draft are prepared as separate assets. The icon export workflow is [run #46653900766](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46653900766); real phone screenshots and final asset review remain outstanding.
 
 ## App content and policy declarations
 
