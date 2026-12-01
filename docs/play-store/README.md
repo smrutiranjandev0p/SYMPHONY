@@ -15,24 +15,24 @@ The GitHub APK release and Google Play edition are separate distribution paths. 
 - [x] Remove `REQUEST_INSTALL_PACKAGES` from Play manifest
 - [x] Disable GitHub APK self-update path for Play distribution
 - [x] Signed AAB built successfully by GitHub Actions
-- [x] Unit tests: 1,269 passed
+- [x] Play-variant unit tests: 1,256 passed (187 suites; zero failures, errors or skipped tests)
 - [x] Play manifest and updater flag verification passed
-- [x] AAB JAR signature and metadata verification passed
+- [x] AAB JAR signature verification passed; source version configuration, merged manifest and Play updater flag checks passed
 - [ ] Compare the upload certificate SHA-256 with the upload key certificate enrolled in Play Console
-- [ ] Validate AAB with bundletool / Play Console and finish physical-device install/upgrade testing
+- [ ] Validate AAB with bundletool / Play Console and finish physical-device install/upgrade testing (bundletool was not run in CI)
 - [ ] Run and review Play-specific lint; the current Gradle configuration disables release lint failure, so successful bundle CI is not a clean lint result
 
 **Build evidence**
 
-- Latest verified workflow: [Play Store AAB build #62](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46662781066)
-- Branch commit: `502e129cb24538272dbe6b8f442f51054c2591d1`
-- Artifact: `SYMPHONY-Play-Store-AAB` (artifact ID `15495304163`; ZIP SHA-256 `bf784ce103159970e1e5af5c15e7a9a70031b3e9d871ba8247adf29807aa6a5a`)
+- Latest verified workflow: [Play Store AAB build #73](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46707708207)
+- Branch commit: `47840083f2ceafeb2001ea2159ccc3f64322cd2a`
+- Artifact: `SYMPHONY-Play-Store-AAB` (artifact ID `15521260426`; ZIP SHA-256 `696507c6ab662f677adc508bcbede3927a80d24b0654e145c1f38295314ae5ad`)
 - Artifact retention expiry: 31 December 2026
-- AAB: `SYMPHONY-v2.6-Play-Store.aab` (32,987,004 bytes)
-- AAB SHA-256: `1bd0504d7ee405b16679d0ce42aa9f3b04322fa24c361000167a588a81d174e9`
-- Signer certificate SHA-256: `E01903ADC2158F7B23A9BAEA9B6BB34DDCFC C7848FF15B276FF50C0BA58E95A8` (remove the space when comparing).
+- AAB: `SYMPHONY-v2.6-Play-Store.aab` (32,976,357 bytes)
+- AAB SHA-256: `7853901731db1d229b23795dbef61f40bd78e4e4502109291be2aa771402f279`
+- Signer certificate SHA-256: `E0:19:03:AD:C2:15:8F:7B:23:A9:BA:EA:9B:6B:B3:4D:DC:FC:C7:84:8F:F1:5B:27:6F:F5:0C:0B:A5:8E:95:A8`.
 
-The downloaded AAB independently passed `jarsigner -verify`; the test-report artifact contained 1,269 tests across 187 suites, with zero failures, errors or skipped tests. The certificate is self-signed. Its match with the upload key currently enrolled in Play Console and with the public APK signer remains unverified.
+The downloaded AAB independently passed `jarsigner -verify`; the test-report artifact contained 1,256 Play-variant tests across 187 suites, with zero failures, errors or skipped tests. The signer certificate is self-signed. Its match with the upload key currently enrolled in Play Console and with the public APK signer remains unverified. CI did not run bundletool validation.
 
 The CI signature check proves the bundle is signed; it does **not** prove that the certificate is registered as the intended upload key in Play Console. Never replace or regenerate the existing release key to make a mismatch disappear.
 

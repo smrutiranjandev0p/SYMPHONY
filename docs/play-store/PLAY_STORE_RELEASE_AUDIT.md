@@ -11,29 +11,31 @@ The published GitHub APK release is separate and remains unchanged.
 
 ## CI and AAB evidence
 
-- [x] Run `:app:testDebugUnitTest` and `:app:bundlePlayStore` on this branch.
-- [x] Unit test suite passed (1,269 tests).
+- [x] Run `:app:testPlayStoreUnitTest` and `:app:bundlePlayStore` on this branch.
+- [x] Play-variant unit test suite passed (1,256 tests across 187 suites; zero failures, errors or skipped tests).
 - [x] Inspect merged Play manifest and confirm `REQUEST_INSTALL_PACKAGES` is absent.
 - [x] Confirm `PLAY_STORE_DISTRIBUTION=true` in the Play variant.
 - [x] Verify Play variant metadata: package `com.symphony.app`, versionCode 46, versionName 2.6, targetSdk 36, compileSdk 37.
-- [x] AAB JAR signature and metadata verification passed.
+- [x] AAB JAR signature verification passed; source version configuration, merged Play manifest and Play updater flag checks passed.
 - [ ] Compare AAB signer SHA-256 to the upload key certificate enrolled in Play Console.
-- [ ] Validate the final AAB via bundletool and Play Console's App Bundle Explorer.
+- [ ] Validate the AAB via bundletool and Play Console's App Bundle Explorer; CI did not run bundletool.
 - [ ] Finish physical-device installation, upgrade and feature tests.
 - [ ] Run/review Play-specific lint; current Gradle configuration disables release lint failure, so bundle success must not be treated as clean lint.
 - [ ] Inspect every merged permission, exported component, foreground-service declaration and runtime permission prompt on the final Play build.
 - [x] Manual native-library review previously found 16 KB-compatible load segment alignment for the inspected arm64-v8a and x86_64 binaries; repeat against the final AAB before submission.
 
 Evidence:
-- Latest verified workflow run: https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46662781066
-- Branch commit: `502e129cb24538272dbe6b8f442f51054c2591d1`
-- Artifact ID: `15495304163` (`SYMPHONY-Play-Store-AAB`; expires 31 December 2026)
-- Artifact ZIP SHA-256: `bf784ce103159970e1e5af5c15e7a9a70031b3e9d871ba8247adf29807aa6a5a`
-- AAB file: `SYMPHONY-v2.6-Play-Store.aab` (32,987,004 bytes)
-- AAB SHA-256: `1bd0504d7ee405b16679d0ce42aa9f3b04322fa24c361000167a588a81d174e9`
-- Signer certificate SHA-256: `E01903ADC2158F7B23A9BAEA9B6BB34DDCFC C7848FF15B276FF50C0BA58E95A8` (remove the space when comparing).
-- Unit test report artifact: `15495732018`; 1,269 tests across 187 suites, zero failures, errors or skipped tests.
-- Local verification: `jarsigner -verify -certs` reported `jar verified`. The signer is self-signed; Play Console upload-key enrollment and parity with the public APK signer remain unverified.
+- Latest verified workflow run: https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46707708207 (run #73)
+- Source branch: `play-store-release`
+- Source commit: `47840083f2ceafeb2001ea2159ccc3f64322cd2a`
+- Artifact ID: `15521260426` (`SYMPHONY-Play-Store-AAB`; expires 31 December 2026)
+- Artifact ZIP SHA-256: `696507c6ab662f677adc508bcbede3927a80d24b0654e145c1f38295314ae5ad`
+- AAB file: `SYMPHONY-v2.6-Play-Store.aab` (32,976,357 bytes)
+- AAB SHA-256: `7853901731db1d229b23795dbef61f40bd78e4e4502109291be2aa771402f279`
+- Signer certificate SHA-256: `E0:19:03:AD:C2:15:8F:7B:23:A9:BA:EA:9B:6B:B3:4D:DC:FC:C7:84:8F:F1:5B:27:6F:F5:0C:0B:A5:8E:95:A8`
+- Unit test report artifact: `15519442780`; 1,256 tests across 187 suites, zero failures, errors or skipped tests.
+- Local verification: `jarsigner -verify` reported `jar verified`. The certificate is self-signed; Play Console upload-key enrollment and parity with the public APK signer remain unverified.
+- Workflow checks source config for package `com.symphony.app`, versionCode 46, versionName 2.6 and targetSdk 36; confirms the Play merged manifest omits `REQUEST_INSTALL_PACKAGES` and `PLAY_STORE_DISTRIBUTION=true`.
 
 **Signing-key compatibility:** This AAB is signed with the project's existing `release` signing configuration (certificate SHA-256 above). Before the first Play release, compare it with the signer used by the public v2.6 APK. If users should be able to update an APK installation from Google Play without uninstalling, configure Play App Signing to use that same existing app-signing key rather than accepting a different Google-generated app-signing key. The upload key and app-signing key are distinct concepts; keep the private keystore/passwords out of the repository and back them up securely. See [Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756) and [Android app signing](https://developer.android.com/studio/publish/app-signing).
 
