@@ -58,6 +58,8 @@ The Play variant now uses local-library Flow/Search screens, replaces the online
 
 The remaining release blocker is to prove that no extraction, audio/video separation, download or background-play path can be invoked through alternate HTTP clients, background startup/sync, deep links, restored queues, reflection or other non-UI entry points. Add tests against the Play variant and remove extractor code/dependencies from that variant where feasible. Until that audit is complete, do not claim that the policy boundary is fully enforced or submit the AAB.
 
+**Binary evidence from the latest AAB (artifact `15521260426`):** a post-build scan of `base/dex/classes.dex`, `classes2.dex` and `classes3.dex` found NewPipe package identifiers and InnerTubeX / `YouTubeStreamExtractor` identifiers in the executable DEX payload. This confirms extractor-related code/strings are retained in the Play bundle; it is not merely a dependency declaration. The call-path audit and variant-specific removal/isolation are therefore still release blockers.
+
 References:
 - YouTube Terms of Service: https://www.youtube.com/t/terms
 - YouTube API Services Developer Policies: https://developers.google.com/youtube/terms/developer-policies-guide
