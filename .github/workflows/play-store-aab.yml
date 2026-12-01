@@ -24,8 +24,6 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
-        with:
-          ref: main
 
       - name: Set up JDK 17
         uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v5.0.0
@@ -69,14 +67,16 @@ jobs:
           jarsigner -verify -verbose -certs "$AAB" >/tmp/aab-signature.txt
           grep -q "jar verified" /tmp/aab-signature.txt
           mkdir -p play-store-output
-          cp "$AAB" play-store-output/SYMPHONY-v2.6-release.aab
-          sha256sum play-store-output/SYMPHONY-v2.6-release.aab > play-store-output/SHA256SUMS.txt
+          VERSION_NAME=$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)"/\1/p' app/build.gradle.kts | head -n1)
+          test -n "$VERSION_NAME" || { echo "::error::Could not read versionName"; exit 1; }
+          cp "$AAB" "play-store-output/SYMPHONY-v${VERSION_NAME}-Play-Store.aab"
+          sha256sum play-store-output/*.aab > play-store-output/SHA256SUMS.txt
           ls -lh play-store-output/
 
       - name: Upload Play Store AAB
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          name: SYMPHONY-v2.6-Play-Store-AAB
+          name: SYMPHONY-Play-Store-AAB
           path: play-store-output/*
           if-no-files-found: error
           retention-days: 30
