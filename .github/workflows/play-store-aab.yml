@@ -57,12 +57,12 @@ jobs:
         env:
           RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
           RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon :app:bundleRelease --stacktrace
+        run: ./gradlew --no-daemon :app:bundlePlayStore --stacktrace
 
       - name: Verify AAB signature and metadata
         shell: bash
         run: |
-          AAB="app/build/outputs/bundle/release/app-release.aab"
+          AAB="app/build/outputs/bundle/playStore/app-playStore.aab"
           test -s "$AAB" || { echo "::error::Expected AAB was not produced"; exit 1; }
           jarsigner -verify -verbose -certs "$AAB" >/tmp/aab-signature.txt
           grep -q "jar verified" /tmp/aab-signature.txt
