@@ -1,5 +1,7 @@
 package com.symphony.app.ui.home
 
+import com.symphony.app.BuildConfig
+
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
@@ -313,7 +315,8 @@ fun HomeScreen(
                 // Last.fm poll tick when it ran inline here instead.
                 val rows by viewModel.rows.collectAsStateWithLifecycle()
                 val playbackQueue = remember(rows) {
-                    rows.mapNotNull { row ->
+                    if (BuildConfig.PLAY_STORE_DISTRIBUTION) emptyList()
+                    else rows.mapNotNull { row ->
                         (row as? HomeRow.Track)?.track?.let { track ->
                             com.symphony.app.playback.PlayableTrack(
                                 title = track.name,
@@ -399,14 +402,14 @@ fun HomeScreen(
                                         track = row.track,
                                         badge = row.badge,
                                         onClick = {
-                                            musicPlayer.playQueue(
+                                            if (!BuildConfig.PLAY_STORE_DISTRIBUTION) musicPlayer.playQueue(
                                                 tracks = playbackQueue,
                                                 startIndex = playbackIndexByRow.getOrElse(rowIndex) { 0 },
                                                 sourceLabel = "Home",
                                             )
                                         },
-                                        onLongClick = { miniTrayRowIndex = rowIndex },
-                                        onMenuClick = { menuTrack = row.track },
+                                        onLongClick = { if (!BuildConfig.PLAY_STORE_DISTRIBUTION) miniTrayRowIndex = rowIndex },
+                                        onMenuClick = { if (!BuildConfig.PLAY_STORE_DISTRIBUTION) menuTrack = row.track },
                                     )
                                     is HomeRow.Album -> AlbumRow(
                                         album = row.album,
@@ -454,7 +457,7 @@ fun HomeScreen(
                                     artworkUrl = trayRow.track.artworkUrl,
                                     sourceLabel = "Home",
                                     onPlay = {
-                                        musicPlayer.playQueue(
+                                        if (!BuildConfig.PLAY_STORE_DISTRIBUTION) musicPlayer.playQueue(
                                             tracks = playbackQueue,
                                             startIndex = playbackIndexByRow.getOrElse(trayIndex) { 0 },
                                             sourceLabel = "Home",
