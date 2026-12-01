@@ -1,5 +1,7 @@
 package com.symphony.app.data.ytmusic
 
+import com.symphony.app.BuildConfig
+
 import android.os.SystemClock
 import android.util.Log
 import com.symphony.app.data.music.InnerTubeMusicApi
@@ -97,7 +99,7 @@ class YtMusicHistorySyncManager @Inject constructor(
 
     @Synchronized
     fun start() {
-        if (started) return
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION || started) return
         started = true
         applicationScope.launch(Dispatchers.Main.immediate) {
             combine(musicPlayer.state, ytAuth.connection, preferences.historySyncEnabled) { state, account, enabled ->
