@@ -99,8 +99,17 @@ object Md3SchemeBuilder {
      */
     private fun artworkAccentColor(seedHex: String, value: Float): Color {
         val saturation = if (isAchromatic(seedHex)) 0f else saturationOf(seedHex).coerceIn(0f, 1f)
-        val argb = android.graphics.Color.HSVToColor(floatArrayOf(hueOf(seedHex).toFloat(), saturation, value))
-        return Color(argb)
+        val argb = android.graphics.Color.HSVToColor(
+            floatArrayOf(hueOf(seedHex).toFloat(), saturation, value),
+        )
+        // Construct from explicit sRGB channels instead of the packed Android ARGB int.
+        // This keeps channel interpretation unambiguous across Compose Color constructors.
+        return Color(
+            red = android.graphics.Color.red(argb) / 255f,
+            green = android.graphics.Color.green(argb) / 255f,
+            blue = android.graphics.Color.blue(argb) / 255f,
+            alpha = android.graphics.Color.alpha(argb) / 255f,
+        )
     }
 
     private fun contrastingContent(background: Color): Color {
