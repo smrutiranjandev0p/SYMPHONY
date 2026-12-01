@@ -1,5 +1,7 @@
 package com.symphony.app.ui.playlist
 
+import com.symphony.app.BuildConfig
+
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -105,6 +107,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.symphony.app.data.generate.GeneratedTrack
+import com.symphony.app.data.generate.isLocalAudioPath
 import com.symphony.app.data.playlist.SavedPlaylist
 import com.symphony.app.data.playlist.LIKED_SONGS_MODE
 import com.symphony.app.data.playlist.LOCAL_SONGS_MODE
@@ -326,7 +329,9 @@ fun PlaylistScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    PlaylistFilter.entries.forEach { filter ->
+                    PlaylistFilter.entries
+                        .filterNot { BuildConfig.PLAY_STORE_DISTRIBUTION && it in setOf(PlaylistFilter.YTMUSIC, PlaylistFilter.SPOTIFY) }
+                        .forEach { filter ->
                         val isSelected = selectedFilter == filter
                         Surface(
                             onClick = {
@@ -394,7 +399,7 @@ fun PlaylistScreen(
                         .heightIn(min = 52.dp),
                 )
 
-                FilledTonalButton(
+                if (!BuildConfig.PLAY_STORE_DISTRIBUTION) FilledTonalButton(
                     onClick = onOpenGenerator,
                     shape = RoundedCornerShape(16.dp),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
@@ -454,11 +459,11 @@ fun PlaylistScreen(
                 }
             }
 
-            val effectiveSpotify = if (state.isSpotifySyncEnabled) filteredSpotifyPlaylists else emptyList()
+            val effectiveSpotify = if (!BuildConfig.PLAY_STORE_DISTRIBUTION && state.isSpotifySyncEnabled) filteredSpotifyPlaylists else emptyList()
             val downloadedCount by viewModel.downloadedCount.collectAsStateWithLifecycle()
             // Downloads lives here now (it left the Home/Stats headers): always
             // shown, except while a search for something else is typed.
-            val showDownloadsCard = (searchQuery.isBlank() ||
+            val showDownloadsCard = !BuildConfig.PLAY_STORE_DISTRIBUTION && (searchQuery.isBlank() ||
                 "downloads".contains(searchQuery.trim(), ignoreCase = true)) &&
                 (selectedFilter == PlaylistFilter.ALL || selectedFilter == PlaylistFilter.IMPORTED)
 
