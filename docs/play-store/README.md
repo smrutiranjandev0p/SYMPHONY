@@ -8,9 +8,9 @@ This checklist tracks preparation for the first Google Play publication. The cur
 - [x] Version name: `2.6` (current GitHub APK release)
 - [x] Version code: `46`
 - [x] Target SDK: Android 16 / API 36
-- [ ] Build and inspect signed Android App Bundle (`.aab`) — separate from the published GitHub APK release; no Play Store AAB has been built for v2.6 yet
+- [ ] Build and inspect the dedicated `playStore` signed Android App Bundle (`:app:bundlePlayStore`) — separate from the published GitHub APK release; no Play Store AAB has been built yet
 - [ ] Enrol in Play App Signing; securely retain the upload keystore and credentials outside source control
-- [ ] Verify signing certificate continuity and app bundle contents
+- [ ] Verify signing certificate continuity against the intended Play upload key and inspect the merged Play Store manifest
 
 ## Developer account
 
@@ -46,7 +46,7 @@ This checklist tracks preparation for the first Google Play publication. The cur
 ## Testing and rollout
 
 - [ ] Upload AAB to Internal testing and install from Play
-- [ ] Run closed test with at least 12 opted-in testers continuously for 14 days (new personal developer account requirement)
+- [ ] Run closed test with at least 12 opted-in testers continuously for 14 days (new personal developer account requirement; account creation date confirmed by developer)
 - [ ] Collect tester feedback and fix issues
 - [ ] Apply for production access and answer testing/readiness questions
 - [ ] Submit production release for review
@@ -54,10 +54,20 @@ This checklist tracks preparation for the first Google Play publication. The cur
 
 ## Current known review risks to investigate
 
-- Manifest requests `RECORD_AUDIO`, `CAMERA`, `READ_MEDIA_AUDIO`, legacy storage permissions, and foreground service permissions. Confirm each is necessary, runtime-requested appropriately, and accurately explained.
-- `REQUEST_INSTALL_PACKAGES` is used for GitHub APK in-app updates. Verify whether this permission/use is permitted for the Play-distributed variant; consider disabling the external APK installer/update flow in the Play build.
+- Main manifest requests `RECORD_AUDIO`, `CAMERA`, `READ_MEDIA_AUDIO`, legacy storage permissions, and foreground service permissions. Confirm each is necessary, runtime-requested appropriately, and accurately explained.
+- The dedicated `playStore` build type removes `REQUEST_INSTALL_PACKAGES` through a manifest overlay and disables GitHub APK update checking/installation in `AppUpdateManager`. Verify the merged manifest and runtime behaviour from a built AAB.
 - The app integrates external music services/sources and playlist imports. Review their terms, content rights, branding and distribution policies before submission.
 - Do not publish the vivo Origin Island package under the normal Play package. It is a separate special-purpose build and is not the Play Store package.
+
+## Branch implementation status (`play-store-release`)
+
+- [x] Create isolated `play-store-release` branch from `main`; do not merge into `main` during preparation.
+- [x] Add `playStore` release build type, retaining the same application ID, version code/name and release signing configuration.
+- [x] Remove `REQUEST_INSTALL_PACKAGES` from the Play variant manifest and disable the GitHub APK updater in that variant.
+- [x] Exclude `files/datastore/symphony_prefs.preferences_pb` from Android cloud backup and device transfer because the shared DataStore contains third-party authentication material. Explicit in-app export/restore is a separate feature and still needs its own contents/security audit.
+- [x] Make the AAB workflow build the selected branch instead of hard-coding `main`; name artifacts from the configured version.
+- [ ] Run CI on this branch and inspect the merged manifest, AAB metadata and upload certificate.
+- [ ] Review release lint policy: current module configuration disables release-build lint failure; establish a Play-specific lint gate before submission.
 
 ## Important
 
