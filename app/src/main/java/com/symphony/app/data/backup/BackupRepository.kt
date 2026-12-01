@@ -334,6 +334,9 @@ class BackupRepository @Inject constructor(
     private companion object {
         const val GUEST_MODE_PREFERENCE = "lw_guest_mode"
         val AUTH_PREFERENCE_NAMES = listOf(
+            "lw_apikey",
+            "lw_apisecret",
+            "lw_sessionkey",
             "lw_username",
             "ytm_account_name",
             "ytm_channel_handle",
