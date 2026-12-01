@@ -35,6 +35,27 @@ private const val SCHEMA_VERSION = 9
 private const val BACKUP_TYPE = "symphony-backup"
 
 /**
+ * Reusable third-party credentials must never leave the app in a plaintext
+ * export. Account labels and non-secret preferences remain restorable; users
+ * reconnect integrations after importing a backup.
+ */
+private val SENSITIVE_CREDENTIAL_PREFERENCE_NAMES = setOf(
+    "ytm_cookies",
+    "ytm_on_behalf_of_user",
+    "ytm_page_id",
+    "spotify_sp_dc",
+    "spotify_personal_token",
+    "spotify_personal_token_expires",
+    "spotify_client_token",
+    "spotify_client_token_expires",
+    "lw_apikey",
+    "lw_apisecret",
+    "lw_sessionkey",
+    "lw_lb_token",
+    "lw_librefm_session",
+)
+
+/**
  * Preference keys whose on-disk type is Long. Backup schema <= 7 incorrectly
  * narrowed every Long to Int and restored it with an Int key. Preferences keys
  * are name-based, so reading one of those values through a Long key then throws
@@ -133,7 +154,7 @@ class BackupRepository @Inject constructor(
     }
 
     suspend fun buildBackup(appVersionName: String): String = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        val prefsSnapshot = dataStore.data.first().toSnapshot()
+        val prefsSnapshot = dataStore.data.first().toSnapshot().withoutSensitiveCredentials()
         val extraStores = extraStores().mapValues { (_, store) -> store.data.first().toSnapshot() }
         val playlists = playlistDao.getAll().map {
             BackupPlaylistSnapshot(
@@ -199,7 +220,7 @@ class BackupRepository @Inject constructor(
         return try {
             dataStore.edit { mutablePrefs ->
                 mutablePrefs.clear()
-                mutablePrefs.applySnapshot(backup.prefs)
+                mutablePrefs.applySnapshot(backup.prefs.withoutSensitiveCredentials())
                 if (preserveSignedInSession) {
                     preservedAuthStrings.forEach { (name, value) ->
                         mutablePrefs[stringPreferencesKey(name)] = value
@@ -313,10 +334,20 @@ class BackupRepository @Inject constructor(
     private companion object {
         const val GUEST_MODE_PREFERENCE = "lw_guest_mode"
         val AUTH_PREFERENCE_NAMES = listOf(
-            "lw_apikey",
-            "lw_apisecret",
-            "lw_sessionkey",
             "lw_username",
+            "ytm_account_name",
+            "ytm_channel_handle",
+            "ytm_photo_url",
+            "ytm_on_behalf_of_user",
+            "ytm_page_id",
         )
     }
 }
+
+
+/** Removes secrets from both current and legacy backup snapshots before export or restore. */
+private fun BackupPrefsSnapshot.withoutSensitiveCredentials(): BackupPrefsSnapshot =
+    copy(
+        strings = strings.filterKeys { it !in SENSITIVE_CREDENTIAL_PREFERENCE_NAMES },
+        longs = longs.filterKeys { it !in SENSITIVE_CREDENTIAL_PREFERENCE_NAMES },
+    )
