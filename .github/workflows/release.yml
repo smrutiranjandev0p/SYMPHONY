@@ -6,13 +6,13 @@ on:
       tag_name:
         description: 'Git Tag (e.g., 2.5)'
         required: true
-        default: '2.5'
+        default: '2.6'
       release_name:
         description: 'Release Title (e.g., SYMPHONY 2.5)'
         required: true
-        default: 'SYMPHONY 2.5'
+        default: 'SYMPHONY 2.6'
       release_notes:
-        description: 'Changelog / Release Notes'
+        description: 'Optional release notes; when blank, the matching version section is read from CHANGELOG.md'
         required: false
         default: ''
 
@@ -72,7 +72,7 @@ jobs:
       - name: Stage Android 10 Final APKs
         run: |
           mkdir -p final_apk
-          TAG="${{ inputs.tag_name || '2.5' }}"
+          TAG="${{ inputs.tag_name || '2.6' }}"
           # Universal release (Android 10+, R8 + ProGuard + shrinkResources)
           if [ -f "app/build/outputs/apk/release/app-release-signed.apk" ]; then
             cp app/build/outputs/apk/release/app-release-signed.apk final_apk/SYMPHONY-v${TAG}-universal.apk
@@ -102,7 +102,7 @@ jobs:
 
       - name: Stage vivo Origin Island APK
         run: |
-          TAG="${{ inputs.tag_name || '2.5' }}"
+          TAG="${{ inputs.tag_name || '2.6' }}"
           if [ -f "app/build/outputs/apk/release/app-release-signed.apk" ]; then
             cp app/build/outputs/apk/release/app-release-signed.apk final_apk/SYMPHONY-v${TAG}-vivo-origin.apk
           else
@@ -136,7 +136,7 @@ jobs:
 
       - name: Stage Android 7 Final APK
         run: |
-          TAG="${{ inputs.tag_name || '2.5' }}"
+          TAG="${{ inputs.tag_name || '2.6' }}"
           if [ -f "app/build/outputs/apk/release/app-release-signed.apk" ]; then
             cp app/build/outputs/apk/release/app-release-signed.apk final_apk/SYMPHONY-v${TAG}-android7.apk
           else
@@ -179,8 +179,8 @@ jobs:
 
       - name: Prepare Release Notes & Compatibility Notice
         env:
-          TAG: ${{ inputs.tag_name || '2.5' }}
-          NOTES: ${{ inputs.release_notes || 'SYMPHONY 2.5 is a version refresh of the latest main-branch codebase. No additional feature changes are claimed in this release. See CHANGELOG.md for release details.' }}
+          TAG: ${{ inputs.tag_name || '2.6' }}
+          NOTES: ${{ inputs.release_notes }}
         run: |
           cat << 'EOF' | sed 's/^ *//' > notice.md
           ### 📦 Download Packages & Compatibility
@@ -204,6 +204,22 @@ jobs:
 
           sed -i "s/__TAG__/${TAG}/g" notice.md
 
+          # When no notes are supplied manually, publish the exact version
+          # section from CHANGELOG.md so the Android in-app updater shows
+          # the real changes for this release instead of a generic message.
+          if [ -z "$(printf '%s' "$NOTES" | tr -d '[:space:]')" ]; then
+            CHANGELOG_VERSION="${TAG#v}"
+            NOTES="$(awk -v tag="$CHANGELOG_VERSION" '
+              index($0, "## [" tag "]") == 1 { found=1; print; next }
+              found && /^## \[/ { exit }
+              found { print }
+            ' CHANGELOG.md)"
+            if [ -z "$(printf '%s' "$NOTES" | tr -d '[:space:]')" ]; then
+              echo "::error::No CHANGELOG.md section found for release tag $TAG. Add ## [$CHANGELOG_VERSION] before publishing or provide release_notes."
+              exit 1
+            fi
+          fi
+
           if echo "$NOTES" | grep -q "android7"; then
             printf "%s\n" "$NOTES" > release_body.md
           elif [ -n "$NOTES" ]; then
@@ -216,8 +232,8 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
-          tag_name: ${{ inputs.tag_name || '2.5' }}
-          name: ${{ inputs.release_name || 'SYMPHONY 2.5' }}
+          tag_name: ${{ inputs.tag_name || '2.6' }}
+          name: ${{ inputs.release_name || 'SYMPHONY 2.6' }}
           body_path: release_body.md
           files: |
             final_apk/*.apk

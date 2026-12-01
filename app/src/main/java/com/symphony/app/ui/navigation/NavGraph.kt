@@ -1,5 +1,7 @@
 package com.symphony.app.ui.navigation
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -8,14 +10,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.runtime.remember
@@ -28,7 +32,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.symphony.app.data.local.AppIcon
 import com.symphony.app.data.local.SettingsPreferences
+import com.symphony.app.data.local.ThemePreferences
 import com.symphony.app.data.model.AuthState
 import com.symphony.app.ui.auth.AuthViewModel
 import com.symphony.app.ui.auth.LoginScreen
@@ -74,7 +80,19 @@ class LaunchGateViewModel @Inject constructor(
     sessionPreferences: com.symphony.app.data.local.SessionPreferences,
     ytAuthManager: com.symphony.app.data.ytmusic.YtMusicAuthManager,
     settingsPreferences: SettingsPreferences,
+    themePreferences: ThemePreferences,
 ) : ViewModel() {
+    /** Null until DataStore emits the persisted choice, preventing a DEFAULT
+     *  logo flash when a different launcher icon was selected previously. */
+    val selectedAppIcon: kotlinx.coroutines.flow.StateFlow<AppIcon?> =
+        themePreferences.prefs
+            .map { it.appIcon }
+            .stateIn(
+                scope = viewModelScope,
+                started = kotlinx.coroutines.flow.SharingStarted.Eagerly,
+                initialValue = null,
+            )
+
     sealed interface GateTarget {
         data object Loading : GateTarget
         data object Login : GateTarget
@@ -210,6 +228,7 @@ fun SYMPHONYNavHost(
         composable(Screen.Splash.route) {
             val gateViewModel: LaunchGateViewModel = hiltViewModel()
             val gateTarget by gateViewModel.gateTarget.collectAsStateWithLifecycle()
+            val selectedAppIcon by gateViewModel.selectedAppIcon.collectAsStateWithLifecycle()
 
             LaunchedEffect(gateTarget) {
                 when (gateTarget) {
@@ -223,7 +242,7 @@ fun SYMPHONYNavHost(
                 }
             }
 
-            LaunchGate()
+            LaunchGate(selectedAppIcon)
         }
 
         composable(Screen.Login.route) {
@@ -757,25 +776,32 @@ fun SYMPHONYNavHost(
 }
 
 @Composable
-private fun LaunchGate() {
+private fun LaunchGate(selectedAppIcon: AppIcon?) {
+    // Mirror the user's persisted launcher-icon choice in the in-app startup
+    // gate. Wait for DataStore before drawing the logo so DEFAULT cannot flash
+    // briefly for users who selected Desktop, Pure White or Obsidian Black.
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Surface(
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                tonalElevation = 6.dp,
-                shadowElevation = 10.dp,
-                modifier = Modifier.size(88.dp),
-            ) {
-                androidx.compose.foundation.Image(
-                    painter = painterResource(com.symphony.app.R.drawable.ic_launcher_foreground),
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            selectedAppIcon?.let { icon ->
+                Image(
+                    painter = painterResource(icon.logoRes),
                     contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .size(88.dp)
+                        .clip(RoundedCornerShape(28.dp)),
                 )
+                Spacer(Modifier.height(18.dp))
+                Text(
+                    text = "SYMPHONY",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(Modifier.height(20.dp))
             }
-            Spacer(Modifier.height(18.dp))
-            Text("SYMPHONY", style = MaterialTheme.typography.headlineSmall)
-            Spacer(Modifier.height(20.dp))
             ExpressiveLoadingIndicator(message = "Preparing your music")
         }
     }
