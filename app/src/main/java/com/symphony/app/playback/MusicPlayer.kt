@@ -1,5 +1,7 @@
 package com.symphony.app.playback
 
+import com.symphony.app.BuildConfig
+
 import android.content.Context
 import android.content.Intent
 import android.media.AudioDeviceInfo
@@ -2707,6 +2709,7 @@ class MusicPlayer @Inject constructor(
         startPositionMs: Long = 0L,
         playWhenReady: Boolean = true,
     ) {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION && !track.isLocalTrack()) return
         if (playWhenReady && zeroVolumePlaybackObserver.shouldBlockPlayAction()) return
         zeroVolumePlaybackObserver.onManualAction()
         pendingRestoredSession = null
@@ -2720,7 +2723,7 @@ class MusicPlayer @Inject constructor(
         latePreloadKey = null
         lastPreloadRetryMs = 0L
         // A podcast episode never seeds a music radio.
-        val radioAllowed = startRadio && autoplaySimilarEnabled && track.mediaType == MediaType.SONG
+        val radioAllowed = !BuildConfig.PLAY_STORE_DISTRIBUTION && startRadio && autoplaySimilarEnabled && track.mediaType == MediaType.SONG
         radioQueueActive = radioAllowed
         startResolvedQueuePlayback(
             tracks = listOf(track),
@@ -2743,6 +2746,7 @@ class MusicPlayer @Inject constructor(
         startShuffled: Boolean = false,
         enableRadioContinuation: Boolean = false,
     ) {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION && tracks.getOrNull(startIndex)?.isLocalTrack() != true) return
         if (!enableRadioContinuation) disableRadioQueue()
         playQueueInternal(
             tracks = tracks,
@@ -2765,7 +2769,7 @@ class MusicPlayer @Inject constructor(
         startPositionMs: Long = 0L,
         sourceLabel: String = "Podcasts",
     ) {
-        if (tracks.isEmpty()) return
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION || tracks.isEmpty()) return
         disableRadioQueue()
         disableDiscoverQueue()
         pendingRestoredSession = null
@@ -2788,6 +2792,7 @@ class MusicPlayer @Inject constructor(
     }
 
     fun playDiscoverQueue(tracks: List<PlayableTrack>, startIndex: Int = 0) {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) return
         disableRadioQueue()
         playQueueInternal(tracks, startIndex, endlessDiscover = true, sourceLabel = "Discover", startShuffled = false)
     }
@@ -2844,9 +2849,29 @@ class MusicPlayer @Inject constructor(
         startShuffled: Boolean = false,
         playWhenReady: Boolean = true,
     ) {
+        val requestedTrack = tracks.getOrNull(selectedIndex) ?: return
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) {
+            // The Play edition accepts only an explicit on-device content URI
+            // or file path. Drop stale remote tracks from mixed restored queues.
+            if (!requestedTrack.isLocalTrack()) return
+            val localQueue = tracks.filter { it.isLocalTrack() }
+            val localIndex = localQueue.indexOf(requestedTrack)
+            if (localQueue.isEmpty() || localIndex < 0) return
+            if (localQueue.size != tracks.size || localIndex != selectedIndex) {
+                return startResolvedQueuePlayback(
+                    tracks = localQueue,
+                    selectedIndex = localIndex,
+                    startPositionMs = startPositionMs,
+                    sourceLabel = sourceLabel,
+                    endlessDiscover = false,
+                    startShuffled = startShuffled,
+                    playWhenReady = playWhenReady,
+                )
+            }
+        }
         if (playWhenReady && zeroVolumePlaybackObserver.shouldBlockPlayAction()) return
         if (playWhenReady) zeroVolumePlaybackObserver.onManualAction()
-        val selectedTrack = tracks[selectedIndex].withYoutubeArtwork()
+        val selectedTrack = requestedTrack.withYoutubeArtwork()
         PlaybackStartupLog.begin(
             trackId = selectedTrack.internalTrackId?.takeIf { it.isNotBlank() } ?: selectedTrack.videoId.orEmpty(),
             youtubeVideoId = selectedTrack.videoId,
@@ -3112,6 +3137,7 @@ class MusicPlayer @Inject constructor(
     }
 
     fun playNext(track: PlayableTrack) = onMain {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION && !track.isLocalTrack()) return@onMain
         val enriched = track.withYoutubeArtwork()
         if (isCasting) {
             _state.update { snapshot ->
@@ -3145,6 +3171,7 @@ class MusicPlayer @Inject constructor(
     }
 
     fun addToQueue(track: PlayableTrack) = onMain {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION && !track.isLocalTrack()) return@onMain
         val enriched = track.withYoutubeArtwork()
         if (isCasting) {
             _state.update { it.copy(queue = it.queue + enriched) }
