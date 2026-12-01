@@ -85,6 +85,19 @@ class InnerTubeMusicApi @Inject constructor(
     internal val settingsPreferences: SettingsPreferences,
     @dagger.hilt.android.qualifiers.ApplicationContext internal val appContext: Context,
 ) {
+
+    // Retained only for existing unit tests that build this API with test doubles.
+    // Hilt uses the annotated primary constructor above, so this overload does not
+    // add APK extractors to the Play dependency graph.
+    @Suppress("UNUSED_PARAMETER")
+    internal constructor(
+        http: OkHttpClient,
+        streamExtractor: YouTubeStreamExtractor,
+        innerTubeXExtractor: InnerTubeXStreamExtractor,
+        ytAuth: YtMusicAuthManager,
+        settingsPreferences: SettingsPreferences,
+        appContext: Context,
+    ) : this(http, ytAuth, settingsPreferences, appContext)
     private fun <T> apkOnlyExtractor(methodName: String): T {
         if (BuildConfig.PLAY_STORE_DISTRIBUTION) throw IOException("YouTube extraction is unavailable in the Play Store edition")
         return try {
