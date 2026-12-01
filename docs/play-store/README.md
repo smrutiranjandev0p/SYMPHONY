@@ -24,12 +24,15 @@ The GitHub APK release and Google Play edition are separate distribution paths. 
 
 **Build evidence**
 
-- Latest workflow: [Play Store AAB build](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46654114299)
-- Branch commit: `21e835949797b2d0690cf417ea6d518553b91a96`
-- Artifact: `SYMPHONY-Play-Store-AAB` (artifact ID `15490333759`)
+- Latest verified workflow: [Play Store AAB build #62](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46662781066)
+- Branch commit: `502e129cb24538272dbe6b8f442f51054c2591d1`
+- Artifact: `SYMPHONY-Play-Store-AAB` (artifact ID `15495304163`; ZIP SHA-256 `bf784ce103159970e1e5af5c15e7a9a70031b3e9d871ba8247adf29807aa6a5a`)
 - Artifact retention expiry: 31 December 2026
-- AAB SHA-256: `5a40486ea93e12ab86b3cbf1365812eb40bc85e33cc8d8c5b82289bb99e67d57`
-- AAB signer certificate SHA-256: `E01903ADC2158F7B23A9BAEA9B6BB34DDCFC C7848FF15B276FF50C0BA58E95A8` (remove the space when comparing)
+- AAB: `SYMPHONY-v2.6-Play-Store.aab` (32,987,004 bytes)
+- AAB SHA-256: `1bd0504d7ee405b16679d0ce42aa9f3b04322fa24c361000167a588a81d174e9`
+- Signer certificate SHA-256: `E01903ADC2158F7B23A9BAEA9B6BB34DDCFC C7848FF15B276FF50C0BA58E95A8` (remove the space when comparing).
+
+The downloaded AAB independently passed `jarsigner -verify`; the test-report artifact contained 1,269 tests across 187 suites, with zero failures, errors or skipped tests. The certificate is self-signed. Its match with the upload key currently enrolled in Play Console and with the public APK signer remains unverified.
 
 The CI signature check proves the bundle is signed; it does **not** prove that the certificate is registered as the intended upload key in Play Console. Never replace or regenerate the existing release key to make a mismatch disappear.
 
@@ -38,9 +41,11 @@ The CI signature check proves the bundle is signed; it does **not** prove that t
 
 ## Critical policy blocker — online YouTube extraction
 
-The current `playStore` build still contains the same InnerTubeX / NewPipe YouTube stream-extraction path as the APK build, including audio/video stream resolution and YouTube-related download/import features. The Play manifest overlay only removes sideload-install permission; it does not make these features compliant.
+The Play variant now has a meaningful local-first boundary: Flow and Search use the on-device library; navigation replaces online discovery, creator/catalogue, mood, podcast, download, playlist-import, streaming add-on, Spotify and listening-session surfaces with local-only notices; the Settings screen removes online-provider controls; and the main OkHttp transport plus the dedicated InnerTube client reject YouTube/Googlevideo/YouTubei and Spotify requests in the Play build.
 
-Before any Play Console submission, create and test a genuine Play-specific experience that does not scrape or extract YouTube media streams, does not separate YouTube audio from video, does not download YouTube content, and does not play YouTube content in the background. A compliant alternative is to open the official YouTube app / official player for YouTube links, or use a separately licensed music catalogue for SYMPHONY's own background playback. Do not hide the feature only during review or use review-only switches.
+**Remaining concern:** the Play AAB still compiles the InnerTubeX / NewPipe extraction implementation and its dependencies. UI routing and request interceptors are defense in depth, not proof that every background, deep-link, restored-queue, alternate HTTP-client or reflection path is unreachable. Before submission, finish an exhaustive call-path and dependency audit, add Play-variant tests proving that no YouTube media extraction/download/background playback can be invoked, and remove the extractor/dependencies from the Play variant where technically feasible. Do not treat a successful bundle build or hidden UI as policy approval.
+
+The intended Play experience is a genuine local-library music player. YouTube links, if retained at all, must open the official YouTube app/player; SYMPHONY background playback must use local files or separately licensed sources. Do not use review-only switches or hide a still-accessible feature during review.
 
 Official references:
 - [YouTube Terms of Service](https://www.youtube.com/t/terms) — automated access/scraping and downloading/reuse restrictions.
@@ -109,7 +114,9 @@ Google requires qualifying new personal developer accounts to run a closed test 
 - [x] Harden explicit JSON backup export/restore to remove reusable third-party credentials
 - [x] CI builds the selected branch, not hard-coded `main`
 - [x] AAB workflow and unit tests pass
-- [ ] Implement and test the Play-specific music-source policy boundary
+- [x] Add local-library Flow/Search surfaces, hide online-provider controls and replace online catalogue/import routes with local-only notices
+- [x] Add Play-build network guards for YouTube/Googlevideo/YouTubei and Spotify on the primary OkHttp and InnerTube transports
+- [ ] Complete the exhaustive alternate-client/background/deep-link audit and prove extraction/download paths are unreachable; remove Play-variant extractor code/dependencies where feasible
 - [ ] Complete policy, data-safety, listing, privacy and signing-certificate checks
 
 ## Release boundary
