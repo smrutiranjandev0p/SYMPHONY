@@ -1,17 +1,22 @@
 # SYMPHONY Changelog
 
-## [2.6] - 2026-11-30
+## [2.6] - 2026-12-01
 
-### Changed
-- **Selected splash identity:** The startup gate now reads the persisted App Icon setting and displays the same artwork selected in Settings — Purple Glass, Desktop, Pure White or Obsidian Black — above the `SYMPHONY` wordmark. It waits for the saved preference before rendering, so a non-default choice does not briefly flash as Purple Glass. The Android system splash icon remains transparent; the `Preparing your music` loader is retained.
-- **YouTube extractor updates:** Updated InnerTubeX from `0.11.2` to `0.13.2`, NewPipe Extractor from `v0.26.5` to `v0.27.1`, and jsoup from `1.18.3` to `1.24.1`.
-- **InnerTubeX compatibility:** Updated the stream-capability adapter for the four-argument API. HLS and bounded-range audio remain enabled; SABR and progressive/muxed streams remain disabled for SYMPHONY's audio-only playback path.
-- **Release update details:** The GitHub release workflow now uses the matching version section from this changelog when manual release notes are not supplied. Manually supplied notes still take precedence, and a missing version section stops the release.
+### Added and changed
+- **Preference-matched launch identity:** The in-app startup gate reads the persisted App Icon preference and displays the matching Purple Glass, Desktop, Pure White or Obsidian Black artwork above the `SYMPHONY` wordmark. It waits for the saved preference before rendering, avoiding a brief Purple Glass flash when another icon is selected. The Android OS-owned launch splash remains separate; the in-app `Preparing your music` loader is retained.
+- **Extractor dependency updates:** Updated InnerTubeX from `0.11.2` to `0.13.2`, NewPipe Extractor from `v0.26.5` to `v0.27.1`, and jsoup from `1.18.3` to `1.24.1`.
+- **InnerTubeX adapter compatibility:** Updated the stream-capability adapter for the four-argument API. HLS and bounded-range audio remain enabled; SABR and progressive/muxed streams remain disabled for SYMPHONY's audio-only playback path.
+- **Release-note automation:** The GitHub release workflow extracts the matching version section from this changelog when manual release notes are omitted. Manually supplied notes take precedence; a missing version section stops publication.
 
-### Validation
-- **Automated regression/build checks:** GitHub Actions Build SYMPHONY APK #335 completed successfully, including download/playback/scrobbler regression tests, release APK build, APK signature verification, checksum generation and artifact upload.
-- **Release-note extraction:** Validated matching-version extraction for `2.6` and `v2.6`, manual-note precedence, and rejection when a version section is missing.
-- **Release status:** Prepared for the next release; not merged, built as a v2.6 release package, or published. Physical-device streaming and in-place upgrade testing remain pending.
+### Validation and publication
+- **Source merge:** PR [#20](https://github.com/smrutiranjandev0p/SYMPHONY/pull/20) was merged into `main`; merge commit: `d55b9c911aa3482085bd5446ad3889536bc63697`.
+- **APK build checks:** [Build SYMPHONY APK #341](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46568083130) completed successfully for the v2.6 source snapshot.
+- **Published release:** [SYMPHONY 2.6](https://github.com/smrutiranjandev0p/SYMPHONY/releases/tag/2.6) was published on 1 December 2026.
+- **Release workflow:** [Publish Selected Release #16](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46570500496) completed successfully, including all four APK builds, signature verification, SHA-256 checksum generation and release publication.
+- **Published assets:** `SYMPHONY-v2.6-universal.apk`, `SYMPHONY-v2.6-universal-uncompressed.apk`, `SYMPHONY-v2.6-vivo-origin.apk`, `SYMPHONY-v2.6-android7.apk` and `SHA256SUMS.txt`.
+- **Android metadata:** `versionName 2.6`, `versionCode 46`, `targetSdk 36`, `compileSdk 37`.
+- **Play Store status:** Play Console identity verification is complete. The Play Store AAB build/upload, store listing, Data safety and other policy declarations, testing and Google review are not part of this GitHub APK release.
+- **Device testing:** Automated CI and release signature checks passed. Physical-device installation, in-place upgrade, selected-icon splash behaviour, vivo OriginOS integration and hardware-specific playback/audio behaviour should be validated on target devices; CI alone does not establish those results.
 
 ---
 
