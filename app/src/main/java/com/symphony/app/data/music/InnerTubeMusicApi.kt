@@ -1,5 +1,7 @@
 package com.symphony.app.data.music
 
+import com.symphony.app.BuildConfig
+
 import android.content.Context
 import android.net.Uri
 import android.os.SystemClock
@@ -90,6 +92,16 @@ class InnerTubeMusicApi @Inject constructor(
     // A separate pool or DNS policy can select a different route on VPNs and
     // make the returned googlevideo URL fail when Media3 opens it.
     internal val innerTubeClient: OkHttpClient = http.newBuilder()
+        // Defence in depth for every InnerTube/YouTube Music endpoint,
+        // including account sync, captions, matching, ciphers and stale work.
+        // The Play distribution is local-library only.
+        .addInterceptor { chain ->
+            val request = chain.request()
+            if (BuildConfig.PLAY_STORE_DISTRIBUTION) {
+                throw java.io.IOException("YouTube Music endpoints are unavailable in the SYMPHONY Play Store edition")
+            }
+            chain.proceed(request)
+        }
         .retryOnConnectionFailure(true)
         .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(12, TimeUnit.SECONDS)
