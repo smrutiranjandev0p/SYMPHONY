@@ -81,7 +81,8 @@ class BackupScrobblerCredentialsTest {
                 assertThat(restored.user).isEqualTo(account.user)
                 assertThat(restored.server).isEqualTo(account.server)
             }
-            assertThat(destination.data.first()[stringPreferencesKey("lw_sessionkey")]).isNull()
+            assertThat(destination.data.first()[stringPreferencesKey("lw_sessionkey")])
+                .isEqualTo(if (preserveSignedInSession) "current-lastfm-session" else null)
             assertThat(destination.data.first()[stringPreferencesKey("lw_lb_token")]).isNull()
             assertThat(destination.data.first()[stringPreferencesKey("lw_librefm_session")]).isNull()
         }
