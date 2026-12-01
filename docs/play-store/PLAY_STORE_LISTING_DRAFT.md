@@ -1,0 +1,59 @@
+# Google Play Store listing — SYMPHONY
+
+> **Draft only.** This copy intentionally describes the conservative local-music-player experience. Do not paste it into Play Console until the Play-specific build has been changed and tested so that every described feature matches the submitted AAB. Do not advertise YouTube stream extraction, background YouTube audio, ad removal, or YouTube downloads.
+
+## Store identity
+
+- **App title:** SYMPHONY – Music Player
+- **Category:** Music & Audio
+- **Short description (under 80 characters):** A personal music player for your library, playlists and audio controls.
+- **Developer display name:** Confirm in Play Console before submission.
+- **Support email:** Add a monitored public support address before submission.
+- **Privacy policy URL:** `https://smrutiranjandev0p.github.io/SYMPHONY/privacy-policy/` — **not yet verified as publicly reachable**. Do not submit this URL until tested from a signed-out browser and on mobile.
+
+## Full description — conservative draft
+
+SYMPHONY is a native Android music player designed to make your personal music library feel at home.
+
+Play audio files stored on your device, organise your collection, shape your queue and tune your listening experience with a clean, artwork-first interface.
+
+**YOUR MUSIC, YOUR WAY**
+- Browse and play supported local audio files.
+- Organise favourites, playlists, queue and playback history.
+- Adjust sound with the built-in equalizer and supported audio effects.
+- Use Android media notifications and compatible headset/Bluetooth controls.
+- Personalise the app with appearance themes and launcher icon styles.
+- Review listening statistics based on your activity in the app.
+- Add compatible home-screen music widgets.
+
+**PRIVACY & CONTROL**
+SYMPHONY does not require a SYMPHONY account for local music playback. You choose which files and Android permissions to use. Optional third-party integrations, if included in the final Play release, may connect to their respective providers and are subject to those providers' terms and privacy policies.
+
+**PLEASE NOTE**
+Feature availability depends on your device, Android version, selected permissions, supported audio formats and compatible hardware. Use the app settings to manage optional audio and visual features.
+
+## Store assets required
+
+- [ ] 512 × 512 px 32-bit PNG app icon, max 1 MB
+- [ ] 1024 × 500 px JPEG or 24-bit PNG feature graphic, no alpha channel
+- [ ] 2–8 genuine phone screenshots, 320–3840 px on each side, max 8 MB each
+- [ ] Screenshot sequence should show real screens from the exact Play build (Library, local playback, queue, audio controls, appearance/settings and statistics where functional)
+- [ ] No fabricated screenshots, unsupported feature claims, third-party copyrighted artwork or misleading badges/text
+- [ ] Optional promo video only if it shows the real Play build and meets Play preview-asset rules
+
+## Play Console declarations — do not guess
+
+- **App access:** Core local playback should be accessible without a SYMPHONY account; verify this against the final build. Document any gated integration for reviewers.
+- **Ads:** Confirm from the final merged dependency graph and app behaviour; do not select an answer based on the APK edition.
+- **Data safety:** Complete only after auditing the final Play variant's network calls, SDKs, permissions, identifiers, audio recognition, crash/diagnostic and backup behaviour.
+- **Content rating:** Complete the official questionnaire based on actual features and content.
+- **Target audience:** Select the real intended audience; do not target children unless the app is designed for them and all applicable requirements are met.
+- **Account deletion:** Determine whether the submitted build allows creation of any account and implement the required deletion route if applicable.
+- **Permissions and foreground services:** Explain each permission only where necessary and accurately describe media playback, microphone/audio recognition, camera/flash and media-library use.
+
+## Release gating
+
+This listing is not ready for submission while the current Play build still includes unofficial YouTube audio/video extraction, audio separation, download or background-play paths. Those capabilities must be removed from the Play product or replaced with a separately licensed and policy-compliant source. The public GitHub APK must remain a separate distribution line.
+
+Google's official preview-asset requirements: https://support.google.com/googleplay/android-developer/answer/9866151  
+Google's app-review preparation guidance: https://support.google.com/googleplay/android-developer/answer/9859455
