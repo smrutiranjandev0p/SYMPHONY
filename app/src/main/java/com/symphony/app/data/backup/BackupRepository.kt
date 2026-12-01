@@ -126,9 +126,8 @@ sealed interface BackupCheck {
 }
 
 /**
- * Faithful port of settings.js's Backup & Restore (§8.6): serializes the
- * entire local storage (all DataStore prefs, saved playlists, and explicit
- * recommendation exclusions) into one JSON file, and restores it with a
+ * Faithful port of settings.js's Backup & Restore (§8.6): serializes non-secret DataStore preferences, saved playlists, and explicit
+ * recommendation exclusions into one JSON file, and restores it with a
  * pre-restore snapshot so any failure mid-apply rolls back automatically
  * rather than leaving a half-restored state.
  *
