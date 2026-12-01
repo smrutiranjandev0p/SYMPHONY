@@ -1,5 +1,7 @@
 package com.symphony.app.ui.shell
 
+import com.symphony.app.BuildConfig
+
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -149,6 +151,7 @@ import com.symphony.app.ui.player.collapsingNavBar
 import com.symphony.app.ui.player.LocalMiniPlayerScrollClearance
 import com.symphony.app.ui.player.LocalFlowTabActive
 import com.symphony.app.ui.playlist.PlaylistScreen
+import com.symphony.app.ui.playlist.PlayStoreLocalFlowScreen
 import androidx.compose.foundation.shape.CornerBasedShape
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
@@ -297,7 +300,7 @@ fun MainShell(
     val ytConnection by mainShellViewModel.ytConnection.collectAsStateWithLifecycle()
     val settings by mainShellViewModel.settings.collectAsStateWithLifecycle(initialValue = null)
     var promptDismissedThisSession by rememberSaveable { mutableStateOf(false) }
-    val shouldShowLoginPrompt = settings?.let { currentSettings ->
+    val shouldShowLoginPrompt = !BuildConfig.PLAY_STORE_DISTRIBUTION && settings?.let { currentSettings ->
         !ytConnection.isConnected &&
             currentSettings.enabledHttpAddons.isEmpty() &&
             !currentSettings.suppressYouTubeLoginPrompt &&
@@ -430,10 +433,14 @@ fun MainShell(
                     onBack = { scope.launch { pagerState.animateScrollToPage(homeIndex) } },
                 ) {
                     when (tabs[page]) {
-                        MainTab.FLOW -> FlowScreen(
-                            onOpenSettings = { showAccountMenu = true },
-                            onOpenSearch = onOpenSearch,
-                        )
+                        MainTab.FLOW -> if (BuildConfig.PLAY_STORE_DISTRIBUTION) {
+                            PlayStoreLocalFlowScreen(onOpenSettings = { showAccountMenu = true })
+                        } else {
+                            FlowScreen(
+                                onOpenSettings = { showAccountMenu = true },
+                                onOpenSearch = onOpenSearch,
+                            )
+                        }
                         MainTab.HOME -> HomeScreen(
                             onOpenSettings = { showAccountMenu = true },
                             onOpenSearch = onOpenSearch,
