@@ -1,5 +1,7 @@
 package com.symphony.app.playback
 
+import com.symphony.app.BuildConfig
+
 import android.content.Context
 import android.content.Intent
 import android.media.AudioDeviceInfo
@@ -157,6 +159,14 @@ internal fun MusicPlayer.restorePlaybackSession(): Boolean {
         }
         val restoredQueue = session.queue
             .filter { it.title.isNotBlank() && it.artist.isNotBlank() }
+            .filter { track ->
+                if (!BuildConfig.PLAY_STORE_DISTRIBUTION) return@filter true
+                // Never resume a remote provider queue after switching from the
+                // APK edition to Play. Keep only files explicitly stored on-device.
+                track.videoId.isNullOrBlank() && track.playbackUrl?.let { url ->
+                    url.startsWith("/") || url.startsWith("content://") || url.startsWith("file://")
+                } == true
+            }
             .map {
                 val isLocal = it.playbackUrl?.let { url ->
                     url.startsWith("/") || url.startsWith("content://") || url.startsWith("file://")
@@ -168,8 +178,8 @@ internal fun MusicPlayer.restorePlaybackSession(): Boolean {
             return false
         }
         val restoredIndex = session.currentIndex.coerceIn(restoredQueue.indices)
-        discoverQueueActive = session.isEndlessQueue && session.sourceLabel == "Discover"
-        radioQueueActive = session.isEndlessQueue && session.sourceLabel != "Discover" && autoplaySimilarEnabled
+        discoverQueueActive = !BuildConfig.PLAY_STORE_DISTRIBUTION && session.isEndlessQueue && session.sourceLabel == "Discover"
+        radioQueueActive = !BuildConfig.PLAY_STORE_DISTRIBUTION && session.isEndlessQueue && session.sourceLabel != "Discover" && autoplaySimilarEnabled
         val restoredDuration = session.durationMs.takeIf { it > 0L }
             ?: restoredQueue[restoredIndex].durationMs
             ?: findKnownDuration(restoredQueue[restoredIndex])
@@ -192,8 +202,10 @@ internal fun MusicPlayer.restorePlaybackSession(): Boolean {
             queue = restoredQueue,
             currentIndex = restoredIndex,
         )
-        restoredQueue[restoredIndex].videoId?.takeIf(String::isNotBlank)?.let { videoId ->
-            applicationScope.launch(Dispatchers.IO) { innerTube.warmPlaybackCipher(videoId) }
+        if (!BuildConfig.PLAY_STORE_DISTRIBUTION) {
+            restoredQueue[restoredIndex].videoId?.takeIf(String::isNotBlank)?.let { videoId ->
+                applicationScope.launch(Dispatchers.IO) { innerTube.warmPlaybackCipher(videoId) }
+            }
         }
         return true
     }
