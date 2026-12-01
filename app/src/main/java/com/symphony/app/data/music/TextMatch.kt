@@ -203,8 +203,19 @@ internal object TextMatch {
 
         if (cleanCandidate == normWanted) return true
 
+        // Strip soundtrack/feat clauses before punctuation is normalized away.
+        // Running baseTitle() on cleanCandidate loses the parentheses those patterns need.
+        val candidateForBaseTitle = if (
+            artist.isNotBlank() &&
+            normCandidate.startsWith(normalize(artist)) &&
+            candidateTitle.startsWith(artist, ignoreCase = true)
+        ) {
+            candidateTitle.substring(artist.length).trim().removePrefix("-").trim()
+        } else {
+            candidateTitle
+        }
         val baseWanted = normalize(baseTitle(wantedTitle))
-        val baseCandidate = normalize(baseTitle(cleanCandidate))
+        val baseCandidate = normalize(baseTitle(candidateForBaseTitle))
         if (baseWanted.isNotBlank() && baseWanted == baseCandidate) return true
 
         val wantedTokens = tokens(wantedTitle)

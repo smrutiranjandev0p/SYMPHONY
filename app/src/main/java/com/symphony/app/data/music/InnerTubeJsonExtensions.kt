@@ -150,9 +150,11 @@ internal fun isSuggestionShelf(shelf: JsonObject): Boolean {
     }
     val contents = shelf.array("contents") ?: shelf.array("items")
     if (contents != null && contents.isNotEmpty()) {
-        val songItems = contents.mapNotNull { it.asObject()?.obj("musicResponsiveListItemRenderer") ?: it.asObject() }
-            .filter { it.obj("playlistItemData") != null || it.array("flexColumns") != null }
-        if (songItems.isNotEmpty() && songItems.all(::isSuggestionItem)) {
+        val itemRenderers = contents.mapNotNull { item ->
+            val wrapper = item.asObject() ?: return@mapNotNull null
+            wrapper.obj("musicResponsiveListItemRenderer") ?: wrapper
+        }
+        if (itemRenderers.isNotEmpty() && itemRenderers.all(::isSuggestionItem)) {
             return true
         }
     }

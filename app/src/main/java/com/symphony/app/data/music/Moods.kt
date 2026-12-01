@@ -57,10 +57,16 @@ internal fun parseMoodGroups(root: JsonElement): List<MoodGroup> {
 }
 
 internal fun parseMoodCategory(root: JsonElement, api: InnerTubeMusicApi): MoodCategory =
-    MoodCategory(
-        title = homeRunsText(root.obj("header")?.obj("musicHeaderRenderer")?.obj("title")).orEmpty(),
-        shelves = api.parseHomeShelves(root).mapNotNull { shelf ->
-            val playlists = shelf.items.filterIsInstance<HomeShelfItem.Playlist>()
-            if (playlists.isEmpty()) null else shelf.copy(items = playlists)
-        },
-    )
+    parseMoodCategory(root) { page -> api.parseHomeShelves(page) }
+
+/** Injectable shelf parser keeps category filtering testable without mocking a top-level extension. */
+internal fun parseMoodCategory(
+    root: JsonElement,
+    parseShelves: (JsonElement) -> List<HomeShelf>,
+): MoodCategory = MoodCategory(
+    title = homeRunsText(root.obj("header")?.obj("musicHeaderRenderer")?.obj("title")).orEmpty(),
+    shelves = parseShelves(root).mapNotNull { shelf ->
+        val playlists = shelf.items.filterIsInstance<HomeShelfItem.Playlist>()
+        if (playlists.isEmpty()) null else shelf.copy(items = playlists)
+    },
+)

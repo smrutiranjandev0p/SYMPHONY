@@ -1,7 +1,6 @@
 package com.symphony.app.data.music
 
 import com.google.common.truth.Truth.assertThat
-import io.mockk.every
 import io.mockk.mockk
 import kotlinx.serialization.json.Json
 import org.junit.Test
@@ -107,14 +106,13 @@ class MoodsParserTest {
         val root = Json.parseToJsonElement(CATEGORY_FIXTURE)
         val playlistShelf = parserApi().parseHomeShelves(root).first()
         val track = HomeShelfItem.Track(YouTubeMusicTrack(videoId = "video", title = "Song", artist = "Artist"))
-        val api = mockk<InnerTubeMusicApi>()
-        every { api.parseHomeShelves(root) } returns listOf(
+        val suppliedShelves = listOf(
             HomeShelf(title = "Songs", items = listOf(track)),
             playlistShelf.copy(items = listOf(track) + playlistShelf.items),
             HomeShelf(title = "Empty"),
         )
 
-        val category = parseMoodCategory(root, api)
+        val category = parseMoodCategory(root) { suppliedShelves }
 
         assertThat(category.shelves).containsExactly(playlistShelf)
     }

@@ -137,11 +137,12 @@ object Md3SchemeBuilder {
             )
         } else {
             ColorScheme(
-                primary = Color(mdc.primary().getArgb(this)),
-                onPrimary = Color(mdc.onPrimary().getArgb(this)),
-                primaryContainer = Color(mdc.primaryContainer().getArgb(this)),
-                onPrimaryContainer = Color(mdc.onPrimaryContainer().getArgb(this)),
-                inversePrimary = Color(mdc.inversePrimary().getArgb(this)),
+                // Use the same cover-seeded primary palette in light mode as dark mode.
+                primary = Color(primaryPalette.tone(40)),
+                onPrimary = Color(primaryPalette.tone(100)),
+                primaryContainer = Color(primaryPalette.tone(90)),
+                onPrimaryContainer = Color(primaryPalette.tone(10)),
+                inversePrimary = Color(primaryPalette.tone(80)),
                 secondary = Color(mdc.secondary().getArgb(this)),
                 onSecondary = Color(mdc.onSecondary().getArgb(this)),
                 secondaryContainer = Color(mdc.secondaryContainer().getArgb(this)),
@@ -156,7 +157,7 @@ object Md3SchemeBuilder {
                 onSurface = Color(mdc.onSurface().getArgb(this)),
                 surfaceVariant = Color(mdc.surfaceVariant().getArgb(this)),
                 onSurfaceVariant = Color(mdc.onSurfaceVariant().getArgb(this)),
-                surfaceTint = Color(mdc.primary().getArgb(this)),
+                surfaceTint = Color(primaryPalette.tone(40)),
                 inverseSurface = Color(mdc.inverseSurface().getArgb(this)),
                 inverseOnSurface = Color(mdc.inverseOnSurface().getArgb(this)),
                 error = Color(mdc.error().getArgb(this)),
@@ -195,8 +196,9 @@ object Md3SchemeBuilder {
         }
         val hct = Hct.fromInt(argb)
         val baseScheme = SchemeNeutral(hct, isDark, 0.0)
-        // Allow vivid covers to slightly influence primary chroma (8..16) while keeping it deeply muted
-        val priChroma = hct.chroma.coerceIn(8.0, 16.0)
+        // Preserve the cover's colour character: the old 8..16 clamp made vivid and muted
+        // covers indistinguishable. Scale chroma while retaining a restrained upper bound.
+        val priChroma = (hct.chroma * 0.6).coerceIn(8.0, 48.0)
         val priPalette = TonalPalette.fromHueAndChroma(hct.hue, priChroma)
 
         return DynamicScheme(

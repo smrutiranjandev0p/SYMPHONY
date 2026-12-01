@@ -510,14 +510,13 @@ class YtMusicLibraryManager @Inject constructor(
             ?: remoteIdsByLocalId[localId]
             ?: _accountPlaylists.value.firstOrNull { stableRemoteId(it.id) == localId }?.id
             ?: return@withContext false
-        val exactVideoId = track.youtubeVideoIdOrNull()
-        val videoId = exactVideoId ?: runCatching {
-            innerTube.findBestMatchOrNull(track.name, track.artist, prefetchStreams = false)?.videoId
-        }.getOrNull() ?: return@withContext false
+        // Remote playlist edits must only use an identity the user explicitly supplied.
+        // A fuzzy title match can add a different recording to the user's account.
+        val videoId = track.youtubeVideoIdOrNull() ?: return@withContext false
         val match: YouTubeMusicTrack? = null
         if (!allowDuplicate) {
             val playlist = cachedPlaylist?.takeIf { it.tracks.isNotEmpty() } ?: loadDetail(localId)
-            if (playlist != null && playlist.tracks.any { it.matches(track, match) }) return@withContext true
+            if (playlist != null && playlist.tracks.any { it.matches(track, match) }) return@withContext false
         }
         val added = innerTube.addVideosToRemotePlaylist(remoteId, listOf(videoId))
         if (added) {
