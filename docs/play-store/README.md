@@ -31,7 +31,7 @@ This checklist tracks preparation for the first Google Play publication. The cur
 
 ## App content and policy declarations
 
-- [ ] **Blocker:** secure explicit backup/export: it currently includes reusable third-party credentials in readable JSON. Add passphrase-based authenticated encryption or exclude credentials and require re-authentication after restore.
+- [x] Secure explicit backup/export: exclude reusable third-party credentials from new exports and strip them when restoring legacy backups. Users must reconnect integrations after restore.
 - [ ] Complete Data safety form from a code/SDK/network data audit; do not guess answers
 - [ ] Complete content rating questionnaire
 - [ ] Set target audience and age group accurately
@@ -65,7 +65,7 @@ This checklist tracks preparation for the first Google Play publication. The cur
 - [x] Create isolated `play-store-release` branch from `main`; do not merge into `main` during preparation.
 - [x] Add `playStore` release build type, retaining the same application ID, version code/name and release signing configuration.
 - [x] Remove `REQUEST_INSTALL_PACKAGES` from the Play variant manifest and disable the GitHub APK updater in that variant.
-- [x] Exclude `files/datastore/symphony_prefs.preferences_pb` from Android cloud backup and device transfer because the shared DataStore contains third-party authentication material. Explicit in-app export/restore is a separate feature and still needs its own contents/security audit.
+- [x] Exclude `files/datastore/symphony_prefs.preferences_pb` from Android cloud backup and device transfer because the shared DataStore contains third-party authentication material. Manual export also redacts reusable credentials; test coverage added for current exports and legacy backup imports.
 - [x] Make the AAB workflow build the selected branch instead of hard-coding `main`; name artifacts from the configured version.
 - [ ] Run CI on this branch and inspect the merged manifest, AAB metadata and upload certificate.
 - [ ] Review release lint policy: current module configuration disables release-build lint failure; establish a Play-specific lint gate before submission.
