@@ -78,8 +78,8 @@ jobs:
       - name: Verify AAB signature and metadata
         shell: bash
         run: |
-          AAB="app/build/outputs/bundle/playStore/app-playStore.aab"
-          test -s "$AAB" || { echo "::error::Expected AAB was not produced"; exit 1; }
+          AAB=$(find app/build/outputs/bundle -type f -path "*playStore*" -name "*.aab" | head -n1)
+          test -n "$AAB" && test -s "$AAB" || { echo "::error::Expected Play Store AAB was not produced"; exit 1; }
           jarsigner -verify -verbose -certs "$AAB" >/tmp/aab-signature.txt
           grep -q "jar verified" /tmp/aab-signature.txt
           mkdir -p play-store-output
