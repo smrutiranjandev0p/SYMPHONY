@@ -1,5 +1,7 @@
 package com.symphony.app.ui.navigation
 
+import com.symphony.app.BuildConfig
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +42,8 @@ import com.symphony.app.ui.auth.AuthViewModel
 import com.symphony.app.ui.auth.LoginScreen
 import com.symphony.app.ui.settings.SettingsScreen
 import com.symphony.app.ui.search.SearchScreen
+import com.symphony.app.ui.playlist.PlayStoreLocalSearchScreen
+import com.symphony.app.ui.playlist.PlayStoreLocalOnlyNotice
 import com.symphony.app.ui.discover.DiscoverScreen
 import com.symphony.app.ui.genres.GenresScreen
 import com.symphony.app.ui.shell.MainShell
@@ -109,6 +113,7 @@ class LaunchGateViewModel @Inject constructor(
         ) { authState, session, guestMode, ytConnection, hasAddon ->
             when {
                 !session.isLoaded || authState is AuthState.Unknown -> GateTarget.Loading
+                BuildConfig.PLAY_STORE_DISTRIBUTION -> GateTarget.MainShell
                 authState is AuthState.SignedIn || guestMode || ytConnection.isConnected || hasAddon -> GateTarget.MainShell
                 else -> GateTarget.Login
             }
@@ -423,17 +428,14 @@ fun SYMPHONYNavHost(
         // button's.
         composable(Screen.Genres.route) { backStackEntry ->
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                GenresScreen(
-                    onBack = { navController.safePopBackStack(backStackEntry) },
-                    onNavigateToPlaylist = {
-                        navController.safePopBackStack(backStackEntry)
-                        // Playlist tab already re-reads on resume (PlaylistViewModel's
-                        // LifecycleResumeEffect), so popping back to MainShell is
-                        // sufficient — no separate "switch tab" signal is needed here
-                        // since MainShell always shows Playlists as one of its tabs
-                        // and the user lands back wherever they left MainShell.
-                    },
-                )
+                if (BuildConfig.PLAY_STORE_DISTRIBUTION) {
+                    PlayStoreLocalOnlyNotice("Online genres", onBack = { navController.safePopBackStack(backStackEntry) })
+                } else {
+                    GenresScreen(
+                        onBack = { navController.safePopBackStack(backStackEntry) },
+                        onNavigateToPlaylist = { navController.safePopBackStack(backStackEntry) },
+                    )
+                }
             }
         }
 
@@ -513,41 +515,26 @@ fun SYMPHONYNavHost(
 
         composable(Screen.YouTubeImport.route) { backStackEntry ->
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                com.symphony.app.ui.settings.YouTubePlaylistImportScreen(
-                    onBack = { navController.safePopBackStack(backStackEntry) },
-                    onImportSuccess = {
-                        navController.safePopBackStack(backStackEntry)
-                    },
-                )
+                PlayStoreLocalOnlyNotice("YouTube playlist import", onBack = { navController.safePopBackStack(backStackEntry) })
             }
         }
 
         composable(Screen.YouTubeLogin.route) { backStackEntry ->
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                com.symphony.app.ui.settings.YouTubeLoginScreen(
-                    onBack = { navController.safePopBackStack(backStackEntry) },
-                    onConnected = { navController.safePopBackStack(backStackEntry) },
-                )
+                PlayStoreLocalOnlyNotice("YouTube account connection", onBack = { navController.safePopBackStack(backStackEntry) })
             }
         }
 
         composable(Screen.ExternalPlaylistImport.route) { backStackEntry ->
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                com.symphony.app.ui.settings.ExternalPlaylistImportScreen(
-                    onBack = { navController.safePopBackStack(backStackEntry) },
-                    onImportSuccess = {
-                        navController.safePopBackStack(backStackEntry)
-                    },
-                    onOpenSpotifyLogin = {
-                        navController.navigate(Screen.SpotifyLogin.route)
-                    },
-                )
+                PlayStoreLocalOnlyNotice("External playlist import", onBack = { navController.safePopBackStack(backStackEntry) })
             }
         }
 
         composable(Screen.Downloads.route) { backStackEntry ->
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                com.symphony.app.ui.settings.DownloadsScreen(onBack = { navController.safePopBackStack(backStackEntry) })
+                if (BuildConfig.PLAY_STORE_DISTRIBUTION) PlayStoreLocalOnlyNotice("Downloads", onBack = { navController.safePopBackStack(backStackEntry) })
+                else com.symphony.app.ui.settings.DownloadsScreen(onBack = { navController.safePopBackStack(backStackEntry) })
             }
         }
 
@@ -562,7 +549,8 @@ fun SYMPHONYNavHost(
 
         composable(Screen.ProviderModules.route) { backStackEntry ->
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                com.symphony.app.ui.settings.ModulesScreen(onBack = { navController.safePopBackStack(backStackEntry) })
+                if (BuildConfig.PLAY_STORE_DISTRIBUTION) PlayStoreLocalOnlyNotice("Streaming add-ons", onBack = { navController.safePopBackStack(backStackEntry) })
+                else com.symphony.app.ui.settings.ModulesScreen(onBack = { navController.safePopBackStack(backStackEntry) })
             }
         }
 
@@ -589,32 +577,30 @@ fun SYMPHONYNavHost(
             ),
         ) { backStackEntry ->
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                SearchScreen(
-                    onBack = { navController.safePopBackStack(backStackEntry) },
-                    onOpenArtist = { name, browseId ->
-                        navController.navigate(Screen.ArtistDetail.createRoute(name, browseId))
-                    },
-                    onOpenAlbum = { title, artist, browseId ->
-                        navController.navigate(Screen.AlbumDetail.createRoute(title, artist, browseId))
-                    },
-                    onOpenPlaylist = { playlistId ->
-                        navController.navigate(Screen.FeedPlaylistDetail.createRoute(playlistId))
-                    },
-                )
+                if (BuildConfig.PLAY_STORE_DISTRIBUTION) {
+                    PlayStoreLocalSearchScreen(onBack = { navController.safePopBackStack(backStackEntry) })
+                } else {
+                    SearchScreen(
+                        onBack = { navController.safePopBackStack(backStackEntry) },
+                        onOpenArtist = { name, browseId -> navController.navigate(Screen.ArtistDetail.createRoute(name, browseId)) },
+                        onOpenAlbum = { title, artist, browseId -> navController.navigate(Screen.AlbumDetail.createRoute(title, artist, browseId)) },
+                        onOpenPlaylist = { playlistId -> navController.navigate(Screen.FeedPlaylistDetail.createRoute(playlistId)) },
+                    )
+                }
             }
         }
 
         composable(Screen.Discover.route) { backStackEntry ->
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                DiscoverScreen(onBack = { navController.safePopBackStack(backStackEntry) })
+                if (BuildConfig.PLAY_STORE_DISTRIBUTION) PlayStoreLocalOnlyNotice("Online discovery", onBack = { navController.safePopBackStack(backStackEntry) })
+                else DiscoverScreen(onBack = { navController.safePopBackStack(backStackEntry) })
             }
         }
 
         composable(Screen.NewReleases.route) { backStackEntry ->
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                com.symphony.app.ui.newreleases.NewReleasesScreen(
-                    onBack = { navController.safePopBackStack(backStackEntry) },
-                )
+                if (BuildConfig.PLAY_STORE_DISTRIBUTION) PlayStoreLocalOnlyNotice("Online new releases", onBack = { navController.safePopBackStack(backStackEntry) })
+                else com.symphony.app.ui.newreleases.NewReleasesScreen(onBack = { navController.safePopBackStack(backStackEntry) })
             }
         }
 
@@ -650,11 +636,10 @@ fun SYMPHONYNavHost(
 
         composable(Screen.Podcasts.route) { backStackEntry ->
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                com.symphony.app.ui.podcast.PodcastsScreen(
+                if (BuildConfig.PLAY_STORE_DISTRIBUTION) PlayStoreLocalOnlyNotice("Online podcasts", onBack = { navController.safePopBackStack(backStackEntry) })
+                else com.symphony.app.ui.podcast.PodcastsScreen(
                     onBack = { navController.safePopBackStack(backStackEntry) },
-                    onOpenShow = { showId ->
-                        navController.navigate(Screen.PodcastShow.createRoute(showId))
-                    },
+                    onOpenShow = { showId -> navController.navigate(Screen.PodcastShow.createRoute(showId)) },
                 )
             }
         }
