@@ -384,6 +384,9 @@ android {
         }
         create("playStore") {
             initWith(getByName("release"))
+            // Local Android library modules expose release/debug variants, not this
+            // app-only distribution build type. Reuse their release variants.
+            matchingFallbacks += listOf("release")
             signingConfig = signingConfigs.getByName("release_config")
             buildConfigField("boolean", "PLAY_STORE_DISTRIBUTION", "true")
         }
