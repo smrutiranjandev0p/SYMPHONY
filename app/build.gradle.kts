@@ -386,6 +386,11 @@ android {
         }
         create("playStore") {
             initWith(getByName("release"))
+            proguardFiles.clear()
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-play-store-rules.pro",
+            )
             // Local Android library modules expose release/debug variants, not this
             // app-only distribution build type. Reuse their release variants.
             matchingFallbacks += listOf("release")
@@ -403,6 +408,13 @@ android {
         debug {
             isDebuggable = true
         }
+    }
+
+    // APK-only startup/Hilt graph is not compiled into the Play variant.
+    sourceSets {
+        getByName("debug").java.srcDir("src/apk/java")
+        getByName("release").java.srcDir("src/apk/java")
+        getByName("rawRelease").java.srcDir("src/apk/java")
     }
 
     compileOptions {
@@ -546,19 +558,21 @@ dependencies {
     // requested Oboe 1.8+ baseline and exposes its CMake target through Prefab.
     implementation("com.google.oboe:oboe:1.10.0")
 
-    // Metadata/search remains local InnerTube/NewPipe functionality; playback
-    // resolves through InnerTubeX first and retains NewPipe as a fallback.
-    implementation(libs.newpipe.extractor)
-
-    // InnerTubeX is invoked through the compatibility adapter because its
-    // current release is built with a newer Kotlin metadata version than the
-    // app. Runtime-only keeps the app compiler on its existing Kotlin line.
-    runtimeOnly(libs.innertubex)
-    // InnerTubeX cipher-context fetches use Ktor's OkHttp engine so TLS follows
-    // the same Android trust path as the app's working OkHttp requests. CIO
-    // remains a fallback; the Android engine closed streams on cancellation.
-    runtimeOnly("io.ktor:ktor-client-okhttp:3.6.0")
-    runtimeOnly("io.ktor:ktor-client-cio:3.6.0")
+    // NewPipe symbols are available for compilation, but runtime classes ship
+    // only in APK variants. The Play runtime must stay extractor-free.
+    compileOnly(libs.newpipe.extractor)
+    debugImplementation(libs.newpipe.extractor)
+    releaseImplementation(libs.newpipe.extractor)
+    rawReleaseImplementation(libs.newpipe.extractor)
+    debugRuntimeOnly(libs.innertubex)
+    releaseRuntimeOnly(libs.innertubex)
+    rawReleaseRuntimeOnly(libs.innertubex)
+    debugRuntimeOnly("io.ktor:ktor-client-okhttp:3.6.0")
+    releaseRuntimeOnly("io.ktor:ktor-client-okhttp:3.6.0")
+    rawReleaseRuntimeOnly("io.ktor:ktor-client-okhttp:3.6.0")
+    debugRuntimeOnly("io.ktor:ktor-client-cio:3.6.0")
+    releaseRuntimeOnly("io.ktor:ktor-client-cio:3.6.0")
+    rawReleaseRuntimeOnly("io.ktor:ktor-client-cio:3.6.0")
 
     // Unit Testing dependencies
     testImplementation("junit:junit:4.13.2")
@@ -566,6 +580,7 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.18")
     testImplementation("io.mockk:mockk:1.13.10")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
+    testImplementation(libs.newpipe.extractor)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")

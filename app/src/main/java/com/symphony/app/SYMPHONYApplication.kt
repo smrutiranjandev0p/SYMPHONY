@@ -36,10 +36,6 @@ class SYMPHONYApplication : Application(), ImageLoaderFactory {
     @Inject lateinit var themeRepository: dagger.Lazy<ThemeRepository>
     @Inject lateinit var applicationScope: CoroutineScope
     @Inject lateinit var okHttpClient: dagger.Lazy<okhttp3.OkHttpClient>
-    @Inject lateinit var streamExtractor: dagger.Lazy<com.symphony.app.data.music.YouTubeStreamExtractor>
-    @Inject lateinit var innerTubeMusicApi: dagger.Lazy<com.symphony.app.data.music.InnerTubeMusicApi>
-    @Inject lateinit var ytMusicSyncManager: dagger.Lazy<com.symphony.app.data.ytmusic.YtMusicSyncManager>
-    @Inject lateinit var ytMusicHistorySyncManager: dagger.Lazy<com.symphony.app.data.ytmusic.YtMusicHistorySyncManager>
     @Inject lateinit var likedSongsManager: dagger.Lazy<com.symphony.app.data.playlist.LikedSongsManager>
     @Inject lateinit var trackDownloadManager: dagger.Lazy<com.symphony.app.data.download.TrackDownloadManager>
     @Inject lateinit var discordPresenceManager: dagger.Lazy<com.symphony.app.presence.DiscordPresenceManager>
@@ -74,7 +70,14 @@ class SYMPHONYApplication : Application(), ImageLoaderFactory {
         runCatching { appLocaleManager.get().start() }
         runCatching { com.symphony.app.playback.PlaybackDiagnostics.install(this) }
         if (!BuildConfig.PLAY_STORE_DISTRIBUTION) {
-            runCatching { com.symphony.app.data.music.potoken.BotGuardTokenGenerator.initialize(this) }
+            // APK-only remote providers are resolved via a bridge in the APK source set.
+            runCatching {
+                Class.forName("com.symphony.app.ApkOnlyStartup")
+                    .getMethod("onApplicationCreate", Application::class.java, CoroutineScope::class.java)
+                    .invoke(null, this, applicationScope)
+            }.onFailure {
+                com.symphony.app.diagnostics.AppLog.e("SYMPHONYStartup", "APK-only startup unavailable", it)
+            }
         }
         runCatching { com.symphony.app.data.canvas.CanvasCache.init(this) }
         // On-demand lyric translation/romanization keeps its bounded result
@@ -87,13 +90,6 @@ class SYMPHONYApplication : Application(), ImageLoaderFactory {
         // the saved icon's alias is enabled. No-op when already correct.
         applicationScope.launch(Dispatchers.IO) {
             runCatching { themeRepository.get().reconcileAppIcon() }
-        }
-        if (!BuildConfig.PLAY_STORE_DISTRIBUTION) {
-            applicationScope.launch(Dispatchers.IO) {
-                // NewPipe and InnerTube prewarming is only for the APK distribution.
-                runCatching { streamExtractor.get().preWarm() }
-                runCatching { innerTubeMusicApi.get().preWarmPlayback() }
-            }
         }
         applicationScope.launch(Dispatchers.IO) {
             delay(OPTIONAL_STARTUP_DELAY_MS)
@@ -118,21 +114,6 @@ class SYMPHONYApplication : Application(), ImageLoaderFactory {
             }
             runCatching { likedSongsManager.get().start() }
                 .onFailure { com.symphony.app.diagnostics.AppLog.e("SYMPHONYStartup", "Liked Songs startup disabled", it) }
-        }
-        // YouTube Music playlist sync heartbeat (no-ops until an account is
-        // connected AND sync is enabled in Settings).
-        applicationScope.launch {
-            delay(OPTIONAL_STARTUP_DELAY_MS)
-            runCatching { ytMusicSyncManager.get().start() }
-                .onFailure { com.symphony.app.diagnostics.AppLog.e("SYMPHONYStartup", "YT sync startup disabled", it) }
-        }
-        // YouTube Music playback-history sync (no-ops until an account is
-        // connected AND history sync is enabled in Settings — on by default).
-        // Observes playback state only; it can never affect audio delivery.
-        applicationScope.launch {
-            delay(OPTIONAL_STARTUP_DELAY_MS)
-            runCatching { ytMusicHistorySyncManager.get().start() }
-                .onFailure { com.symphony.app.diagnostics.AppLog.e("SYMPHONYStartup", "YT history sync startup disabled", it) }
         }
         // Reconcile public download directory & MediaStore with local database
         // asynchronously on startup so offline playback works immediately.
@@ -196,9 +177,13 @@ class SYMPHONYApplication : Application(), ImageLoaderFactory {
     @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
-            applicationScope.launch {
-                runCatching { com.symphony.app.data.music.potoken.BotGuardTokenGenerator.releaseForMemoryPressure() }
+        if (!BuildConfig.PLAY_STORE_DISTRIBUTION &&
+            level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
+        ) {
+            runCatching {
+                Class.forName("com.symphony.app.ApkOnlyStartup")
+                    .getMethod("onTrimMemory", Application::class.java)
+                    .invoke(null, this)
             }
         }
     }

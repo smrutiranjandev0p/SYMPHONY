@@ -67,6 +67,16 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: Verify Play runtime dependency boundary
+        shell: bash
+        run: |
+          ./gradlew --no-daemon :app:dependencies --configuration playStoreRuntimeClasspath > /tmp/play-store-runtime-dependencies.txt
+          if grep -Eiq 'com\.github\.TeamNewPipe:NewPipeExtractor|com\.github\.MetrolistGroup\.innertubex:innertubex|io\.ktor:ktor-client-(okhttp|cio)' /tmp/play-store-runtime-dependencies.txt; then
+            echo "::error::APK-only extractor/Ktor runtime dependency found in Play variant"
+            grep -Ei 'NewPipeExtractor|innertubex|ktor-client-(okhttp|cio)' /tmp/play-store-runtime-dependencies.txt || true
+            exit 1
+          fi
+
       - name: Build signed Play Store AAB
         env:
           RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
@@ -99,6 +109,21 @@ jobs:
           cp "$AAB" "play-store-output/SYMPHONY-v${VERSION_NAME}-Play-Store.aab"
           sha256sum play-store-output/*.aab > play-store-output/SHA256SUMS.txt
           ls -lh play-store-output/
+
+      - name: Verify Play AAB contains no APK extractor bytecode
+        shell: bash
+        run: |
+          AAB=$(find app/build/outputs/bundle -type f -path "*playStore*" -name "*.aab" | head -n1)
+          test -n "$AAB" || { echo "::error::Play Store AAB not found"; exit 1; }
+          mkdir -p /tmp/symphony-play-aab
+          unzip -q "$AAB" -d /tmp/symphony-play-aab
+          for DEX in /tmp/symphony-play-aab/base/dex/*.dex; do
+            if strings "$DEX" | grep -E 'Lorg/schabi/newpipe/extractor/|Lcom/metrolist/innertubex/|Lorg/mozilla/javascript/|Lcom/symphony/app/data/music/YouTubeStreamExtractor;|Lcom/symphony/app/data/music/InnerTubeXStreamExtractor;'; then
+              echo "::error::APK-only extractor bytecode found in Play DEX: $DEX"
+              exit 1
+            fi
+          done
+          echo "Play AAB has no NewPipe, InnerTubeX, Rhino or application extractor classes."
 
       - name: Upload Play Store AAB
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0

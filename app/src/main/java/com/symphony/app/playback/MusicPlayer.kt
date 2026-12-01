@@ -216,7 +216,10 @@ class MusicPlayer @Inject constructor(
     internal val streamResolver = StreamResolveCoordinator(
         cacheDir = File(appContext.cacheDir, "playback_stream_cache"),
         scope = applicationScope,
-        extract = { videoId -> innerTube.resolveAudioStream(videoId) },
+        extract = { videoId ->
+            if (BuildConfig.PLAY_STORE_DISTRIBUTION) throw java.io.IOException("Online playback is unavailable in Play Store edition")
+            innerTube.resolveAudioStream(videoId)
+        },
     )
     private val streamResolutionWakeLock by lazy {
         (appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.newWakeLock(
@@ -7020,6 +7023,7 @@ class MusicPlayer @Inject constructor(
         claimPlayback: Boolean,
         requestedQuality: Int,
     ): StreamCache {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) throw java.io.IOException("Online playback is unavailable in Play Store edition")
         if (requestedQuality != LosslessMusicApi.QUALITY_DATA_SAVER) {
             val entry = if (claimPlayback) streamResolver.resolvePlayback(identity, durationMs)
                 else streamResolver.resolveTrackStream(identity, durationMs)
@@ -7048,6 +7052,7 @@ class MusicPlayer @Inject constructor(
     }
 
     private suspend fun findPlaybackVideoId(track: PlayableTrack, logStartup: Boolean): String? {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) return null
         if (logStartup) PlaybackStartupLog.videoIdLookupStart()
         return try {
             innerTube.findBestMatch(

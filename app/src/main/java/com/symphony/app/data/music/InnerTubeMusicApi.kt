@@ -81,12 +81,25 @@ import javax.inject.Singleton
 @Singleton
 class InnerTubeMusicApi @Inject constructor(
     internal val http: OkHttpClient,
-    internal val streamExtractor: YouTubeStreamExtractor,
-    internal val innerTubeXExtractor: InnerTubeXStreamExtractor,
     internal val ytAuth: YtMusicAuthManager,
     internal val settingsPreferences: SettingsPreferences,
     @dagger.hilt.android.qualifiers.ApplicationContext internal val appContext: Context,
 ) {
+    private fun <T> apkOnlyExtractor(methodName: String): T {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) throw IOException("YouTube extraction is unavailable in the Play Store edition")
+        return try {
+            @Suppress("UNCHECKED_CAST")
+            Class.forName("com.symphony.app.ApkOnlyStartup")
+                .getMethod(methodName, Context::class.java).invoke(null, appContext) as T
+        } catch (error: ReflectiveOperationException) {
+            throw IOException("APK-only extractor is unavailable", error)
+        }
+    }
+    internal val streamExtractor: YouTubeStreamExtractor
+        get() = apkOnlyExtractor("youTubeStreamExtractor")
+    internal val innerTubeXExtractor: InnerTubeXStreamExtractor
+        get() = apkOnlyExtractor("innerTubeXStreamExtractor")
+
     internal val json = Json { ignoreUnknownKeys = true }
     // Keep YouTube API/extraction/media on the same OkHttp transport identity.
     // A separate pool or DNS policy can select a different route on VPNs and
@@ -142,13 +155,20 @@ class InnerTubeMusicApi @Inject constructor(
 
     // Stream resolver & search methods
     fun peekCachedStream(videoId: String, maxBitrateBps: Int? = null): YouTubeAudioStream? =
-        peekCachedStreamImpl(videoId, maxBitrateBps)
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) null else peekCachedStreamImpl(videoId, maxBitrateBps)
     suspend fun resolveAudioStream(videoId: String, maxBitrateBps: Int? = null): YouTubeAudioStream =
-        resolveAudioStreamImpl(videoId, maxBitrateBps)
-    suspend fun warmPlaybackCipher(videoId: String) = warmPlaybackCipherImpl(videoId)
-    suspend fun resolveDownloadStream(videoId: String): YouTubeAudioStream = resolveDownloadStreamImpl(videoId)
-    suspend fun resolveVideoStreamBundle(videoId: String, avoidClientName: String? = null): SyncedVideoStreamBundle? = resolveVideoStreamBundleImpl(videoId, avoidClientName)
-    suspend fun resolveVideoAudioForAlignment(videoId: String): YouTubeAudioStream? = resolveVideoAudioForAlignmentImpl(videoId)
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) throw IOException("Online audio playback is unavailable in Play Store edition")
+        else resolveAudioStreamImpl(videoId, maxBitrateBps)
+    suspend fun warmPlaybackCipher(videoId: String) {
+        if (!BuildConfig.PLAY_STORE_DISTRIBUTION) warmPlaybackCipherImpl(videoId)
+    }
+    suspend fun resolveDownloadStream(videoId: String): YouTubeAudioStream =
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) throw IOException("Online downloads are unavailable in Play Store edition")
+        else resolveDownloadStreamImpl(videoId)
+    suspend fun resolveVideoStreamBundle(videoId: String, avoidClientName: String? = null): SyncedVideoStreamBundle? =
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) null else resolveVideoStreamBundleImpl(videoId, avoidClientName)
+    suspend fun resolveVideoAudioForAlignment(videoId: String): YouTubeAudioStream? =
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) null else resolveVideoAudioForAlignmentImpl(videoId)
     suspend fun findBestMatch(
         title: String,
         artist: String,
@@ -156,18 +176,25 @@ class InnerTubeMusicApi @Inject constructor(
         excludedVideoId: String? = null,
         excludedVideoIds: Set<String> = emptySet(),
         expectedDurationMs: Long? = null,
-    ): YouTubeMusicTrack = findBestMatchImpl(title, artist, prefetchStreams, excludedVideoId, excludedVideoIds, expectedDurationMs)
+    ): YouTubeMusicTrack {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) throw IOException("Online search is unavailable in Play Store edition")
+        return findBestMatchImpl(title, artist, prefetchStreams, excludedVideoId, excludedVideoIds, expectedDurationMs)
+    }
     suspend fun findBestMatchOrNull(
         title: String,
         artist: String,
         prefetchStreams: Boolean = false,
         expectedDurationMs: Long? = null,
     ): YouTubeMusicTrack? =
-        findBestMatchOrNullImpl(title, artist, prefetchStreams, expectedDurationMs)
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) null
+        else findBestMatchOrNullImpl(title, artist, prefetchStreams, expectedDurationMs)
     suspend fun findDownloadCandidates(title: String, artist: String, excludedVideoIds: Set<String> = emptySet(), limit: Int = 6): List<YouTubeMusicTrack> =
-        findDownloadCandidatesImpl(title, artist, excludedVideoIds, limit)
-    suspend fun isPlayable(title: String, artist: String): Boolean = isPlayableImpl(title, artist)
-    suspend fun preWarmPlayback() = preWarmPlaybackImpl()
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) emptyList() else findDownloadCandidatesImpl(title, artist, excludedVideoIds, limit)
+    suspend fun isPlayable(title: String, artist: String): Boolean =
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) false else isPlayableImpl(title, artist)
+    suspend fun preWarmPlayback() {
+        if (!BuildConfig.PLAY_STORE_DISTRIBUTION) preWarmPlaybackImpl()
+    }
     /** Last wall-clock attempt to (re)bootstrap visitor data: the fast path
      *  must not re-fetch on every song when the config endpoint is down. */
     @Volatile internal var lastVisitorBootstrapAttemptMs = 0L
@@ -178,6 +205,7 @@ class InnerTubeMusicApi @Inject constructor(
     @Volatile internal var lastConfigFetchAttemptMs = 0L
 
     fun invalidateCache(videoId: String) {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) return
         streamCache.keys.removeIf { it.videoId == videoId }
         lastResolvedStreams.entries.removeIf { it.value.videoId == videoId }
         activeStreamRequests.entries.removeIf { (key, request) ->
@@ -192,6 +220,7 @@ class InnerTubeMusicApi @Inject constructor(
     /** Marks the exact extractor/client that produced a rejected URL, then
      * clears its state so the next attempt cannot pick the same stale result. */
     fun reportPlaybackFailure(videoId: String, rejected: YouTubeAudioStream? = null) {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) return
         val stream = rejected ?: lastResolvedStreams[resolutionKey(videoId, playbackAuthScope())]
         if (stream != null && stream.clientProfile != NEWPIPE_SOURCE) {
             // A reused player script may be the cause; fetch a fresh one next time.
@@ -226,7 +255,7 @@ class InnerTubeMusicApi @Inject constructor(
 
     /** Proactively resolves and seeds the in-memory stream cache in the background */
     fun prefetchStream(videoId: String) {
-        if (videoId.isBlank()) return
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION || videoId.isBlank()) return
         apiScope.launch {
             try {
                 resolveAudioStream(videoId)

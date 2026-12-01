@@ -1,5 +1,6 @@
 package com.symphony.app.data.music
 
+import com.symphony.app.BuildConfig
 import android.content.Context
 import android.net.Uri
 import android.os.SystemClock
@@ -64,7 +65,7 @@ import javax.inject.Singleton
 
 
 internal fun InnerTubeMusicApi.peekCachedStreamImpl(videoId: String, maxBitrateBps: Int?): YouTubeAudioStream? {
-        if (videoId.isBlank()) return null
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION || videoId.isBlank()) return null
         val now = System.currentTimeMillis()
         val authScope = playbackAuthScope()
         val cached = latestCachedStream(videoId, authScope, maxBitrateBps)?.value ?: return null
@@ -91,6 +92,7 @@ internal suspend fun InnerTubeMusicApi.resolveAudioStreamImpl(
         videoId: String,
         maxBitrateBps: Int?,
     ): YouTubeAudioStream = withContext(Dispatchers.IO) {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) throw IOException("Online audio resolution is unavailable in Play Store edition")
         require(videoId.isNotBlank()) { "Missing YouTube Music video id" }
         require(maxBitrateBps == null || maxBitrateBps > 0) { "Invalid YouTube audio bitrate limit" }
         val startedAt = SystemClock.elapsedRealtime()
@@ -153,6 +155,7 @@ internal suspend fun InnerTubeMusicApi.resolveAudioStreamImpl(
      * Falls back to [resolveAudioStream] if NewPipe fails (e.g. age-restricted content).
      */
 internal suspend fun InnerTubeMusicApi.resolveDownloadStreamImpl(videoId: String): YouTubeAudioStream = withContext(Dispatchers.IO) {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) throw IOException("Online downloads are unavailable in Play Store edition")
         require(videoId.isNotBlank()) { "Missing YouTube Music video id" }
         try {
             streamExtractor.resolveAudioStream(videoId, preferOpus = true)
@@ -175,6 +178,7 @@ internal suspend fun InnerTubeMusicApi.resolveVideoStreamBundleImpl(
         videoId: String,
         avoidClientName: String? = null,
     ): SyncedVideoStreamBundle? = withContext(Dispatchers.IO) {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) return@withContext null
         val config = runCatching {
             kotlinx.coroutines.withTimeoutOrNull(VISITOR_BOOTSTRAP_BUDGET_MS) { getWebConfig() }
         }.getOrNull()
@@ -218,6 +222,7 @@ internal suspend fun InnerTubeMusicApi.resolveVideoStreamBundleImpl(
      * links pass the first chunk and then get HTTP 403, which breaks offset measuring.
      */
 internal suspend fun InnerTubeMusicApi.resolveVideoAudioForAlignmentImpl(videoId: String): YouTubeAudioStream? = withContext(Dispatchers.IO) {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) return@withContext null
         val visitorData = runCatching {
             kotlinx.coroutines.withTimeoutOrNull(VISITOR_BOOTSTRAP_BUDGET_MS) { getWebConfig() }?.visitorData
         }.getOrNull()?.takeIf { isValidVisitorData(it) }
@@ -250,7 +255,7 @@ internal suspend fun InnerTubeMusicApi.resolveVideoAudioForAlignmentImpl(videoId
      * the first fresh track after launch does not pay the watch-page fetch.
      */
 internal suspend fun InnerTubeMusicApi.warmPlaybackCipherImpl(videoId: String) {
-        if (videoId.isBlank() || !ytAuth.connection.value.isConnected || hasReusableCipherContext()) return
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION || videoId.isBlank() || !ytAuth.connection.value.isConnected || hasReusableCipherContext()) return
         try {
             val context = videoCipherContext(videoId, allowReuse = true) ?: return
             innerTubeXExtractor.preloadCipher(context.playerUrl)
@@ -266,6 +271,7 @@ internal fun InnerTubeMusicApi.hasReusableCipherContext(): Boolean =
             SystemClock.elapsedRealtime() - cachedVideoCipherContextAtMs < VIDEO_CIPHER_CONTEXT_TTL_MS
 
 internal suspend fun InnerTubeMusicApi.videoCipherContext(videoId: String, allowReuse: Boolean): PlaybackCipherContext? {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) return null
         val now = SystemClock.elapsedRealtime()
         if (allowReuse) {
             cachedVideoCipherContext?.takeIf { now - cachedVideoCipherContextAtMs < VIDEO_CIPHER_CONTEXT_TTL_MS }
