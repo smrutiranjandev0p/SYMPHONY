@@ -83,6 +83,7 @@ class AppUpdateManager @Inject constructor(
     val updateInfo: StateFlow<UpdateInfo> = _updateInfo.asStateFlow()
 
     init {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) return
         // A previous update's APK is no longer needed once the app restarts.
         scope.launch { File(context.cacheDir, "updates").deleteRecursively() }
         checkForUpdate(isSilent = true)
@@ -117,6 +118,10 @@ class AppUpdateManager @Inject constructor(
     }
 
     fun checkForUpdate(isSilent: Boolean = false) {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) {
+            _updateInfo.update { it.copy(isChecking = false, isUpdateAvailable = false, showDialog = false, message = null) }
+            return
+        }
         scope.launch {
             _updateInfo.update {
                 it.copy(
@@ -266,6 +271,10 @@ class AppUpdateManager @Inject constructor(
      * A release without a digest (or without an APK for this build) falls back to the browser.
      */
     fun startUpdate(context: Context) {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) {
+            _updateInfo.update { it.copy(installError = "App updates are managed by Google Play for this version.") }
+            return
+        }
         val info = _updateInfo.value
         val url = info.downloadUrl
         val fileName = info.downloadFileName
