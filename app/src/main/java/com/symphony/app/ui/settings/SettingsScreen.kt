@@ -2129,6 +2129,11 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(stringResource(R.string.settings_section_backup))
+                    Text(
+                        text = "Backups include your playlists and app settings, but exclude login credentials and session tokens. Reconnect YouTube Music, Spotify and scrobbling accounts after restoring.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     SettingsGroup(rowCount = 2) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
@@ -2328,7 +2333,7 @@ fun SettingsScreen(
                     if (isPlaylistMirror) {
                         "This will merge ${state.pendingRestorePlaylistCount ?: 0} playlist(s) from the local JSON file and reconnect automatic syncing."
                     } else {
-                        "This will replace your current data with ${state.pendingRestorePlaylistCount ?: 0} playlist(s) and all settings from the backup file."
+                        "This will replace your current data with ${state.pendingRestorePlaylistCount ?: 0} playlist(s) and settings from the backup file. Login credentials are not restored; reconnect your music and scrobbling accounts afterwards."
                     },
                 )
             },
