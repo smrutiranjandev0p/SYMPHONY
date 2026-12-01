@@ -6,6 +6,8 @@
 <p align="center"><strong>Your music. In motion.</strong><br/>
 A native Android music player built around immersive Flow discovery, flexible playback and personalisation.</p>
 
+<p align="center"><strong>Latest stable release: v2.6</strong> · <a href="https://github.com/smrutiranjandev0p/SYMPHONY/releases/tag/2.6">Download the current release</a></p>
+
 <p align="center">
   <a href="https://github.com/smrutiranjandev0p/SYMPHONY/releases/tag/2.6"><img alt="Latest release" src="https://img.shields.io/badge/release-v2.6-e7b8bd?style=for-the-badge" /></a>
   <a href="https://github.com/smrutiranjandev0p/SYMPHONY/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/smrutiranjandev0p/SYMPHONY?style=for-the-badge&color=F5C451" /></a>
