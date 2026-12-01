@@ -1,5 +1,7 @@
 package com.symphony.app.data.ytmusic
 
+import com.symphony.app.BuildConfig
+
 import android.util.Log
 import com.symphony.app.data.generate.distinctSongs
 import com.symphony.app.data.generate.youtubeVideoIdOrNull
@@ -82,7 +84,7 @@ class YtMusicSyncManager @Inject constructor(
     @Volatile private var sessionExpired = false
 
     fun start() {
-        if (started) return
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION || started) return
         started = true
 
         // Every playlist mutation eventually mirrors up. Debounced so bulk
@@ -116,7 +118,9 @@ class YtMusicSyncManager @Inject constructor(
      * One full reconcile pass. Returns false when skipped (not connected /
      * sync disabled / already running) or when it failed outright.
      */
-    suspend fun syncNow(reason: String = "manual"): Boolean = preferences.playlistSyncMutex.withLock {
+    suspend fun syncNow(reason: String = "manual"): Boolean =
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) false
+        else preferences.playlistSyncMutex.withLock {
         val conn = ytAuth.connection.value
         if (!conn.isConnected) {
             sessionExpired = false
