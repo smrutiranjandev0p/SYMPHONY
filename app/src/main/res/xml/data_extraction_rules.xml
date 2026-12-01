@@ -2,6 +2,7 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="downloads_restore_prefs.xml" />
+    <exclude domain="file" path="datastore/symphony_prefs.preferences_pb" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="downloads_restore_prefs.xml" />
