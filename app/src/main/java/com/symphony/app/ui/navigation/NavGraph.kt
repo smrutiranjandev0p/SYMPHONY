@@ -341,15 +341,17 @@ fun SYMPHONYNavHost(
 
         composable(Screen.Create.route) { backStackEntry ->
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                com.symphony.app.ui.generate.GenerateScreen(
-                    onNavigateToPlaylist = { playlistId ->
-                        navController.safePopBackStack(backStackEntry)
-                        if (playlistId != null) {
-                            navController.navigate(Screen.PlaylistDetail.createRoute(playlistId))
-                        }
-                    },
-                    onBack = { navController.safePopBackStack(backStackEntry) },
-                )
+                if (BuildConfig.PLAY_STORE_DISTRIBUTION) {
+                    PlayStoreLocalOnlyNotice("Online music generation", onBack = { navController.safePopBackStack(backStackEntry) })
+                } else {
+                    com.symphony.app.ui.generate.GenerateScreen(
+                        onNavigateToPlaylist = { playlistId ->
+                            navController.safePopBackStack(backStackEntry)
+                            if (playlistId != null) navController.navigate(Screen.PlaylistDetail.createRoute(playlistId))
+                        },
+                        onBack = { navController.safePopBackStack(backStackEntry) },
+                    )
+                }
             }
         }
 
@@ -472,22 +474,24 @@ fun SYMPHONYNavHost(
         }
 
       composable(Screen.SpotifyLogin.route) { backStackEntry ->
-      PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-      com.symphony.app.ui.settings.SpotifyLoginScreen(
-      onBack = { navController.safePopBackStack(backStackEntry) },
-      onConnected = { navController.safePopBackStack(backStackEntry) },
-      )
-      }
+          PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
+              if (BuildConfig.PLAY_STORE_DISTRIBUTION) PlayStoreLocalOnlyNotice("Spotify connection", onBack = { navController.safePopBackStack(backStackEntry) })
+              else com.symphony.app.ui.settings.SpotifyLoginScreen(
+                  onBack = { navController.safePopBackStack(backStackEntry) },
+                  onConnected = { navController.safePopBackStack(backStackEntry) },
+              )
+          }
       }
 
       composable(Screen.SpotifyTokenImport.route) { backStackEntry ->
-      PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-      com.symphony.app.ui.settings.SpotifyLoginScreen(
-      onBack = { navController.safePopBackStack(backStackEntry) },
-      onConnected = { navController.safePopBackStack(backStackEntry) },
-      openManualEntryInitially = true,
-      )
-      }
+          PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
+              if (BuildConfig.PLAY_STORE_DISTRIBUTION) PlayStoreLocalOnlyNotice("Spotify token import", onBack = { navController.safePopBackStack(backStackEntry) })
+              else com.symphony.app.ui.settings.SpotifyLoginScreen(
+                  onBack = { navController.safePopBackStack(backStackEntry) },
+                  onConnected = { navController.safePopBackStack(backStackEntry) },
+                  openManualEntryInitially = true,
+              )
+          }
       }
 
         composable(
@@ -507,10 +511,14 @@ fun SYMPHONYNavHost(
                     jamViewModel.setPendingCode(code)
                 }
             }
-            com.symphony.app.ui.jam.JamScreen(
-                viewModel = jamViewModel,
-                onBack = { navController.safePopBackStack(backStackEntry) },
-            )
+            if (BuildConfig.PLAY_STORE_DISTRIBUTION) {
+                PlayStoreLocalOnlyNotice("Listening sessions", onBack = { navController.safePopBackStack(backStackEntry) })
+            } else {
+                com.symphony.app.ui.jam.JamScreen(
+                    viewModel = jamViewModel,
+                    onBack = { navController.safePopBackStack(backStackEntry) },
+                )
+            }
         }
 
         composable(Screen.YouTubeImport.route) { backStackEntry ->
@@ -606,9 +614,8 @@ fun SYMPHONYNavHost(
 
         composable(com.symphony.app.ui.moods.MoodsRoutes.GROUPS) { backStackEntry ->
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                com.symphony.app.ui.moods.MoodsScreen(
-                    onBack = { navController.safePopBackStack(backStackEntry) },
-                )
+                if (BuildConfig.PLAY_STORE_DISTRIBUTION) PlayStoreLocalOnlyNotice("Online moods", onBack = { navController.safePopBackStack(backStackEntry) })
+                else com.symphony.app.ui.moods.MoodsScreen(onBack = { navController.safePopBackStack(backStackEntry) })
             }
         }
 
@@ -622,7 +629,9 @@ fun SYMPHONYNavHost(
             },
         ) { backStackEntry ->
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                com.symphony.app.ui.moods.MoodsCategoryScreen(
+                if (BuildConfig.PLAY_STORE_DISTRIBUTION) {
+                    PlayStoreLocalOnlyNotice("Online mood catalogue", onBack = { navController.safePopBackStack(backStackEntry) })
+                } else com.symphony.app.ui.moods.MoodsCategoryScreen(
                     onBack = { navController.safePopBackStack(backStackEntry) },
                     onOpenPlaylist = { playlistId ->
                         navController.navigate(Screen.FeedPlaylistDetail.createRoute(playlistId))
@@ -654,7 +663,8 @@ fun SYMPHONYNavHost(
         ) { backStackEntry ->
             val showId = backStackEntry.arguments?.getString("showId").orEmpty()
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                com.symphony.app.ui.podcast.PodcastShowScreen(
+                if (BuildConfig.PLAY_STORE_DISTRIBUTION) PlayStoreLocalOnlyNotice("Online podcast episodes", onBack = { navController.safePopBackStack(backStackEntry) })
+                else com.symphony.app.ui.podcast.PodcastShowScreen(
                     showId = showId,
                     onBack = { navController.safePopBackStack(backStackEntry) },
                 )
@@ -671,7 +681,8 @@ fun SYMPHONYNavHost(
         ) { backStackEntry ->
             val playlistId = backStackEntry.arguments?.getString("playlistId").orEmpty()
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                com.symphony.app.ui.feed.FeedPlaylistDetailScreen(
+                if (BuildConfig.PLAY_STORE_DISTRIBUTION) PlayStoreLocalOnlyNotice("Online playlist", onBack = { navController.safePopBackStack(backStackEntry) })
+                else com.symphony.app.ui.feed.FeedPlaylistDetailScreen(
                     playlistId = playlistId,
                     onBack = { navController.safePopBackStack(backStackEntry) },
                 )
@@ -711,16 +722,14 @@ fun SYMPHONYNavHost(
             val artistName = backStackEntry.arguments?.getString("artistName").orEmpty()
             val browseId = backStackEntry.arguments?.getString("browseId")?.takeIf(String::isNotBlank)
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                com.symphony.app.ui.artist.ArtistDetailScreen(
+                if (BuildConfig.PLAY_STORE_DISTRIBUTION) {
+                    PlayStoreLocalOnlyNotice("Online artist catalogue", onBack = { navController.safePopBackStack(backStackEntry) })
+                } else com.symphony.app.ui.artist.ArtistDetailScreen(
                     artistName = artistName,
                     browseId = browseId,
                     onBack = { navController.safePopBackStack(backStackEntry) },
-                    onOpenAlbum = { title, artist, id ->
-                        navController.navigate(Screen.AlbumDetail.createRoute(title, artist, id))
-                    },
-                    onOpenArtist = { name, id ->
-                        navController.navigate(Screen.ArtistDetail.createRoute(name, id))
-                    },
+                    onOpenAlbum = { title, artist, id -> navController.navigate(Screen.AlbumDetail.createRoute(title, artist, id)) },
+                    onOpenArtist = { name, id -> navController.navigate(Screen.ArtistDetail.createRoute(name, id)) },
                 )
             }
         }
@@ -743,17 +752,15 @@ fun SYMPHONYNavHost(
             val artistName = backStackEntry.arguments?.getString("artistName").orEmpty()
             val browseId = backStackEntry.arguments?.getString("browseId")?.takeIf(String::isNotBlank)
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                com.symphony.app.ui.album.AlbumDetailScreen(
+                if (BuildConfig.PLAY_STORE_DISTRIBUTION) {
+                    PlayStoreLocalOnlyNotice("Online album catalogue", onBack = { navController.safePopBackStack(backStackEntry) })
+                } else com.symphony.app.ui.album.AlbumDetailScreen(
                     albumTitle = albumTitle,
                     artistName = artistName,
                     browseId = browseId,
                     onBack = { navController.safePopBackStack(backStackEntry) },
-                    onOpenArtist = { name, id ->
-                        navController.navigate(Screen.ArtistDetail.createRoute(name, id))
-                    },
-                    onOpenAlbum = { title, artist, id ->
-                        navController.navigate(Screen.AlbumDetail.createRoute(title, artist, id))
-                    },
+                    onOpenArtist = { name, id -> navController.navigate(Screen.ArtistDetail.createRoute(name, id)) },
+                    onOpenAlbum = { title, artist, id -> navController.navigate(Screen.AlbumDetail.createRoute(title, artist, id)) },
                 )
             }
         }
