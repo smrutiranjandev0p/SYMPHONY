@@ -1,5 +1,7 @@
 package com.symphony.app.ui.settings
 
+import com.symphony.app.BuildConfig
+
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
@@ -1608,6 +1610,20 @@ object SettingsSearchIndex {
                     type = EntryType.ACTION,
                 )
             )
+        }.filterNot { entry ->
+            BuildConfig.PLAY_STORE_DISTRIBUTION && (
+                entry.parentTab == SettingsTab.YOUTUBE ||
+                    entry.parentTab == SettingsTab.SPOTIFY ||
+                    entry.id in setOf(
+                        "audio.wifi_streaming_quality",
+                        "audio.cellular_streaming_quality",
+                        "audio.download_quality",
+                        "library.import_yt",
+                        "library.import_spotify",
+                        "library.podcasts",
+                        "services.modules",
+                    )
+                )
         }
     }
 }
