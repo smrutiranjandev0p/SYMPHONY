@@ -57,7 +57,6 @@ class BackupScrobblerCredentialsTest {
 
         val content = repository(source).buildBackup("test")
         val backup = Json.decodeFromString<BackupFile>(content)
-""        
         assertThat(backup.prefs.strings["lw_username"]).isEqualTo("lastfm-user")
         assertThat(backup.prefs.strings["lw_lb_user"]).isEqualTo("lb-user")
         assertThat(backup.prefs.strings["lw_librefm_user"]).isEqualTo("libre-user")
