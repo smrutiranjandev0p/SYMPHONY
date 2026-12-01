@@ -3,10 +3,12 @@
     <cloud-backup>
         <exclude domain="sharedpref" path="downloads_restore_prefs.xml" />
         <exclude domain="file" path="datastore/symphony_prefs.preferences_pb" />
+        <exclude domain="root" path="app_webview/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="downloads_restore_prefs.xml" />
         <!-- Shared DataStore contains third-party authentication cookies and tokens. -->
         <exclude domain="file" path="datastore/symphony_prefs.preferences_pb" />
+        <exclude domain="root" path="app_webview/" />
     </device-transfer>
 </data-extraction-rules>
