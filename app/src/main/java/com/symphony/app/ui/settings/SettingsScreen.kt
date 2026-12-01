@@ -2271,6 +2271,27 @@ fun SettingsScreen(
                                 appIcon = theme?.appIcon ?: AppIcon.DEFAULT,
                             )
                         }
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                SectionLabel("Privacy & Legal")
+                                SettingsGroup(rowCount = 1) { _, position ->
+                                    SettingsActionCard(
+                                        icon = Icons.Filled.Info,
+                                        iconContainer = MaterialTheme.colorScheme.secondaryContainer,
+                                        iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        title = "Privacy Policy",
+                                        subtitle = "How SYMPHONY handles local library data and optional integrations",
+                                        onClick = {
+                                            runCatching {
+                                                androidx.browser.customtabs.CustomTabsIntent.Builder().build()
+                                                    .launchUrl(context, android.net.Uri.parse("https://smrutiranjandev0p.github.io/SYMPHONY/privacy-policy/"))
+                                            }.onFailure { viewModel.showToast("Unable to open the privacy policy") }
+                                        },
+                                        position = position,
+                                    )
+                                }
+                            }
+                        }
                     }
                     }
                 }
