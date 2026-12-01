@@ -3,6 +3,7 @@
 ## [2.6] - 2026-11-30
 
 ### Changed
+- **Selected splash identity:** The startup gate now reads the persisted App Icon setting and displays the same artwork selected in Settings — Purple Glass, Desktop, Pure White or Obsidian Black — above the `SYMPHONY` wordmark. It waits for the saved preference before rendering, so a non-default choice does not briefly flash as Purple Glass. The Android system splash icon remains transparent; the `Preparing your music` loader is retained.
 - **YouTube extractor updates:** Updated InnerTubeX from `0.11.2` to `0.13.2`, NewPipe Extractor from `v0.26.5` to `v0.27.1`, and jsoup from `1.18.3` to `1.24.1`.
 - **InnerTubeX compatibility:** Updated the stream-capability adapter for the four-argument API. HLS and bounded-range audio remain enabled; SABR and progressive/muxed streams remain disabled for SYMPHONY's audio-only playback path.
 - **Release update details:** The GitHub release workflow now uses the matching version section from this changelog when manual release notes are not supplied. Manually supplied notes still take precedence, and a missing version section stops the release.
