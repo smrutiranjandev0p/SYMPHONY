@@ -83,10 +83,11 @@ class AppUpdateManager @Inject constructor(
     val updateInfo: StateFlow<UpdateInfo> = _updateInfo.asStateFlow()
 
     init {
-        if (BuildConfig.PLAY_STORE_DISTRIBUTION) return
-        // A previous update's APK is no longer needed once the app restarts.
-        scope.launch { File(context.cacheDir, "updates").deleteRecursively() }
-        checkForUpdate(isSilent = true)
+        if (!BuildConfig.PLAY_STORE_DISTRIBUTION) {
+            // A previous update's APK is no longer needed once the app restarts.
+            scope.launch { File(context.cacheDir, "updates").deleteRecursively() }
+            checkForUpdate(isSilent = true)
+        }
     }
 
     fun isUncompressedBuild(): Boolean {
