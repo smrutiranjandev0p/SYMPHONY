@@ -1,5 +1,7 @@
 package com.symphony.app.data.playlist
 
+import com.symphony.app.BuildConfig
+
 import android.util.Log
 import androidx.compose.runtime.Immutable
 import com.symphony.app.data.local.db.SavedPlaylistDao
@@ -131,6 +133,7 @@ class PlaylistRepository @Inject constructor(
     // failure must never fail or delay save() itself.
     private val exportScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val startupSync = exportScope.async {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) return@async 0
         runCatching { publicMirror.restoreIfDatabaseEmpty() }
             .onSuccess { restored ->
                 if (restored > 0) _changes.tryEmit(Unit)
@@ -149,7 +152,7 @@ class PlaylistRepository @Inject constructor(
     }
 
     private suspend fun filterPlayable(tracks: List<GeneratedTrack>): List<GeneratedTrack> =
-        tracks.pinnedWithVideoIdsPreserving(innerTube)
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) tracks else tracks.pinnedWithVideoIdsPreserving(innerTube)
 
     private val videoIdBackfillOnce = AtomicBoolean(false)
 
@@ -160,6 +163,7 @@ class PlaylistRepository @Inject constructor(
      *  existed, then persists them so the work never repeats. Fire-and-forget
      *  on [exportScope]; playback never waits on it. Strictly preserves all tracks. */
     private fun backfillMissingVideoIdsOnce(loaded: List<SavedPlaylist>) {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) return
         if (loaded.none { playlist ->
             playlist.tracks.any { it.needsVideoIdBackfill() }
         }) return
@@ -207,7 +211,8 @@ class PlaylistRepository @Inject constructor(
             // Only a genuinely empty database may be repopulated from the
             // public mirror — that is exactly what restoreIfDatabaseEmpty()
             // checks. A non-empty database means the read itself failed.
-            val restored = orNull("Public mirror restore check failed") { publicMirror.restoreIfDatabaseEmpty() } ?: 0
+            val restored = if (BuildConfig.PLAY_STORE_DISTRIBUTION) 0
+                else orNull("Public mirror restore check failed") { publicMirror.restoreIfDatabaseEmpty() } ?: 0
             if (restored > 0) {
                 readAllOrNull("Playlist read after mirror restore failed")?.let { return it.toDomainSorted() }
             }
