@@ -25,10 +25,10 @@ The published GitHub APK release is separate and remains unchanged.
 - [x] Manual native-library review previously found 16 KB-compatible load segment alignment for the inspected arm64-v8a and x86_64 binaries; repeat against the final AAB before submission.
 
 Evidence:
-- Latest workflow run: https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46652134053
-- Branch commit: `94a11e9d5da080348b120bbb393dea5753304605`
-- Artifact ID: `15490144730` (`SYMPHONY-Play-Store-AAB`; expires 31 December 2026)
-- AAB SHA-256: `d6e144c9c32bce0fbf10527a39607c8c973c71ac11e0a5719c23390db4abc4c7`
+- Latest workflow run: https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46654114299
+- Branch commit: `21e835949797b2d0690cf417ea6d518553b91a96`
+- Artifact ID: `15490333759` (`SYMPHONY-Play-Store-AAB`; expires 31 December 2026)
+- AAB SHA-256: `5a40486ea93e12ab86b3cbf1365812eb40bc85e33cc8d8c5b82289bb99e67d57`
 - Signer certificate SHA-256: `E01903ADC2158F7B23A9BAEA9B6BB34DDCFC C7848FF15B276FF50C0BA58E95A8` (remove the space when comparing).
 
 ## Implemented on this branch
