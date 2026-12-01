@@ -11,6 +11,7 @@ class ArtworkSchemeTest {
     @Test
     fun accentsFollowTheCoverHueAndStayReadable() {
         val (dark, light) = Md3SchemeBuilder.buildArtworkSchemes("#1E3A8A", null, amoled = false)
+        println("ARTWORK_DEBUG darkPrimary=${hex(dark.primary)} lightPrimary=${hex(light.primary)} seedHue=${Md3SchemeBuilder.hueOf("#1E3A8A")}")
         for (scheme in listOf(dark, light)) {
             assertThat(hueDelta(Md3SchemeBuilder.hueOf(hex(scheme.primary)), Md3SchemeBuilder.hueOf("#1E3A8A"))).isAtMost(16)
             assertThat(Md3SchemeBuilder.contrast(scheme.primary, scheme.onPrimary)).isAtLeast(4.5)
@@ -22,6 +23,7 @@ class ArtworkSchemeTest {
     fun vividCoverGivesMoreVividAccentsThanMutedCover() {
         val vivid = Md3SchemeBuilder.buildArtworkSchemes("#E02040", null, amoled = false).first
         val muted = Md3SchemeBuilder.buildArtworkSchemes("#8A6A70", null, amoled = false).first
+        println("ARTWORK_DEBUG vividPrimary=${hex(vivid.primary)} vividSpread=${spread(vivid.primary)} mutedPrimary=${hex(muted.primary)} mutedSpread=${spread(muted.primary)}")
         assertThat(spread(vivid.primary)).isGreaterThan(spread(muted.primary))
     }
 
