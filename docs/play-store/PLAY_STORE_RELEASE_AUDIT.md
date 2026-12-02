@@ -6,7 +6,7 @@
 **Play candidate:** v2.6.1 / versionCode 47  
 **Package:** `com.symphony.app`  
 **Account:** Personal developer account created after 13 November 2023  
-**Status:** The code-47 Play candidate (`v2.6.1`, `versionCode 47`) completed CI successfully; its AAB passed independent checksum, archive-integrity, signature, signer-fingerprint and DEX-string verification. The Play-specific privacy policy was deployed to GitHub Pages by successful workflow #46816104889. **Not submitted to Google Play.**
+**Status:** The code-47 Play candidate (`v2.6.1`, `versionCode 47`) completed CI successfully; its AAB passed independent checksum, archive-integrity, signature, signer-fingerprint and DEX-string verification. The Play-specific privacy policy v1.2 was deployed to GitHub Pages by successful workflow #46972612655. A source review found Jam and Last.fm Friends/friend-profile routes reachable through alternate UI paths; Play-only guards were added to hide/block those social screens, and the final rebuild is tracked by workflow #46972456412. **Not submitted to Google Play.**
 
 The published GitHub APK release and `main` remain unchanged.
 
@@ -68,7 +68,7 @@ The code-46 AAB independently passed `jarsigner -verify`; its certificate matche
 9. Added Play-build request guards for YouTube/Googlevideo/YouTubei and Spotify on the main OkHttp transport and InnerTube-specific client.
 10. Moved the NewPipe extractor implementation into `app/src/apk/java`; the Play variant compiles only the shared resolver interface. InnerTubeX and NewPipe runtime dependency classes are excluded and checked in the Play DEX.
 
-## Extractor isolation evidence
+## Extractor and social-feature isolation evidence
 
 The code-46 baseline passed all of the following:
 - APK release Kotlin compile (proves the APK-only implementation is still buildable).
@@ -112,7 +112,7 @@ Official guidance: https://support.google.com/googleplay/android-developer/answe
 - The merged manifest still requests microphone, camera, media-library and foreground-service permissions; confirm which are genuinely exposed in Play, remove unused permissions where feasible, and document any retained permission's core purpose.
 - Optional scrobbling, presence and receiver integrations may share listening metadata with their selected services; data safety disclosures must reflect final behavior.
 - Manual JSON backups can include personal settings and playlist information even though reusable credentials are excluded.
-- The Play-specific privacy policy is deployed from `main` (GitHub Pages workflow #46816104889); direct signed-out/mobile reachability and final code/data-flow reconciliation are still unverified.
+- The Play-specific privacy policy v1.2 is deployed from `main` (GitHub Pages workflow #46972612655); signed-out/mobile reachability and final code/data-flow reconciliation are still unverified.
 - Release lint is not currently enforced.
 - GPLv3 and FFmpeg decoder notices/source distribution obligations need review.
 - The separate vivo Origin build is not the standard Play package.
