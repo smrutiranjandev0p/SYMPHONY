@@ -11,6 +11,7 @@
 - Removed `REQUEST_INSTALL_PACKAGES` from the Play merged manifest and disabled GitHub APK update polling/installation for this variant.
 - Moved NewPipe extractor implementation into the APK-only source set; the Play variant excludes NewPipe Extractor, InnerTubeX, Rhino and their APK-only extraction implementation.
 - Added fail-closed Play guards and local-only screens/notices for online catalogue, streaming, download and remote import entry points.
+- Hid live Jam rooms and disabled Last.fm Friends/friend-profile screens in the Play edition; direct-download APK builds retain these optional integrations.
 - Kept the same application ID and release signing configuration; version code 47 is higher than the public APK's version code 46 so it can be submitted as a newer Play version if the Play App Signing certificate is configured to preserve install continuity.
 
 ## Verification recorded
