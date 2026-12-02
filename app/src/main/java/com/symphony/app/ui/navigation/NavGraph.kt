@@ -372,18 +372,22 @@ fun SYMPHONYNavHost(
         // there and switching profile needs to affect the Home tab
         // underneath once you pop back.
         composable(Screen.Friends.route) { backStackEntry ->
-            val parentEntry = remember(backStackEntry) {
-                navController.getBackStackEntry(Screen.MainShell.route)
-            }
-            val homeViewModel: com.symphony.app.ui.home.HomeViewModel = hiltViewModel(parentEntry)
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                com.symphony.app.ui.home.FriendsScreen(
-                    viewModel = homeViewModel,
-                    onBack = { navController.safePopBackStack(backStackEntry) },
-                    onOpenFriendProfile = { username, displayName, avatarUrl ->
-                        navController.navigate(Screen.FriendProfile.createRoute(username, displayName, avatarUrl))
-                    },
-                )
+                if (BuildConfig.PLAY_STORE_DISTRIBUTION) {
+                    PlayStoreLocalOnlyNotice("Friends and public profiles", onBack = { navController.safePopBackStack(backStackEntry) })
+                } else {
+                    val parentEntry = remember(backStackEntry) {
+                        navController.getBackStackEntry(Screen.MainShell.route)
+                    }
+                    val homeViewModel: com.symphony.app.ui.home.HomeViewModel = hiltViewModel(parentEntry)
+                    com.symphony.app.ui.home.FriendsScreen(
+                        viewModel = homeViewModel,
+                        onBack = { navController.safePopBackStack(backStackEntry) },
+                        onOpenFriendProfile = { username, displayName, avatarUrl ->
+                            navController.navigate(Screen.FriendProfile.createRoute(username, displayName, avatarUrl))
+                        },
+                    )
+                }
             }
         }
 
@@ -405,18 +409,22 @@ fun SYMPHONYNavHost(
             val displayName = backStackEntry.arguments?.getString("displayName")?.takeIf(String::isNotBlank)
             val avatarUrl = backStackEntry.arguments?.getString("avatarUrl")?.takeIf(String::isNotBlank)
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                com.symphony.app.ui.home.FriendProfileScreen(
-                    username = username,
-                    initialDisplayName = displayName,
-                    initialAvatarUrl = avatarUrl,
-                    onBack = { navController.safePopBackStack(backStackEntry) },
-                    onOpenArtist = { artistName ->
-                        navController.navigate(Screen.ArtistDetail.createRoute(artistName))
-                    },
-                    onOpenAlbum = { albumTitle, artistName ->
-                        navController.navigate(Screen.AlbumDetail.createRoute(albumTitle, artistName))
-                    },
-                )
+                if (BuildConfig.PLAY_STORE_DISTRIBUTION) {
+                    PlayStoreLocalOnlyNotice("Friends and public profiles", onBack = { navController.safePopBackStack(backStackEntry) })
+                } else {
+                    com.symphony.app.ui.home.FriendProfileScreen(
+                        username = username,
+                        initialDisplayName = displayName,
+                        initialAvatarUrl = avatarUrl,
+                        onBack = { navController.safePopBackStack(backStackEntry) },
+                        onOpenArtist = { artistName ->
+                            navController.navigate(Screen.ArtistDetail.createRoute(artistName))
+                        },
+                        onOpenAlbum = { albumTitle, artistName ->
+                            navController.navigate(Screen.AlbumDetail.createRoute(albumTitle, artistName))
+                        },
+                    )
+                }
             }
         }
 
