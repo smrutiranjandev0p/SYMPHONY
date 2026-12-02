@@ -3,7 +3,7 @@
 **Preparation branch:** `play-store-release`  
 **Public APK baseline:** v2.6 · `versionCode 46` · package `com.symphony.app`  
 **Play candidate:** v2.6.1 · `versionCode 47` · same package and release signing certificate  
-**Status:** The code-47 Play candidate (`v2.6.1`, `versionCode 47`) has completed its dedicated CI workflow successfully. Its AAB passed independent checksum, archive-integrity, JAR-signature, signer-fingerprint and DEX-string checks. It has **not** been uploaded to Play Console and is **not yet cleared for submission**; policy, listing, privacy, Play App Signing, bundletool/App Bundle Explorer and physical-device checks remain.
+**Status:** The code-47 Play candidate (`v2.6.1`, `versionCode 47`) completed its CI workflow successfully. Its AAB passed independent checksum, archive-integrity, JAR-signature, signer-fingerprint and DEX-string checks. The Play-specific privacy policy was published to GitHub Pages via successful deployment run #46816104889. The AAB has **not** been uploaded to Play Console and is **not yet cleared for submission**; policy declarations, listing, final URL reachability, Play App Signing, bundletool/App Bundle Explorer and physical-device checks remain.
 
 The GitHub APK release and Google Play edition are separate distribution paths. The published APK release, `main` branch and v2.6 tag remain unchanged.
 
@@ -70,7 +70,7 @@ Official references:
 - [ ] Public privacy-policy URL verified worldwide, HTTPS, without login
 - [ ] Privacy policy also reachable from inside the app
 
-The 512 × 512 RGBA icon artifact from [run #46653900766](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46653900766) passed size/dimension checks. A new 1024 × 500 RGB feature-graphic draft has been prepared and packaged locally; owner visual approval and genuine phone screenshots remain outstanding.
+The 512 × 512 RGBA icon artifact from [run #46653900766](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46653900766) passed size/dimension checks. The final 1024 × 500 RGB feature graphic uses the music/waveform visual rather than duplicating the launcher icon; SHA-256 `84b0722e1c69f55d92bbf5dad7026e9ec513a382df7fce14ef8510c8017ccbd5`. Owner visual approval and genuine phone screenshots remain outstanding.
 
 ## App content and policy declarations
 
@@ -88,7 +88,7 @@ The 512 × 512 RGBA icon artifact from [run #46653900766](https://github.com/smr
 
 ### Privacy policy status
 
-A draft exists at `docs/play-store/privacy-policy.html`. The public GitHub Pages URL is not verified as reachable. The policy must be reconciled with the exact code-47 Play build, its merged permissions, SDKs, data flows, optional scrobbling/presence integrations, backup behavior and service connections before submission.
+The Play-specific policy (`Version 1.1`, effective 1 December 2026) was copied to the public `main` branch and deployed by [GitHub Pages workflow #46816104889](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46816104889). URL: `https://smrutiranjandev0p.github.io/SYMPHONY/privacy-policy/`. The deployment workflow succeeded; an independent signed-out/mobile URL check remains pending because the page could not be fetched by the available web checker. Reconcile the policy with the exact code-47 Play build, merged permissions, SDKs, data flows, optional scrobbling/presence integrations, backup behavior and service connections before submission.
 
 ## Testing and rollout
 
