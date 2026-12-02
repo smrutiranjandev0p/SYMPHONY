@@ -1,6 +1,6 @@
 # Google Play Store listing — SYMPHONY
 
-> **Draft only.** This copy intentionally describes the conservative local-music-player experience. Do not paste it into Play Console until the Play-specific build has been changed and tested so that every described feature matches the submitted AAB. Do not advertise YouTube stream extraction, background YouTube audio, ad removal, or YouTube downloads.
+> **Draft only — Play candidate v2.6.1 / versionCode 47.** This copy describes the conservative local-music-player experience. Use it only after the exact code-47 AAB, merged manifest, optional integration routes and store declarations have been reviewed. Do not advertise YouTube stream extraction, background YouTube audio, ad removal or YouTube downloads.
 
 ## Store identity
 
@@ -53,7 +53,7 @@ Feature availability depends on your device, Android version, selected permissio
 
 ## Release gating
 
-This listing is not ready for submission while the current Play build still includes unofficial YouTube audio/video extraction, audio separation, download or background-play paths. Those capabilities must be removed from the Play product or replaced with a separately licensed and policy-compliant source. The public GitHub APK must remain a separate distribution line.
+The Play-variant code-46 baseline has passed CI checks confirming that NewPipe / InnerTubeX / Rhino and the APK-only extractor implementation are absent from the Play DEX; a code-47 / v2.6.1 upgrade candidate is being rebuilt with the same gates. The final code-47 AAB must pass compile, unit-test, runtime-dependency, manifest, signer and DEX checks before this copy is considered ready. Keep online catalogue, unofficial stream extraction, audio separation, YouTube downloads and YouTube background playback out of the Play product. The public GitHub APK remains a separate distribution line.
 
 Google's official preview-asset requirements: https://support.google.com/googleplay/android-developer/answer/9866151  
 Google's app-review preparation guidance: https://support.google.com/googleplay/android-developer/answer/9859455
