@@ -35,7 +35,7 @@ Feature availability depends on your device, Android version, selected permissio
 ## Store assets required
 
 - [x] 512 × 512 px RGBA PNG icon candidate, max 1 MB — exported from the existing 256 px Purple Glass launcher asset by upscaling; workflow [run #46653900766](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46653900766); SHA-256 `36753ac81fbd802c0c2d23bcb81054d65f64dfcf977b04fa184346da5e127d45`. Final high-fidelity review is still required.
-- [x] 1024 × 500 px RGB PNG feature graphic draft — supplied as `SYMPHONY-Play-Store-Feature-Graphic.png`; SHA-256 `fb8d8d83bc0a0f0a634e7c758fa2d53b6cb033549bd8cd2b57577991bb32f377`; approve design before uploading
+- [x] 1024 × 500 px RGB PNG feature-graphic draft — `SYMPHONY-Play-Store-Feature-Graphic-1024x500.png`; SHA-256 `c29ffa8fead439114d899dfab84cc11fceb22adc3c78ad6c3c9034912e094589`; check the supplied asset package and approve design before uploading.
 - [ ] 2–8 genuine phone screenshots, 320–3840 px on each side, max 8 MB each
 - [ ] Screenshot sequence should show real screens from the exact Play build (Library, local playback, queue, audio controls, appearance/settings and statistics where functional)
 - [ ] No fabricated screenshots, unsupported feature claims, third-party copyrighted artwork or misleading badges/text
@@ -53,7 +53,7 @@ Feature availability depends on your device, Android version, selected permissio
 
 ## Release gating
 
-The Play-variant code-46 baseline has passed CI checks confirming that NewPipe / InnerTubeX / Rhino and the APK-only extractor implementation are absent from the Play DEX; a code-47 / v2.6.1 upgrade candidate is being rebuilt with the same gates. The final code-47 AAB must pass compile, unit-test, runtime-dependency, manifest, signer and DEX checks before this copy is considered ready. Keep online catalogue, unofficial stream extraction, audio separation, YouTube downloads and YouTube background playback out of the Play product. The public GitHub APK remains a separate distribution line.
+The code-47 / v2.6.1 Play candidate has completed CI and passed the compile, 1,258 Play-variant unit tests, runtime-dependency, merged-manifest, signer and DEX gates. The actual AAB was independently checked for SHA-256, ZIP integrity, JAR signature, signing-certificate continuity and prohibited extractor strings. This is technical evidence only; the listing remains a draft until policy declarations, privacy, Play Console signing, bundletool/device checks and genuine screenshots are complete. Keep online catalogue, unofficial stream extraction, audio separation, YouTube downloads and YouTube background playback out of the Play product. The public GitHub APK remains a separate distribution line.
 
 Google's official preview-asset requirements: https://support.google.com/googleplay/android-developer/answer/9866151  
 Google's app-review preparation guidance: https://support.google.com/googleplay/android-developer/answer/9859455
