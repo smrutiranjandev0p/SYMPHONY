@@ -3,7 +3,7 @@
 **Preparation branch:** `play-store-release`  
 **Public APK baseline:** v2.6 · `versionCode 46` · package `com.symphony.app`  
 **Play candidate:** v2.6.1 · `versionCode 47` · same package and release signing certificate  
-**Status:** The code-46 Play build passed its complete CI isolation and bundle checks. The code-47 upgrade candidate is being rebuilt; **do not upload the code-46 AAB**, because it does not supersede the already-published APK's version code.
+**Status:** The code-47 Play candidate (`v2.6.1`, `versionCode 47`) has completed its dedicated CI workflow successfully. Its AAB passed independent checksum, archive-integrity, JAR-signature, signer-fingerprint and DEX-string checks. It has **not** been uploaded to Play Console and is **not yet cleared for submission**; policy, listing, privacy, Play App Signing, bundletool/App Bundle Explorer and physical-device checks remain.
 
 The GitHub APK release and Google Play edition are separate distribution paths. The published APK release, `main` branch and v2.6 tag remain unchanged.
 
@@ -21,7 +21,7 @@ The GitHub APK release and Google Play edition are separate distribution paths. 
 - [x] Play merged manifest and updater-flag verification passed
 - [x] Code-46 baseline AAB signature and signer comparison passed
 - [x] Code-46 baseline AAB DEX scan found no NewPipe, InnerTubeX, Rhino or APK-only extractor classes
-- [ ] Finish the code-47 / v2.6.1 (`versionCode 47`) CI run and independently verify its exact AAB
+- [x] Finish the code-47 / v2.6.1 (`versionCode 47`) CI run and independently verify its exact AAB
 - [ ] Validate final AAB with bundletool / Play Console and finish physical-device install/upgrade testing (bundletool was not run in CI)
 - [ ] Run and review Play-specific lint; Gradle currently does not fail release builds for lint issues
 - [ ] Compare the Play App Signing certificate configured in Play Console with the existing v2.6 APK signing certificate
@@ -37,7 +37,7 @@ The GitHub APK release and Google Play edition are separate distribution paths. 
 - ZIP artifact size: 29,009,435 bytes
 - Signing certificate SHA-256: `E0:19:03:AD:C2:15:8F:7B:23:A9:BA:EA:9B:6B:B3:4D:DC:FC:C7:84:8F:F1:5B:27:6F:F5:0C:0B:A5:8E:95:A8`
 
-The downloaded code-46 AAB independently passed `jarsigner -verify`; its signer fingerprint matched the successful public v2.6 APK produced by main-branch workflow #345. The final Play candidate is now `2.6.1 / versionCode 47` so Google Play can supersede an installed v2.6 / code-46 APK. The code-47 build is tracked by [workflow run #46805008131](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46805008131). Its AAB must be downloaded and checked before distribution.
+The code-46 baseline independently passed `jarsigner -verify`; its signer fingerprint matched the successful public v2.6 APK produced by main-branch workflow #345. The final Play candidate is `2.6.1 / versionCode 47`, so Google Play can supersede an installed v2.6 / code-46 APK. **The code-47 AAB is built and independently checked:** [workflow run #46805008131](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46805008131), artifact `15568771632` (`SYMPHONY-Play-Store-AAB`), ZIP size 29,009,215 bytes, AAB size 29,685,802 bytes, SHA-256 `f25d0bcec7a34c758fdcdef2f3a406fe7b802bdf896ed060969ac294ca5c559e`. Signer SHA-256: `E0:19:03:AD:C2:15:8F:7B:23:A9:BA:EA:9B:6B:B3:4D:DC:FC:C7:84:8F:F1:5B:27:6F:F5:0C:0B:A5:8E:95:A8`. Local checks confirmed package `com.symphony.app`, version `2.6.1`, valid JAR signature, clean ZIP contents and no NewPipe / InnerTubeX / Rhino / APK-only extractor strings in either DEX file. Bundletool validation and Play Console App Bundle Explorer review remain outstanding.
 
 The signature match is evidence that the AAB and the existing APK use the same certificate. It does **not** prove that the corresponding key is enrolled as the app-signing key in Play Console. The Play Console app-signing configuration must be checked before the first release. Never regenerate or replace the existing release keystore to make a mismatch disappear. See [Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756) and [Android app signing](https://developer.android.com/studio/publish/app-signing).
 
@@ -45,7 +45,7 @@ The signature match is evidence that the AAB and the existing APK use the same c
 
 The code-46 baseline build proved that the Play DEX contains none of the NewPipe extractor, InnerTubeX, Rhino or application extractor implementation classes. The NewPipe implementation is physically in the APK-only source set; the Play variant retains only a common resolver contract. Play-specific API guards reject online stream/search/download calls, online provider navigation is replaced by local-only notices, and CI checks both runtime dependencies and final DEX contents.
 
-The same source isolation and checks are present in the code-47 candidate. Its fresh build must pass before the Play bundle is treated as the release candidate. This is a technical packaging check, not a statement of Google Play policy approval. The intended Play product is a local-library music player; do not advertise unofficial YouTube stream extraction, audio separation, YouTube background playback or online downloads. The separate direct APK remains governed by the same applicable service terms and copyright law.
+The code-47 candidate passed the source isolation, dependency-boundary, Play unit-test, merged-manifest, signature and DEX checks in workflow #46805008131. This is a technical packaging result, not a statement of Google Play policy approval. The intended Play product is a local-library music player; do not advertise unofficial YouTube stream extraction, audio separation, YouTube background playback or online downloads. The separate direct APK remains governed by the same applicable service terms and copyright law.
 
 Official references:
 - [YouTube Terms of Service](https://www.youtube.com/t/terms)
@@ -64,13 +64,13 @@ Official references:
 - [ ] App title and short description finalised
 - [ ] Full description checked against the exact code-47 Play build
 - [ ] 512 × 512 px 32-bit PNG app icon, max 1 MB
-- [ ] 1024 × 500 px feature graphic (JPEG or 24-bit PNG, no alpha)
+- [x] 1024 × 500 px RGB PNG feature-graphic draft prepared and dimension-checked; owner approval still required before upload.
 - [ ] 2–8 real phone screenshots (320–3840 px; no fabricated UI)
 - [ ] Public support email/contact
 - [ ] Public privacy-policy URL verified worldwide, HTTPS, without login
 - [ ] Privacy policy also reachable from inside the app
 
-The Play Store icon and feature-graphic drafts are prepared as separate assets. The icon export workflow is [run #46653900766](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46653900766); genuine phone screenshots and final asset review remain outstanding.
+The 512 × 512 RGBA icon artifact from [run #46653900766](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46653900766) passed size/dimension checks. A new 1024 × 500 RGB feature-graphic draft has been prepared and packaged locally; owner visual approval and genuine phone screenshots remain outstanding.
 
 ## App content and policy declarations
 
@@ -114,7 +114,7 @@ Google requires qualifying new personal developer accounts to run a closed test 
 - [x] APK-only extractor code moved out of Play source set
 - [x] Play-only fail-closed API tests, APK-source compile check, dependency scan and DEX scan
 - [x] Local-library Flow/Search surfaces and local-only notices for online catalogue/import routes
-- [ ] Complete final code-47 build and verify its AAB checksum, metadata, signer and DEX contents
+- [x] Complete final code-47 build and verify its AAB checksum, metadata, signer and DEX contents
 - [ ] Complete policy, data-safety, listing, privacy, permissions and Play Console signing checks
 
 ## Release boundary
