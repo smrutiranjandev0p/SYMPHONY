@@ -6,7 +6,7 @@
 **Play candidate:** v2.6.1 / versionCode 47  
 **Package:** `com.symphony.app`  
 **Account:** Personal developer account created after 13 November 2023  
-**Status:** The code-47 Play candidate (`v2.6.1`, `versionCode 47`) completed CI successfully; its AAB passed independent checksum, archive-integrity, signature, signer-fingerprint and DEX-string verification. **Not submitted to Google Play.**
+**Status:** The code-47 Play candidate (`v2.6.1`, `versionCode 47`) completed CI successfully; its AAB passed independent checksum, archive-integrity, signature, signer-fingerprint and DEX-string verification. The Play-specific privacy policy was deployed to GitHub Pages by successful workflow #46816104889. **Not submitted to Google Play.**
 
 The published GitHub APK release and `main` remain unchanged.
 
@@ -85,10 +85,10 @@ References:
 
 - [ ] Re-review the final Play source and dependency graph; verify no prohibited/unlicensed stream extraction or playback path is reachable.
 - [ ] Review ListenBrainz, Libre.fm, Last.fm, Discord presence, Cast, lyrics/artwork, recognition and other enabled service data flows and terms.
-- [ ] Reconcile the privacy policy with the final Play build, merged permissions, SDKs and all outbound network calls.
-- [ ] Verify the public privacy-policy URL is active, HTTPS, globally accessible and login-free; confirm in-app access.
+- [ ] Reconcile the deployed privacy policy with the final Play build, merged permissions, SDKs and all outbound network calls.
+- [ ] Open the deployed privacy-policy URL in a signed-out browser and on mobile; confirm HTTPS, global accessibility, no login and in-app access. GitHub Pages workflow #46816104889 completed successfully, but direct browser verification was inconclusive.
 - [ ] Complete Data safety, content rating, target audience, ads, app access, account deletion and permission declarations.
-- [x] Export and validate the 512 × 512 px Play icon and prepare/dimension-check a 1024 × 500 px RGB feature-graphic draft (owner approval still required). [ ] Capture and approve 2–8 genuine phone screenshots.
+- [x] Export and validate the 512 × 512 px Play icon and prepare/dimension-check the 1024 × 500 px RGB feature graphic (owner approval still required). [ ] Capture and approve 2–8 genuine phone screenshots.
 - [ ] Confirm support email and public developer contact information.
 - [ ] Review GPL-3.0 and FFmpeg GPLv3 notice/source/installation-information obligations.
 - [ ] Run bundletool validation and physical-device upgrade/media/notification/permissions tests.
@@ -110,7 +110,7 @@ Official guidance: https://support.google.com/googleplay/android-developer/answe
 - The merged manifest still requests microphone, camera, media-library and foreground-service permissions; confirm which are genuinely exposed in Play, remove unused permissions where feasible, and document any retained permission's core purpose.
 - Optional scrobbling, presence and receiver integrations may share listening metadata with their selected services; data safety disclosures must reflect final behavior.
 - Manual JSON backups can include personal settings and playlist information even though reusable credentials are excluded.
-- The privacy policy is a draft; its public URL is not verified.
+- The Play-specific privacy policy is deployed from `main` (GitHub Pages workflow #46816104889); direct signed-out/mobile reachability and final code/data-flow reconciliation are still unverified.
 - Release lint is not currently enforced.
 - GPLv3 and FFmpeg decoder notices/source distribution obligations need review.
 - The separate vivo Origin build is not the standard Play package.
