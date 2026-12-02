@@ -22,7 +22,8 @@ The published GitHub APK release and `main` remain unchanged.
 - [x] Code-46 AAB signer fingerprint matched the existing public v2.6 APK certificate.
 - [x] Code-46 AAB DEX scan found no NewPipe, InnerTubeX, Rhino or APK-only application extractor classes.
 - [x] Finish code-47 candidate workflow and repeat the checks against the exact final AAB.
-- [ ] Validate final AAB via bundletool / Play Console's App Bundle Explorer.
+- [ ] Run the updated CI workflow's pinned Google bundletool 1.18.3 validation gate (the recorded code-47 build predates this step).
+- [ ] Review the exact AAB in Play Console's App Bundle Explorer.
 - [ ] Finish physical-device installation, upgrade and feature tests.
 - [ ] Run/review Play-specific lint; the Gradle configuration currently does not fail release builds for lint findings.
 - [ ] Inspect all merged permissions, exported components, foreground-service declarations and runtime permission prompts on the final Play build.
@@ -49,7 +50,8 @@ The published GitHub APK release and `main` remain unchanged.
 - AAB SHA-256: `f25d0bcec7a34c758fdcdef2f3a406fe7b802bdf896ed060969ac294ca5c559e`.
 - Independent local checks: ZIP integrity passed; `jarsigner -verify` succeeded; signer SHA-256 `E0:19:03:AD:C2:15:8F:7B:23:A9:BA:EA:9B:6B:B3:4D:DC:FC:C7:84:8F:F1:5B:27:6F:F5:0C:0B:A5:8E:95:A8` matches the verified code-46 APK certificate; manifest strings show package `com.symphony.app` and version `2.6.1`; both DEX files were scanned with no NewPipe Extractor, InnerTubeX, Rhino or APK-only extractor implementation strings found.
 - CI passed source compilation, 1,258 Play-variant unit tests, runtime dependency boundary, merged-manifest removal of `REQUEST_INSTALL_PACKAGES`, updater BuildConfig flag, AAB signature/metadata verification and DEX scan.
-- Still outstanding: bundletool / Play Console App Bundle Explorer review, physical-device install/upgrade tests, Play App Signing configuration comparison and all policy/listing declarations.
+- Workflow hardening after run #46805008131: added a pinned Google bundletool 1.18.3 validation step with SHA-256 `a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29`. A new run must execute this added gate before upload.
+- Still outstanding: fresh bundletool gate run, Play Console App Bundle Explorer review, physical-device install/upgrade tests, Play App Signing configuration comparison and all policy/listing declarations.
 
 The code-46 AAB independently passed `jarsigner -verify`; its certificate matched the v2.6 APK produced by successful main-branch APK workflow #345. The code-47 workflow additionally compares its AAB certificate with that verified certificate. The app-signing key enrolled in Play Console still must be checked. The upload key and app-signing key are separate concepts; preserve the existing private keystore securely and never regenerate it to clear a mismatch. See [Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756) and [Android app signing](https://developer.android.com/studio/publish/app-signing).
 
