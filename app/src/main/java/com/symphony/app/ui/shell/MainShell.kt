@@ -626,38 +626,41 @@ fun MainShell(
                     }
                 }
 
-                // 2. Jam
-                Surface(
-                    onClick = {
-                        showAccountMenu = false
-                        showJamSheet = true
-                    },
-                    shape = com.symphony.app.ui.common.groupShape(com.symphony.app.ui.common.GroupPosition.MIDDLE),
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                // Live Jam rooms share participant, chat and playback metadata
+                // with the external Jam service. Keep this social surface APK-only.
+                if (!BuildConfig.PLAY_STORE_DISTRIBUTION) {
+                    Surface(
+                        onClick = {
+                            showAccountMenu = false
+                            showJamSheet = true
+                        },
+                        shape = com.symphony.app.ui.common.groupShape(com.symphony.app.ui.common.GroupPosition.MIDDLE),
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primaryContainer),
-                            contentAlignment = Alignment.Center,
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(
-                                Icons.Filled.Group,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("Jam", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                            Text("Listen together in real time", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primaryContainer),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    Icons.Filled.Group,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                            Spacer(Modifier.width(14.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("Jam", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                                Text("Listen together in real time", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                 }
@@ -789,7 +792,7 @@ fun MainShell(
         }
     }
 
-    if (showJamSheet) {
+    if (showJamSheet && !BuildConfig.PLAY_STORE_DISTRIBUTION) {
         com.symphony.app.ui.jam.SYMPHONYJamSheet(
             onDismiss = { showJamSheet = false },
         )
