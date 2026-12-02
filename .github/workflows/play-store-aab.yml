@@ -5,6 +5,16 @@ on:
   push:
     branches:
       - play-store-release
+    paths:
+      - "app/**"
+      - "audio/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle.properties"
+      - "gradle/**"
+      - "buildSrc/**"
+      - "compose_compiler_config.conf"
+      - ".github/workflows/play-store-aab.yml"
 
 permissions:
   contents: read
@@ -48,8 +58,8 @@ jobs:
         shell: bash
         run: |
           grep -q 'targetSdk = 36' app/build.gradle.kts
-          grep -q 'versionCode = 46' app/build.gradle.kts
-          grep -q 'versionName = "2.6"' app/build.gradle.kts
+          grep -q 'versionCode = 47' app/build.gradle.kts
+          grep -q 'versionName = "2.6.1"' app/build.gradle.kts
           test -n "$SIGNING_KEY" || { echo "::error::SIGNING_KEY secret is required for a signed Play Store bundle"; exit 1; }
           test -n "$RELEASE_STORE_PASSWORD" || { echo "::error::Release keystore password secret is missing"; exit 1; }
 
