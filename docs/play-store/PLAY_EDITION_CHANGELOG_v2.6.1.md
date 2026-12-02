@@ -21,13 +21,14 @@
 - Play runtime dependency boundary check passed.
 - Merged Play manifest and updater-flag checks passed.
 - Signed AAB metadata/signature checks and DEX exclusion scan passed.
+- Added a pinned Google bundletool 1.18.3 validation gate to the CI workflow; its first run is still pending.
 - Independently downloaded AAB SHA-256: `f25d0bcec7a34c758fdcdef2f3a406fe7b802bdf896ed060969ac294ca5c559e`.
 - Signing certificate SHA-256: `E0:19:03:AD:C2:15:8F:7B:23:A9:BA:EA:9B:6B:B3:4D:DC:FC:C7:84:8F:F1:5B:27:6F:F5:0C:0B:A5:8E:95:A8`.
 
 ## Still required before submission
 
 - Confirm the matching app-signing certificate in Play Console.
-- Validate the exact AAB with bundletool or Play Console App Bundle Explorer.
+- Run the newly added pinned bundletool 1.18.3 validation gate and inspect the exact AAB in Play Console App Bundle Explorer.
 - Reconcile the privacy policy, Data safety answers, permission declarations, SDKs and outbound network calls with the exact final Play build.
 - Open the published privacy policy from a signed-out browser and mobile browser.
 - Add a monitored support email and complete developer contact details.
