@@ -3,7 +3,7 @@
 **Preparation branch:** `play-store-release`  
 **Public APK baseline:** v2.6 · `versionCode 46` · package `com.symphony.app`  
 **Play candidate:** v2.6.1 · `versionCode 47` · same package and release signing certificate  
-**Status:** The code-47 Play candidate (`v2.6.1`, `versionCode 47`) completed its CI workflow successfully. Its AAB passed independent checksum, archive-integrity, JAR-signature, signer-fingerprint and DEX-string checks. The Play-specific privacy policy was published to GitHub Pages via successful deployment run #46816104889. The AAB has **not** been uploaded to Play Console and is **not yet cleared for submission**; policy declarations, listing, final URL reachability, Play App Signing, bundletool/App Bundle Explorer and physical-device checks remain.
+**Status:** The code-47 Play candidate (`v2.6.1`, `versionCode 47`) completed its CI workflow successfully. Its AAB passed independent checksum, archive-integrity, JAR-signature, signer-fingerprint and DEX-string checks. The Play-specific privacy policy v1.2 was deployed to GitHub Pages via successful deployment run #46972612655. Play-only guards now hide live Jam and route Friends/friend profiles to a local-only notice; the direct APK retains those optional integrations. The AAB has **not** been uploaded to Play Console and is **not yet cleared for submission**; policy declarations, listing, final URL reachability, Play App Signing, bundletool/App Bundle Explorer and physical-device checks remain.
 
 The GitHub APK release and Google Play edition are separate distribution paths. The published APK release, `main` branch and v2.6 tag remain unchanged.
 
@@ -47,7 +47,7 @@ The signature match is evidence that the AAB and the existing APK use the same c
 
 The code-46 baseline build proved that the Play DEX contains none of the NewPipe extractor, InnerTubeX, Rhino or application extractor implementation classes. The NewPipe implementation is physically in the APK-only source set; the Play variant retains only a common resolver contract. Play-specific API guards reject online stream/search/download calls, online provider navigation is replaced by local-only notices, and CI checks both runtime dependencies and final DEX contents.
 
-The code-47 candidate passed the source isolation, dependency-boundary, Play unit-test, merged-manifest, signature and DEX checks in workflow #46805008131. This is a technical packaging result, not a statement of Google Play policy approval. The intended Play product is a local-library music player; do not advertise unofficial YouTube stream extraction, audio separation, YouTube background playback or online downloads. The separate direct APK remains governed by the same applicable service terms and copyright law.
+The code-47 candidate passed the source isolation, dependency-boundary, Play unit-test, merged-manifest, signature and DEX checks in workflow #46805008131. The pinned bundletool 1.18.3 validation also passed in workflow #46971186441. Subsequent Play-only guards hide the live Jam sheet and route Friends/friend profiles to local-only notices; the final source rebuild is tracked in [workflow run #46972456412](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46972456412). This is a technical packaging result, not a statement of Google Play policy approval. The intended Play product is a local-library music player; do not advertise unofficial YouTube stream extraction, audio separation, YouTube background playback or online downloads. The separate direct APK remains governed by the same applicable service terms and copyright law.
 
 Official references:
 - [YouTube Terms of Service](https://www.youtube.com/t/terms)
@@ -90,7 +90,7 @@ The 512 × 512 RGBA icon artifact from [run #46653900766](https://github.com/smr
 
 ### Privacy policy status
 
-The Play-specific policy (`Version 1.1`, effective 1 December 2026) was copied to the public `main` branch and deployed by [GitHub Pages workflow #46816104889](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46816104889). URL: `https://smrutiranjandev0p.github.io/SYMPHONY/privacy-policy/`. The deployment workflow succeeded; an independent signed-out/mobile URL check remains pending because the page could not be fetched by the available web checker. Reconcile the policy with the exact code-47 Play build, merged permissions, SDKs, data flows, optional scrobbling/presence integrations, backup behavior and service connections before submission.
+The Play-specific policy (`Version 1.2`, effective 3 December 2026) was copied to the public `main` branch and deployed by [GitHub Pages workflow #46972612655](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46972612655). URL: `https://smrutiranjandev0p.github.io/SYMPHONY/privacy-policy/`. The deployment workflow succeeded; an independent signed-out/mobile URL check remains pending because the page could not be fetched by the available web checker. Reconcile the policy with the exact code-47 Play build, merged permissions, SDKs, data flows, optional scrobbling/presence integrations, backup behavior and service connections before submission.
 
 ## Testing and rollout
 
