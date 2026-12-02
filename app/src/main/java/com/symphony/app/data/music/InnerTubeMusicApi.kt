@@ -179,7 +179,9 @@ class InnerTubeMusicApi @Inject constructor(
         if (BuildConfig.PLAY_STORE_DISTRIBUTION) throw IOException("Online downloads are unavailable in Play Store edition")
         else resolveDownloadStreamImpl(videoId)
     suspend fun resolveVideoStreamBundle(videoId: String, avoidClientName: String? = null): SyncedVideoStreamBundle? =
-        if (BuildConfig.PLAY_STORE_DISTRIBUTION) null else resolveVideoStreamBundleImpl(videoId, avoidClientName)
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) null
+        else resolveVideoStreamBundleImpl(videoId, avoidClientName)
+            ?: streamExtractor.resolveVideoStreamBundle(videoId)
     suspend fun resolveVideoAudioForAlignment(videoId: String): YouTubeAudioStream? =
         if (BuildConfig.PLAY_STORE_DISTRIBUTION) null else resolveVideoAudioForAlignmentImpl(videoId)
     suspend fun findBestMatch(

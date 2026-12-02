@@ -77,7 +77,7 @@ class ApkOnlyYouTubeStreamExtractor @Inject constructor(
         throw IOException("YouTube audio URLs were rejected for $videoId")
     }
 
-    suspend fun resolveVideoStreamBundle(
+    override suspend fun resolveVideoStreamBundle(
         videoId: String,
     ): SyncedVideoStreamBundle = withContext(Dispatchers.IO) {
         ensureExtractionAllowed()

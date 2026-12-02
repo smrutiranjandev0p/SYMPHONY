@@ -27,6 +27,7 @@ internal interface ApkOnlyRuntimeEntryPoint {
     fun innerTubeMusicApi(): InnerTubeMusicApi
     fun ytMusicSyncManager(): YtMusicSyncManager
     fun ytMusicHistorySyncManager(): YtMusicHistorySyncManager
+    fun applicationScope(): CoroutineScope
 }
 
 /** APK-only Hilt roots and startup hooks; not compiled in playStore. */
@@ -54,8 +55,12 @@ object ApkOnlyStartup {
     }
 
     @JvmStatic @Keep
-    fun onTrimMemory(@Suppress("UNUSED_PARAMETER") application: Application) {
-        runCatching { BotGuardTokenGenerator.releaseForMemoryPressure() }
+    fun onTrimMemory(application: Application) {
+        runCatching {
+            entryPoint(application).applicationScope().launch(Dispatchers.IO) {
+                runCatching { BotGuardTokenGenerator.releaseForMemoryPressure() }
+            }
+        }
     }
 
     @JvmStatic @Keep

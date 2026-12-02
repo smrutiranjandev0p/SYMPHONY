@@ -10,6 +10,8 @@ internal interface YouTubeStreamResolver {
 
     fun invalidatePlayerState(videoId: String)
 
+    suspend fun resolveVideoStreamBundle(videoId: String): SyncedVideoStreamBundle
+
     suspend fun resolveAudioStream(
         videoId: String,
         preferM4a: Boolean = false,
