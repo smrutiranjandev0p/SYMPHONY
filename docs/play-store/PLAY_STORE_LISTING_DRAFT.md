@@ -9,7 +9,7 @@
 - **Short description (under 80 characters):** A personal music player for your library, playlists and audio controls.
 - **Developer display name:** Confirm in Play Console before submission.
 - **Support email:** Add a monitored public support address before submission.
-- **Privacy policy URL:** `https://smrutiranjandev0p.github.io/SYMPHONY/privacy-policy/` — **not yet verified as publicly reachable**. Do not submit this URL until tested from a signed-out browser and on mobile.
+- **Privacy policy URL:** `https://smrutiranjandev0p.github.io/SYMPHONY/privacy-policy/` — GitHub Pages deployment completed successfully in workflow #46816104889. Still open it in a signed-out browser and mobile browser before submission.
 
 ## Full description — conservative draft
 
@@ -35,7 +35,7 @@ Feature availability depends on your device, Android version, selected permissio
 ## Store assets required
 
 - [x] 512 × 512 px RGBA PNG icon candidate, max 1 MB — exported from the existing 256 px Purple Glass launcher asset by upscaling; workflow [run #46653900766](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46653900766); SHA-256 `36753ac81fbd802c0c2d23bcb81054d65f64dfcf977b04fa184346da5e127d45`. Final high-fidelity review is still required.
-- [x] 1024 × 500 px RGB PNG feature-graphic draft — `SYMPHONY-Play-Store-Feature-Graphic-1024x500.png`; SHA-256 `c29ffa8fead439114d899dfab84cc11fceb22adc3c78ad6c3c9034912e094589`; check the supplied asset package and approve design before uploading.
+- [x] 1024 × 500 px RGB PNG feature-graphic draft — `SYMPHONY-Play-Store-Feature-Graphic-1024x500.png`; SHA-256 `84b0722e1c69f55d92bbf5dad7026e9ec513a382df7fce14ef8510c8017ccbd5`; check the supplied asset package and approve design before uploading.
 - [ ] 2–8 genuine phone screenshots, 320–3840 px on each side, max 8 MB each
 - [ ] Screenshot sequence should show real screens from the exact Play build (Library, local playback, queue, audio controls, appearance/settings and statistics where functional)
 - [ ] No fabricated screenshots, unsupported feature claims, third-party copyrighted artwork or misleading badges/text
