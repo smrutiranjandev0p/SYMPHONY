@@ -68,6 +68,15 @@ The code-46 AAB independently passed `jarsigner -verify`; its certificate matche
 9. Added Play-build request guards for YouTube/Googlevideo/YouTubei and Spotify on the main OkHttp transport and InnerTube-specific client.
 10. Moved the NewPipe extractor implementation into `app/src/apk/java`; the Play variant compiles only the shared resolver interface. InnerTubeX and NewPipe runtime dependency classes are excluded and checked in the Play DEX.
 
+## Play social-feature boundary
+
+- The account-menu Jam item is now hidden when `PLAY_STORE_DISTRIBUTION=true`, and the Jam sheet has a second Play-build guard.
+- The `Screen.Jam` deep-link/navigation destination returns a local-only notice in the Play build.
+- `Screen.Friends` and `Screen.FriendProfile` return a local-only notice in the Play build, preventing Last.fm friend/profile screens from fetching remote profiles in this variant.
+- The normal direct-download APK retains Jam and friend/profile functionality.
+- Source commits: Jam menu/sheet guard `54b732e0c9423e56f4fbfe946ed26639b71fb4fc`; friend/profile route guard `e39928425cdeee66a3556ca0a74af660de97ab10`.
+- Final source build and tests are tracked in [workflow #46972456412](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46972456412); do not treat it as passed until the run concludes successfully.
+
 ## Extractor and social-feature isolation evidence
 
 The code-46 baseline passed all of the following:
