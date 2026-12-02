@@ -5,7 +5,7 @@ package com.symphony.app.data.music
  * NewPipe implementation. The Play Store variant compiles this contract but
  * not the implementation, so no extractor implementation can enter its DEX.
  */
-interface YouTubeStreamResolver {
+internal interface YouTubeStreamResolver {
     fun invalidateCache(videoId: String)
 
     fun invalidatePlayerState(videoId: String)

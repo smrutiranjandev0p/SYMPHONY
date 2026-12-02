@@ -106,6 +106,15 @@ jobs:
           test -n "$AAB" && test -s "$AAB" || { echo "::error::Expected Play Store AAB was not produced"; exit 1; }
           jarsigner -verify -verbose -certs "$AAB" >/tmp/aab-signature.txt
           grep -q "jar verified" /tmp/aab-signature.txt
+          # Keep Play App Signing compatible with installs from the public v2.6 APK.
+          EXPECTED_SIGNER_SHA256="E01903ADC2158F7B23A9BAEA9B6BB34DDCFC C7848FF15B276FF50C0BA58E95A8"
+          EXPECTED_SIGNER_SHA256="${EXPECTED_SIGNER_SHA256// /}"
+          ACTUAL_SIGNER_SHA256=$(keytool -printcert -jarfile "$AAB" | awk -F': ' '/SHA256:/ { gsub(":", "", $2); print toupper($2); exit }')
+          if [ "$ACTUAL_SIGNER_SHA256" != "$EXPECTED_SIGNER_SHA256" ]; then
+            echo "::error::AAB signer $ACTUAL_SIGNER_SHA256 does not match the existing v2.6 APK signer $EXPECTED_SIGNER_SHA256"
+            exit 1
+          fi
+          echo "AAB signer certificate matches the published v2.6 APK."
           mkdir -p play-store-output
           VERSION_NAME=$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)"/\1/p' app/build.gradle.kts | head -n1)
           test -n "$VERSION_NAME" || { echo "::error::Could not read versionName"; exit 1; }
