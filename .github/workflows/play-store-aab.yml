@@ -96,6 +96,21 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
         run: ./gradlew --no-daemon :app:bundlePlayStore --stacktrace
 
+      - name: Validate Android App Bundle with pinned Google bundletool
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUNDLETOOL_VERSION="1.18.3"
+          BUNDLETOOL_SHA256="a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29"
+          BUNDLETOOL="/tmp/bundletool-all-${BUNDLETOOL_VERSION}.jar"
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/google/bundletool/releases/download/${BUNDLETOOL_VERSION}/bundletool-all-${BUNDLETOOL_VERSION}.jar" \
+            --output "${BUNDLETOOL}"
+          echo "${BUNDLETOOL_SHA256}  ${BUNDLETOOL}" | sha256sum --check -
+          AAB=$(find app/build/outputs/bundle -type f -path "*playStore*" -name "*.aab" | head -n1)
+          test -n "${AAB}" && test -s "${AAB}" || { echo "::error::Play Store AAB not found for bundletool validation"; exit 1; }
+          java -jar "${BUNDLETOOL}" validate --bundle="${AAB}"
+
       - name: Verify Play variant manifest and updater flag
         shell: bash
         run: |
