@@ -172,9 +172,7 @@ jobs:
           adb install -r /tmp/symphony-install/universal.apk
           adb shell pm grant com.symphony.app android.permission.READ_MEDIA_AUDIO || true
           adb shell pm grant com.symphony.app android.permission.POST_NOTIFICATIONS || true
-          adb push /tmp/symphony-demo-track.mp3 /sdcard/Music/SYMPHONY/symphony-demo.mp3
-          adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \
-            -d file:///sdcard/Music/SYMPHONY/symphony-demo.mp3 || true
+          # The capture script creates the media directory, pushes the track, and scans it once.
           export SCREENSHOT_DIR="play-store-screenshots"
           python3 scripts/play-store/capture-phone-screenshots.py
 
