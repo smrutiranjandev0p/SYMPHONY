@@ -9,6 +9,10 @@
 **AAB source commit:** `e39928425cdeee66a3556ca0a74af660de97ab10`  
 **Successful CI:** [Build #46972456412](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46972456412)
 
+## Target API compliance
+
+Google Play's published 2026 requirement for new mobile apps and updates is Android 16 (API level 36) or higher from 31 August 2026. The v2.6.1 candidate targets API 36 and meets this minimum target requirement; this does not imply approval or satisfy the other policy/review checks. Official policy: https://support.google.com/googleplay/android-developer/answer/11926878
+
 ## Confirmed in Play Console
 
 - [x] App record created; initial app dashboard exists.
