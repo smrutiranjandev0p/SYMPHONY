@@ -93,6 +93,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          adb version
+          adb start-server
           echo "no" | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
             --name SYMPHONY_Pixel_6_API_36 \
             --package "system-images;android-36;google_apis;x86_64" \
@@ -100,20 +103,37 @@ jobs:
           nohup "$ANDROID_HOME/emulator/emulator" \
             -avd SYMPHONY_Pixel_6_API_36 \
             -no-window -no-audio -no-boot-anim \
-            -gpu swiftshader_indirect -accel off \
+            -gpu swiftshader_indirect -accel auto \
+            -no-snapshot -wipe-data -no-metrics \
+            -memory 3072 -cores 2 \
             -camera-back none -camera-front none \
             >/tmp/symphony-emulator.log 2>&1 &
-          adb wait-for-device
-          for attempt in $(seq 1 90); do
-            BOOTED=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+          EMULATOR_PID=$!
+          echo "Emulator PID: $EMULATOR_PID"
+          if ! timeout 120s adb wait-for-device; then
+            echo "::error::ADB did not detect the emulator within 120 seconds"
+            adb devices -l || true
+            tail -n 160 /tmp/symphony-emulator.log || true
+            exit 1
+          fi
+          BOOTED=""
+          for attempt in $(seq 1 120); do
+            if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
+              echo "::error::Emulator process exited during boot"
+              tail -n 200 /tmp/symphony-emulator.log || true
+              exit 1
+            fi
+            BOOTED=$(timeout 15s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)
             [ "$BOOTED" = "1" ] && break
             sleep 5
           done
-          [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] || {
-            cat /tmp/symphony-emulator.log
-            echo "::error::Android emulator failed to boot"
+          if [ "$BOOTED" != "1" ]; then
+            echo "::error::Android emulator did not finish booting in 10 minutes"
+            adb devices -l || true
+            tail -n 240 /tmp/symphony-emulator.log || true
+            timeout 20s adb logcat -d -t 250 || true
             exit 1
-          }
+          fi
           adb shell wm size 1080x2400
           adb shell wm density 420
           adb shell settings put system font_scale 1.0
