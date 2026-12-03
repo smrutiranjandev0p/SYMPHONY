@@ -14,6 +14,9 @@ The published GitHub APK release and `main` remain unchanged.
 
 The current Manage Play app signing page reports enrollment “In use” with “Quantum-ready (beta)” selected. Fingerprint values are behind copy controls and have **not** been compared with the existing public v2.6 APK certificate. Do not upload or roll out the AAB until this check is completed. The Play-specific listing icon/feature graphic are dimension-checked but still not uploaded; genuine phone screenshots and a monitored support email are outstanding.
 
+
+**2026 target API gate:** Google's requirement for new mobile apps and updates is API 36 or higher from 31 August 2026. The code-47 candidate targets API 36, so its targetSdkVersion meets the published minimum; this is not Play approval and does not replace the remaining policy, listing or review checks. Source: https://support.google.com/googleplay/android-developer/answer/11926878.
+
 ## CI and AAB evidence
 
 - [x] Dedicated `playStore` build type and Play distribution flag.
