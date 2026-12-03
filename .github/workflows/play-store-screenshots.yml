@@ -1,0 +1,157 @@
+name: Capture SYMPHONY Play Store phone screenshots
+
+on:
+  push:
+    branches:
+      - play-store-release
+    paths:
+      - ".github/workflows/play-store-screenshots.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play-store-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    name: Capture genuine Android 16 phone screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+      RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
+      RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
+      RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD || secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
+    steps:
+      - name: Checkout Play preparation branch
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v5.0.0
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Install Android SDK, API 36 emulator and screenshot media tool
+        shell: bash
+        run: |
+          set -euo pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --channel=3 --install \
+            "platforms;android-37.0" "platform-tools" "emulator" \
+            "system-images;android-36;google_apis;x86_64"
+          ln -s "$ANDROID_HOME/platforms/android-37.0" "$ANDROID_HOME/platforms/android-37"
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Build the exact signed Play variant
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$SIGNING_KEY" || { echo "::error::SIGNING_KEY secret is required"; exit 1; }
+          test -n "$RELEASE_STORE_PASSWORD" || { echo "::error::Release keystore password is required"; exit 1; }
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :app:bundlePlayStore --stacktrace
+          AAB=$(find app/build/outputs/bundle -type f -path '*playStore*' -name '*.aab' | head -n1)
+          test -n "$AAB" && test -s "$AAB"
+          echo "PLAY_AAB=$AAB" >> "$GITHUB_ENV"
+
+      - name: Validate AAB and create a signed universal install APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUNDLETOOL_VERSION="1.18.3"
+          BUNDLETOOL_SHA256="a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29"
+          BUNDLETOOL="/tmp/bundletool-all-${BUNDLETOOL_VERSION}.jar"
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/google/bundletool/releases/download/${BUNDLETOOL_VERSION}/bundletool-all-${BUNDLETOOL_VERSION}.jar" \
+            --output "$BUNDLETOOL"
+          echo "${BUNDLETOOL_SHA256}  $BUNDLETOOL" | sha256sum --check -
+          java -jar "$BUNDLETOOL" validate --bundle="$PLAY_AAB"
+          KS="app/build/signing/release.keystore"
+          test -s "$KS" || { echo "::error::Gradle did not materialize the release keystore"; exit 1; }
+          mkdir -p /tmp/symphony-install
+          java -jar "$BUNDLETOOL" build-apks \
+            --bundle="$PLAY_AAB" \
+            --output=/tmp/symphony-install/symphony.apks \
+            --mode=universal \
+            --ks="$KS" \
+            --ks-pass=env:RELEASE_STORE_PASSWORD \
+            --ks-key-alias="$RELEASE_KEY_ALIAS" \
+            --key-pass=env:RELEASE_KEY_PASSWORD \
+            --overwrite
+          unzip -p /tmp/symphony-install/symphony.apks universal.apk > /tmp/symphony-install/universal.apk
+          test -s /tmp/symphony-install/universal.apk
+
+      - name: Boot clean Pixel 6 Android 16 emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "no" | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
+            --name SYMPHONY_Pixel_6_API_36 \
+            --package "system-images;android-36;google_apis;x86_64" \
+            --device pixel_6 --force
+          nohup "$ANDROID_HOME/emulator/emulator" \
+            -avd SYMPHONY_Pixel_6_API_36 \
+            -no-window -no-audio -no-boot-anim \
+            -gpu swiftshader_indirect -accel off \
+            -camera-back none -camera-front none \
+            >/tmp/symphony-emulator.log 2>&1 &
+          adb wait-for-device
+          for attempt in $(seq 1 90); do
+            BOOTED=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+            [ "$BOOTED" = "1" ] && break
+            sleep 5
+          done
+          [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] || {
+            cat /tmp/symphony-emulator.log
+            echo "::error::Android emulator failed to boot"
+            exit 1
+          }
+          adb shell wm size 1080x2400
+          adb shell wm density 420
+          adb shell settings put system font_scale 1.0
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+
+      - name: Seed synthetic local audio and capture real app screens
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p play-store-screenshots
+          ffmpeg -hide_banner -loglevel error -f lavfi -i "sine=frequency=440:duration=90" \
+            -metadata title="SYMPHONY Local Demo Track" \
+            -metadata artist="SYMPHONY QA" \
+            -metadata album="Play Store Preview" \
+            -metadata genre="Electronic" -codec:a libmp3lame -b:a 192k \
+            /tmp/symphony-demo-track.mp3 -y
+          adb install -r /tmp/symphony-install/universal.apk
+          adb shell pm grant com.symphony.app android.permission.READ_MEDIA_AUDIO || true
+          adb shell pm grant com.symphony.app android.permission.POST_NOTIFICATIONS || true
+          adb push /tmp/symphony-demo-track.mp3 /sdcard/Music/SYMPHONY/symphony-demo.mp3
+          adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \
+            -d file:///sdcard/Music/SYMPHONY/symphony-demo.mp3 || true
+          export SCREENSHOT_DIR="play-store-screenshots"
+          python3 scripts/play-store/capture-phone-screenshots.py
+
+      - name: Upload emulator screenshots for owner review
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: SYMPHONY-Play-Store-Phone-Screenshots
+          path: play-store-screenshots/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload emulator diagnostics when screenshot capture failed
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: SYMPHONY-Play-Store-Emulator-Diagnostics
+          path: /tmp/symphony-emulator.log
+          if-no-files-found: ignore
+          retention-days: 7
