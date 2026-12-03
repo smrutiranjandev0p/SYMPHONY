@@ -94,14 +94,29 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          export ANDROID_SDK_HOME="$HOME"
+          mkdir -p "$ANDROID_AVD_HOME"
           adb version
           adb start-server
-          echo "no" | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
-            --name SYMPHONY_Pixel_6_API_36 \
-            --package "system-images;android-36;google_apis;x86_64" \
-            --device pixel_6 --force
+          AVD_NAME="SYMPHONY_Pixel_6_API_36"
+          AVD_PACKAGE="system-images;android-36;google_apis;x86_64"
+          echo "Creating AVD under $ANDROID_AVD_HOME"
+          printf 'no\n' | avdmanager create avd \
+            --name "$AVD_NAME" \
+            --package "$AVD_PACKAGE" \
+            --device "pixel_6" --force
+          echo "AVD files after creation:"
+          find "$ANDROID_AVD_HOME" -maxdepth 2 -type f -print
+          test -s "$ANDROID_AVD_HOME/$AVD_NAME.ini" || {
+            echo "::error::AVD manager did not create the expected AVD ini file"
+            avdmanager list avd || true
+            exit 1
+          }
+          emulator -list-avds | tee /tmp/symphony-avds.txt
+          grep -Fx "$AVD_NAME" /tmp/symphony-avds.txt
           nohup "$ANDROID_HOME/emulator/emulator" \
-            -avd SYMPHONY_Pixel_6_API_36 \
+            -avd "$AVD_NAME" \
             -no-window -no-audio -no-boot-anim \
             -gpu swiftshader_indirect -accel auto \
             -no-snapshot -wipe-data -no-metrics \
