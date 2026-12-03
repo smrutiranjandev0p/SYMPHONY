@@ -6,7 +6,7 @@
 **Play candidate:** v2.6.1 / versionCode 47  
 **Package:** `com.symphony.app`  
 **Account:** Personal developer account created after 13 November 2023  
-**Status:** The code-47 Play candidate (`v2.6.1`, `versionCode 47`) completed CI successfully; its AAB passed independent checksum, archive-integrity, signature, signer-fingerprint and DEX-string verification. The Play-specific privacy policy v1.2 was deployed to GitHub Pages by successful workflow #46972612655. A source review found Jam and Last.fm Friends/friend-profile routes reachable through alternate UI paths; Play-only guards were added to hide/block those social screens, and the final rebuild is tracked by workflow #46972456412. **Not submitted to Google Play.**
+**Status:** The final code-47 Play candidate (`v2.6.1`, `versionCode 47`) completed CI successfully in [workflow #46972456412](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46972456412), source commit `e39928425cdeee66a3556ca0a74af660de97ab10`. APK-source compilation, 1,258 tests/188 suites, dependency boundary, signed AAB, pinned bundletool 1.18.3, manifest/updater, signer and DEX checks passed. Privacy policy v1.2 deployment succeeded in workflow #46972612655. **Not submitted to Google Play.**
 
 The published GitHub APK release and `main` remain unchanged.
 
@@ -121,7 +121,7 @@ Official guidance: https://support.google.com/googleplay/android-developer/answe
 - The merged manifest still requests microphone, camera, media-library and foreground-service permissions; confirm which are genuinely exposed in Play, remove unused permissions where feasible, and document any retained permission's core purpose.
 - Optional scrobbling, presence and receiver integrations may share listening metadata with their selected services; data safety disclosures must reflect final behavior.
 - Manual JSON backups can include personal settings and playlist information even though reusable credentials are excluded.
-- The Play-specific privacy policy v1.2 is deployed from `main` (GitHub Pages workflow #46972612655); signed-out/mobile reachability and final code/data-flow reconciliation are still unverified.
+- The Play-specific privacy policy v1.2 is deployed from `main` (GitHub Pages workflow #46972612655); a signed-out/mobile browser reachability check and final code/data-flow reconciliation remain.
 - Release lint is not currently enforced.
 - GPLv3 and FFmpeg decoder notices/source distribution obligations need review.
 - The separate vivo Origin build is not the standard Play package.
