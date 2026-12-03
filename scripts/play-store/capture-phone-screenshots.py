@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""Capture real SYMPHONY Play-variant phone screenshots on a clean emulator."""
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ADB = os.environ.get("ADB", "adb")
+OUT = Path(os.environ.get("SCREENSHOT_DIR", "play-store-screenshots"))
+PACKAGE = "com.symphony.app"
+TRACK = "SYMPHONY Local Demo Track"
+
+
+def command(args: list[str], *, check: bool = True, text: bool = True):
+    result = subprocess.run(args, capture_output=True, text=text)
+    if check and result.returncode != 0:
+        detail = result.stderr if text else "binary command failed"
+        raise RuntimeError(f"Command failed ({result.returncode}): {' '.join(args)}\n{detail}")
+    return result
+
+
+def adb(*args: str, check: bool = True):
+    return command([ADB, *args], check=check)
+
+
+def wait(seconds: float = 1.4) -> None:
+    time.sleep(seconds)
+
+
+def ui_tree() -> ET.Element:
+    adb("shell", "uiautomator", "dump", "/sdcard/symphony-window.xml", check=False)
+    data = command([ADB, "exec-out", "cat", "/sdcard/symphony-window.xml"]).stdout
+    if not data.strip():
+        raise RuntimeError("Could not read UIAutomator hierarchy")
+    return ET.fromstring(data)
+
+
+def click_text(*needles: str, timeout: int = 12) -> bool:
+    wanted = [x.casefold() for x in needles]
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        root = ui_tree()
+        parents = {child: parent for parent in root.iter() for child in parent}
+        for node in root.iter():
+            label = " ".join((node.attrib.get("text", ""), node.attrib.get("content-desc", ""))).casefold()
+            if not label or not any(x in label for x in wanted):
+                continue
+            target = node
+            while target is not None and target.attrib.get("clickable") != "true":
+                target = parents.get(target)
+            target = target or node
+            bounds = target.attrib.get("bounds", "")
+            if not bounds:
+                continue
+            try:
+                left_top, right_bottom = bounds.strip("[]").split("][")
+                x1, y1 = map(int, left_top.split(","))
+                x2, y2 = map(int, right_bottom.split(","))
+            except ValueError:
+                continue
+            adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+            wait()
+            return True
+        wait(0.7)
+    return False
+
+
+def capture(name: str) -> None:
+    path = OUT / f"{name}.png"
+    result = command([ADB, "exec-out", "screencap", "-p"], text=False)
+    if not result.stdout.startswith(b"\x89PNG\r\n\x1a\n") or len(result.stdout) < 40_000:
+        raise RuntimeError(f"Screenshot {name} is missing or unexpectedly small")
+    path.write_bytes(result.stdout)
+    print(f"Captured {path} ({len(result.stdout)} bytes)")
+
+
+def main() -> int:
+    OUT.mkdir(parents=True, exist_ok=True)
+    adb("wait-for-device")
+
+    # The synthetic track makes the Library and player screens meaningful.
+    source = Path("/tmp/symphony-demo-track.mp3")
+    if not source.is_file():
+        raise RuntimeError("Synthetic demo track was not prepared by the workflow")
+    adb("shell", "mkdir", "-p", "/sdcard/Music/SYMPHONY")
+    command([ADB, "push", str(source), "/sdcard/Music/SYMPHONY/symphony-demo.mp3"])
+    adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
+        "-d", "file:///sdcard/Music/SYMPHONY/symphony-demo.mp3", check=False)
+    adb("shell", "pm", "grant", PACKAGE, "android.permission.READ_MEDIA_AUDIO", check=False)
+    adb("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS", check=False)
+
+    adb("shell", "monkey", "-p", PACKAGE, "1")
+    wait(12)
+
+    # Fresh installs start at the guest/login screen. This is an app-native
+    # public flow, not a fabricated mockup or pre-populated account.
+    click_text("continue as guest", "continue as a guest", "guest", timeout=18)
+    wait(10)
+
+    # The four top-level destinations in the current native app are Flow,
+    # Home, Statistics and Library.
+    capture("01-flow")
+    if not click_text("Home", timeout=8):
+        raise RuntimeError("Could not navigate to the Home tab")
+    capture("02-home")
+
+    if not click_text("Library", timeout=8):
+        raise RuntimeError("Could not navigate to the Library tab")
+    wait(4)
+    capture("03-library")
+
+    # Open the seeded demo track if it is present, to include the real player.
+    if click_text(TRACK, "Local Demo Track", timeout=8):
+        wait(3)
+        capture("04-player")
+    else:
+        print("Demo track row was not exposed by the Library screen; player screenshot skipped.")
+
+    if not click_text("Statistics", "Stats", timeout=8):
+        raise RuntimeError("Could not navigate to the Statistics tab")
+    capture("05-statistics")
+
+    images = sorted(OUT.glob("*.png"))
+    if len(images) < 4:
+        raise RuntimeError(f"Only {len(images)} real screenshots were captured; need at least four")
+    (OUT / "CAPTURE-NOTES.txt").write_text(
+        "SYMPHONY Play edition v2.6.1 (versionCode 47)\n"
+        "Captured on a clean Android 16 / API 36 Pixel 6 emulator.\n"
+        "A synthetic local MP3 was seeded for the library/player screenshot.\n"
+        "Screenshots are direct emulator captures of the actual app; no mock UI was composited.\n"
+        "Review these images before using them as public Play Store listing assets.\n",
+        encoding="utf-8",
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception as exc:
+        print(f"SCREENSHOT_CAPTURE_ERROR: {exc}", file=sys.stderr)
+        sys.exit(1)
