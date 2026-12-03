@@ -13,6 +13,13 @@
 
 Google Play's published 2026 requirement for new mobile apps and updates is Android 16 (API level 36) or higher from 31 August 2026. The v2.6.1 candidate targets API 36 and meets this minimum target requirement; this does not imply approval or satisfy the other policy/review checks. Official policy: https://support.google.com/googleplay/android-developer/answer/11926878
 
+## Latest CI screenshot verification
+
+- [x] Fresh code-47 Play variant build passed in screenshot workflow [#47115176981](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/47115176981).
+- [x] Pinned Google bundletool 1.18.3 AAB validation passed in the same run.
+- [ ] Android 16 emulator boot and genuine screen capture remain unverified; that run stopped at emulator boot because the runner could not find `adb`.
+- [ ] The PATH and emulator startup/timeout diagnostics were hardened in commit `c0535c5aadfde52d9dafc5bc99505e1962162d4a`; follow-up workflow [#47125029243](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/47125029243) is running. It has passed SDK installation and is rebuilding the signed Play variant; emulator capture has not yet run.
+
 ## Confirmed in Play Console
 
 - [x] App record created; initial app dashboard exists.
