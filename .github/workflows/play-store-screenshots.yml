@@ -79,9 +79,9 @@ jobs:
             --output=/tmp/symphony-install/symphony.apks \
             --mode=universal \
             --ks="$KS" \
-            --ks-pass=env:RELEASE_STORE_PASSWORD \
+            --ks-pass="pass:${RELEASE_STORE_PASSWORD}" \
             --ks-key-alias="$RELEASE_KEY_ALIAS" \
-            --key-pass=env:RELEASE_KEY_PASSWORD \
+            --key-pass="pass:${RELEASE_KEY_PASSWORD}" \
             --overwrite
           unzip -p /tmp/symphony-install/symphony.apks universal.apk > /tmp/symphony-install/universal.apk
           test -s /tmp/symphony-install/universal.apk
