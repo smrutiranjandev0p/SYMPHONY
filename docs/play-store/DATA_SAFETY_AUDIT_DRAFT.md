@@ -34,12 +34,12 @@ Google defines collection as transmitting user data off-device, including transm
 
 ## Security / encryption finding
 
-External default endpoints use HTTPS, but the source contains two exceptions that prevent a blanket “all user data is encrypted in transit” declaration without further review:
+External default service endpoints use HTTPS. Two implementation details need separate treatment before answering the Play questionnaire:
 
-1. `CastStreamServer.kt` constructs a local receiver URL using `http://` and serves the selected audio stream over the local network.
-2. `ExtraScrobblers.kt` accepts a user-supplied server address with an explicit scheme. `normalizeServer` validates the URL but does not require HTTPS, so a user can configure an HTTP endpoint and send a token/listening metadata without TLS.
+1. `CastStreamServer.kt` constructs a `http://` receiver URL and serves the selected audio stream over the local network. This is a local device-to-device transfer, not a normal remote HTTPS API call; determine whether the Cast receiver handoff is within the Play form's collection/sharing scope before attesting.
+2. `ExtraScrobblers.kt` accepts a user-supplied URL scheme in `normalizeServer`, but `app/src/main/res/xml/network_security_config.xml` sets `base-config cleartextTrafficPermitted="false"` and permits cleartext only to `127.0.0.1` and `localhost`. Therefore, an arbitrary remote HTTP scrobbling endpoint should be blocked by Android's network security policy; acceptance by the URL parser alone does **not** prove that credentials/listens can be transmitted to a remote server over plaintext. Loopback HTTP is a separate local-only exception. Verify the final merged network security configuration and test the behavior on the Play build before closing this item.
 
-**Conservative current answer:** do not select “Yes” for “Is all user data collected by your app encrypted in transit?” until the Cast transfer is classified under Google's guidance and custom server behavior is reviewed or restricted. A “Yes” answer would not be supported by the source as it currently stands.
+**Conservative current answer:** do not select “Yes” for “Is all user data collected by your app encrypted in transit?” until the Cast transfer is classified under Google's guidance and the final Play build's outbound network-security behavior is verified. A “Yes” answer is not yet fully evidenced by the current source review.
 
 Relevant source:
 - `app/src/main/java/com/symphony/app/playback/cast/CastStreamServer.kt` (local HTTP stream)
