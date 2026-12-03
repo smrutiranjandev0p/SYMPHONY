@@ -96,6 +96,8 @@ jobs:
           export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           export ANDROID_SDK_HOME="$HOME"
+          # GitHub-hosted runners do not expose KVM; explicitly permit QEMU TCG.
+          export ANDROID_I_WANT_MY_TCG=yes
           mkdir -p "$ANDROID_AVD_HOME"
           adb version
           adb start-server
@@ -126,7 +128,7 @@ jobs:
           EMULATOR_PID=$!
           echo "Emulator PID: $EMULATOR_PID"
           if ! timeout 300s adb wait-for-device; then
-            echo "::error::ADB did not detect the emulator within 120 seconds"
+            echo "::error::ADB did not detect the emulator within 300 seconds"
             adb devices -l || true
             tail -n 160 /tmp/symphony-emulator.log || true
             exit 1
