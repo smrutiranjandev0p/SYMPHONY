@@ -10,6 +10,10 @@
 
 The published GitHub APK release and `main` remain unchanged.
 
+**Live Play Console state (3 December 2026):** App record created (Play Console App ID `4972287815695297662`). Store title, short/full descriptions, Music & Audio category and privacy-policy URL are saved. Ads declaration is saved as “No ads”; App access declaration is saved as “No restricted app access”. Data Safety is not started; Content Rating is in progress; target audience remains incomplete. No AAB has been uploaded or rolled out. See [live Console status](PLAY_CONSOLE_STATUS_2026-12-03.md).
+
+The current Manage Play app signing page reports enrollment “In use” with “Quantum-ready (beta)” selected. Fingerprint values are behind copy controls and have **not** been compared with the existing public v2.6 APK certificate. Do not upload or roll out the AAB until this check is completed. The Play-specific listing icon/feature graphic are dimension-checked but still not uploaded; genuine phone screenshots and a monitored support email are outstanding.
+
 ## CI and AAB evidence
 
 - [x] Dedicated `playStore` build type and Play distribution flag.
