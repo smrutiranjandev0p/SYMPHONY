@@ -118,21 +118,21 @@ jobs:
           nohup "$ANDROID_HOME/emulator/emulator" \
             -avd "$AVD_NAME" \
             -no-window -no-audio -no-boot-anim \
-            -gpu swiftshader_indirect -accel auto \
+            -gpu swiftshader_indirect -accel off \
             -no-snapshot -wipe-data -no-metrics \
             -memory 3072 -cores 2 \
             -camera-back none -camera-front none \
             >/tmp/symphony-emulator.log 2>&1 &
           EMULATOR_PID=$!
           echo "Emulator PID: $EMULATOR_PID"
-          if ! timeout 120s adb wait-for-device; then
+          if ! timeout 300s adb wait-for-device; then
             echo "::error::ADB did not detect the emulator within 120 seconds"
             adb devices -l || true
             tail -n 160 /tmp/symphony-emulator.log || true
             exit 1
           fi
           BOOTED=""
-          for attempt in $(seq 1 120); do
+          for attempt in $(seq 1 180); do
             if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
               echo "::error::Emulator process exited during boot"
               tail -n 200 /tmp/symphony-emulator.log || true
@@ -143,7 +143,7 @@ jobs:
             sleep 5
           done
           if [ "$BOOTED" != "1" ]; then
-            echo "::error::Android emulator did not finish booting in 10 minutes"
+            echo "::error::Android emulator did not finish booting in 15 minutes"
             adb devices -l || true
             tail -n 240 /tmp/symphony-emulator.log || true
             timeout 20s adb logcat -d -t 250 || true
