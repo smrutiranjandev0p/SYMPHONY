@@ -30,22 +30,76 @@ def adb(*args: str, check: bool = True, timeout: float = 45.0):
     return command([ADB, *args], check=check, timeout=timeout)
 
 
+_EMULATOR_RECOVERY_ATTEMPTED = False
+_EMULATOR_RECOVERY_PROCESS = None
+AVD_NAME = "SYMPHONY_Pixel_6_API_36"
+
+
+def _emulator_pid_alive() -> bool:
+    pid = os.environ.get("SYMPHONY_EMULATOR_PID", "")
+    if not pid.isdigit():
+        return False
+    try:
+        cmdline = Path(f"/proc/{pid}/cmdline").read_bytes().lower()
+        return b"emulator" in cmdline or b"qemu-system" in cmdline
+    except OSError:
+        return False
+
+
+def _restart_emulator_after_exit() -> None:
+    """One bounded recovery when the hosted runner unexpectedly loses the emulator process."""
+    global _EMULATOR_RECOVERY_ATTEMPTED, _EMULATOR_RECOVERY_PROCESS
+    if _EMULATOR_RECOVERY_ATTEMPTED:
+        return
+    _EMULATOR_RECOVERY_ATTEMPTED = True
+    android_home = Path(os.environ.get("ANDROID_HOME", "/usr/local/lib/android/sdk"))
+    emulator_bin = android_home / "emulator" / "emulator"
+    if not emulator_bin.is_file():
+        raise RuntimeError(f"Android emulator binary not found: {emulator_bin}")
+    args = [
+        str(emulator_bin), "-avd", AVD_NAME,
+        "-no-window", "-no-audio", "-no-boot-anim",
+        "-gpu", "swiftshader_indirect", "-accel", "on",
+        "-no-snapshot", "-no-metrics",
+        "-memory", "4096", "-cores", "4",
+        "-camera-back", "none", "-camera-front", "none",
+    ]
+    log_path = Path("/tmp/symphony-emulator-recovery.log")
+    log = log_path.open("ab")
+    _EMULATOR_RECOVERY_PROCESS = subprocess.Popen(
+        args, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+        start_new_session=True,
+    )
+    os.environ["SYMPHONY_EMULATOR_PID"] = str(_EMULATOR_RECOVERY_PROCESS.pid)
+    print(f"ADB recovery: relaunched exited emulator as PID {_EMULATOR_RECOVERY_PROCESS.pid}")
+
+
 def ensure_device_online(timeout: int = 90) -> None:
-    """Recover a transient ADB offline state without silently continuing on a dead emulator."""
+    """Poll ADB properly and recover once if the emulator process itself exited."""
+    global _EMULATOR_RECOVERY_ATTEMPTED
     deadline = time.time() + timeout
+    started = time.time()
     last_state = "unknown"
+    adb("start-server", check=False, timeout=8)
     while time.time() < deadline:
         state = adb("get-state", check=False, timeout=8)
         last_state = (state.stdout or state.stderr or "unknown").strip()
         if state.returncode == 0 and last_state == "device":
             return
         adb("reconnect", "offline", check=False, timeout=8)
-        adb("start-server", check=False, timeout=8)
-        command([ADB, "wait-for-device"], check=False, timeout=8)
+
+        # Do not block on 'adb wait-for-device' here: that used to throw after
+        # eight seconds and abort the recovery loop before its full timeout.
+        if time.time() - started >= 12 and not _emulator_pid_alive() and not _EMULATOR_RECOVERY_ATTEMPTED:
+            _restart_emulator_after_exit()
+            adb("start-server", check=False, timeout=8)
+
         time.sleep(2)
+
     devices = adb("devices", "-l", check=False, timeout=8)
     raise RuntimeError(
-        f"Android emulator did not return online within {timeout}s; last state={last_state!r}. "
+        f"Android emulator did not return online within {timeout}s; last state={last_state!r}; "
+        f"emulator_pid_alive={_emulator_pid_alive()}. "
         f"ADB devices: {(devices.stdout or devices.stderr).strip()}"
     )
 
