@@ -303,12 +303,12 @@ def main() -> int:
     if not click_text("Home"):
         raise RuntimeError("Could not find the Home bottom-navigation control")
     ensure_app_foreground("Home navigation")
-    capture("02-home", "Statistics", forbidden=("Loading your listening history",))
+    capture("02-home", "Recent", forbidden=("Loading your listening history",))
 
     if not click_text("Library"):
         raise RuntimeError("Could not find the Library bottom-navigation control")
     ensure_app_foreground("Library navigation")
-    capture("03-library", "No playlists yet", "Playlists", "Library")
+    capture("03-library", "No playlists yet", "Create custom playlist")
 
     if not click_text("Statistics"):
         raise RuntimeError("Could not find the Statistics bottom-navigation control")
@@ -323,15 +323,15 @@ def main() -> int:
     telemetry = []
     for name in ("01-flow", "02-home", "03-library", "04-statistics"):
         activity = adb("shell", "dumpsys", "activity", "activities", check=False, timeout=20)
-        telemetry.append(f"[{name}]\\n{(activity.stdout or activity.stderr).strip()[:5000]}")
-    (OUT / "CAPTURE-TELEMETRY.txt").write_text("\\n\\n".join(telemetry), encoding="utf-8")
+        telemetry.append(f"[{name}]\n{(activity.stdout or activity.stderr).strip()[:5000]}")
+    (OUT / "CAPTURE-TELEMETRY.txt").write_text("\n\n".join(telemetry), encoding="utf-8")
     (OUT / "CAPTURE-NOTES.txt").write_text(
-        "SYMPHONY Play edition v2.6.1 (versionCode 47)\\n"
-        "Captured on a clean Android 16 / API 36 Pixel 6 emulator.\\n"
-        "All four images were checked against the resumed SYMPHONY activity before and after capture.\\n"
-        "Each destination was checked through Android accessibility text before its PNG was saved.\\n"
-        "No launcher, emulator boot, or splash-screen images are accepted as app screenshots.\\n"
-        "Review these images before using them as public Play Store listing assets.\\n",
+        "SYMPHONY Play edition v2.6.1 (versionCode 47)\n"
+        "Captured on a clean Android 16 / API 36 Pixel 6 emulator.\n"
+        "All four images were checked against the resumed SYMPHONY activity before and after capture.\n"
+        "Each destination was checked through Android accessibility text before its PNG was saved.\n"
+        "No launcher, emulator boot, or splash-screen images are accepted as app screenshots.\n"
+        "Review these images before using them as public Play Store listing assets.\n",
         encoding="utf-8",
     )
     log = adb("logcat", "-d", "-v", "threadtime", "-t", "3500", check=False, timeout=30)
