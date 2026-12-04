@@ -1,6 +1,7 @@
 [versions]
 agp = "9.1.1"
 kotlin = "2.4.10"
+composeMultiplatform = "1.10.3"
 ksp = "2.3.10"
 coreKtx = "1.19.1"
 lifecycle = "2.8.4"
@@ -68,6 +69,9 @@ innertubex = { group = "com.github.MetrolistGroup.innertubex", name = "innertube
 jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" }
 
 [plugins]
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+jetbrains-compose = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }

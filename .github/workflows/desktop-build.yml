@@ -1,0 +1,54 @@
+name: Desktop build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [Desktop-SYMPHONY]
+    paths:
+      - "desktopApp/**"
+      - "gradle/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - ".github/workflows/desktop-build.yml"
+
+concurrency:
+  group: desktop-build-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  windows-desktop:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Compile desktop application
+        run: .\\gradlew.bat :desktopApp:compileKotlin
+      - name: Verify InnerTubeX and NewPipe runtime dependencies plus offline playback components
+        run: .\\gradlew.bat :desktopApp:verifyDesktopRuntime
+      - name: Verify desktop entry point was compiled
+        shell: pwsh
+        run: |
+          if (!(Test-Path "desktopApp/build/classes/kotlin/main/com/symphony/desktop/MainKt.class")) {
+            throw "Desktop MainKt.class was not compiled. Refusing to package an empty desktop app."
+          }
+      - name: Package Windows EXE
+        run: .\\gradlew.bat :desktopApp:packageExe :desktopApp:packageMsi
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: symphony-desktop-windows
+          path: |
+            desktopApp/build/compose/binaries/main/exe/*.exe
+            desktopApp/build/compose/binaries/main/msi/*.msi
+          if-no-files-found: error
+          retention-days: 14
