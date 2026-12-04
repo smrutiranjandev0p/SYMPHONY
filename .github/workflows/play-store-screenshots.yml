@@ -130,7 +130,7 @@ jobs:
             -no-window -no-audio -no-boot-anim \
             -gpu swiftshader_indirect -accel on \
             -no-snapshot -wipe-data -no-metrics \
-            -memory 3072 -cores 2 \
+            -memory 4096 -cores 4 \
             -camera-back none -camera-front none \
             >/tmp/symphony-emulator.log 2>&1 &
           EMULATOR_PID=$!
@@ -159,7 +159,9 @@ jobs:
             timeout 20s adb logcat -d -t 250 || true
             exit 1
           fi
-          adb shell wm size 1080x2400
+          # Capture code now saves PNGs on-device and uses retryable adb pull.
+          # Smaller Play-safe 2:1 capture surface also reduces framebuffer transfer pressure.
+          adb shell wm size 1080x2160
           adb shell wm density 420
           adb shell settings put system font_scale 1.0
           adb shell settings put global window_animation_scale 0
