@@ -80,19 +80,29 @@ def ensure_device_online(timeout: int = 90) -> None:
     deadline = time.time() + timeout
     started = time.time()
     last_state = "unknown"
+    last_probe_error = ""
     adb("start-server", check=False, timeout=8)
     while time.time() < deadline:
         state = adb("get-state", check=False, timeout=8)
         last_state = (state.stdout or state.stderr or "unknown").strip()
         if state.returncode == 0 and last_state == "device":
-            # ADB can report "device" while Android is still booting. After a
-            # recovery launch, /sdcard is not necessarily mounted yet; wait
-            # for the framework boot property and a writable shell temp dir.
-            boot = adb("shell", "getprop", "sys.boot_completed", check=False, timeout=10)
-            if boot.returncode == 0 and (boot.stdout or "").strip() == "1":
-                writable = adb("shell", "test", "-w", "/data/local/tmp", check=False, timeout=10)
-                if writable.returncode == 0:
-                    return
+            # ADB may report "device" while the shell transport is temporarily
+            # unresponsive during Android 16 first-run service initialization.
+            # Treat probe timeouts as transient and keep polling instead of
+            # aborting the screenshot job on the first slow shell command.
+            try:
+                boot = adb("shell", "getprop", "sys.boot_completed", check=False, timeout=25)
+                if boot.returncode == 0 and (boot.stdout or "").strip() == "1":
+                    writable = adb("shell", "test", "-w", "/data/local/tmp", check=False, timeout=20)
+                    if writable.returncode == 0:
+                        return
+                    last_probe_error = (writable.stderr or writable.stdout or "device temp directory is not writable").strip()
+                else:
+                    last_probe_error = (boot.stderr or boot.stdout or "Android framework is still booting").strip()
+            except RuntimeError as exc:
+                last_probe_error = str(exc)
+            time.sleep(2)
+            continue
         adb("reconnect", "offline", check=False, timeout=8)
 
         # Do not block on 'adb wait-for-device' here: that used to throw after
@@ -107,6 +117,7 @@ def ensure_device_online(timeout: int = 90) -> None:
     raise RuntimeError(
         f"Android emulator did not return online within {timeout}s; last state={last_state!r}; "
         f"emulator_pid_alive={_emulator_pid_alive()}. "
+        f"last shell readiness probe={last_probe_error!r}. "
         f"ADB devices: {(devices.stdout or devices.stderr).strip()}"
     )
 
