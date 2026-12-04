@@ -89,23 +89,23 @@ jobs:
           unzip -p /tmp/symphony-install/symphony.apks universal.apk > /tmp/symphony-install/universal.apk
           test -s /tmp/symphony-install/universal.apk
 
-      - name: Boot clean Pixel 6 Android 16 emulator
+      - name: Boot Pixel 6 Android 16, install app and capture screenshots
         shell: bash
         run: |
           set -euo pipefail
           export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           export ANDROID_SDK_HOME="$HOME"
-          # The hosted runner exposes /dev/kvm, but the runner user may not be in the kvm group.
-          # Grant access on this ephemeral runner so the Android 16 image boots with hardware acceleration.
+          # Keep emulator boot and screenshot capture in one Actions step:
+          # Actions terminates background processes between separate steps.
           if [ ! -e /dev/kvm ]; then
-            echo "::error::KVM device is unavailable on this runner; refusing a prohibitively slow TCG boot"
+            echo "::error::KVM device is unavailable on this runner"
             exit 1
           fi
           sudo chmod 666 /dev/kvm
           ls -l /dev/kvm
           test -r /dev/kvm && test -w /dev/kvm || {
-            echo "::error::KVM device is not readable/writable after permission setup"
+            echo "::error::KVM device is not readable/writable"
             exit 1
           }
           mkdir -p "$ANDROID_AVD_HOME"
@@ -118,8 +118,6 @@ jobs:
             --name "$AVD_NAME" \
             --package "$AVD_PACKAGE" \
             --device "pixel_6" --force
-          echo "AVD files after creation:"
-          find "$ANDROID_AVD_HOME" -maxdepth 2 -type f -print
           test -s "$ANDROID_AVD_HOME/$AVD_NAME.ini" || {
             echo "::error::AVD manager did not create the expected AVD ini file"
             avdmanager list avd || true
@@ -167,15 +165,11 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
-          # Keep Android system/app logs on the host so a later ADB disconnect is diagnosable.
+          # Keep system/app logs for diagnosis; the emulator remains in this same step.
           nohup adb logcat -v threadtime > /tmp/symphony-logcat.txt 2>&1 </dev/null &
           echo $! > /tmp/symphony-logcat.pid
           sleep 2
 
-      - name: Seed synthetic local audio and capture real app screens
-        shell: bash
-        run: |
-          set -euo pipefail
           mkdir -p play-store-screenshots
           ffmpeg -hide_banner -loglevel error -f lavfi -i "sine=frequency=440:duration=90" \
             -metadata title="SYMPHONY Local Demo Track" \
@@ -186,9 +180,9 @@ jobs:
           adb install -r /tmp/symphony-install/universal.apk
           adb shell pm grant com.symphony.app android.permission.READ_MEDIA_AUDIO || true
           adb shell pm grant com.symphony.app android.permission.POST_NOTIFICATIONS || true
-          # The capture script creates the media directory, pushes the track, and scans it once.
           export SCREENSHOT_DIR="play-store-screenshots"
           python3 scripts/play-store/capture-phone-screenshots.py
+          adb logcat -d -v threadtime -t 3000 > /tmp/symphony-logcat-final.txt || true
 
       - name: Collect emulator and ADB diagnostics on failure
         if: failure()
