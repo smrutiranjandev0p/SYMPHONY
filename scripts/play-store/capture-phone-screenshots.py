@@ -36,19 +36,47 @@ AVD_NAME = "SYMPHONY_Pixel_6_API_36"
 
 
 def _emulator_pid_alive() -> bool:
-    """Detect the actual QEMU guest, not only the short-lived emulator launcher."""
-    expected_avd = AVD_NAME.encode("utf-8").lower()
-    pid = os.environ.get("SYMPHONY_EMULATOR_PID", "")
-    candidates = [Path(f"/proc/{pid}/cmdline")] if pid.isdigit() else []
-    # The emulator wrapper can exit after spawning qemu-system. Scan /proc so
-    # ADB recovery never starts a second VM while the original AVD is alive.
-    candidates.extend(Path("/proc").glob("[0-9]*/cmdline"))
-    for cmdline_path in candidates:
+    """Detect the live emulator/QEMU process even when Android's wrapper exits."""
+    def is_emulator_process(pid: str) -> bool:
+        if not pid.isdigit():
+            return False
+        proc = Path(f"/proc/{pid}")
         try:
-            cmdline = cmdline_path.read_bytes().lower().replace(b"\\x00", b" ")
-        except OSError:
-            continue
-        if expected_avd in cmdline and (b"qemu-system" in cmdline or b"emulator" in cmdline):
+            stat = (proc / "stat").read_text(encoding="utf-8")
+            # The state is the first field after the final ')' in comm.
+            state = stat.rsplit(")", 1)[1].strip().split()[0]
+            if state == "Z":
+                return False
+            cmdline = (proc / "cmdline").read_bytes().lower().replace(b"\x00", b" ")
+        except (OSError, IndexError):
+            return False
+        # The emulator wrapper and qemu-system child can have different argv.
+        # The screenshot runner starts only one AVD, so either process is a
+        # sufficient signal that the VM must not be launched a second time.
+        return b"qemu-system" in cmdline or b"/emulator" in cmdline or cmdline.startswith(b"emulator ")
+
+    # First trust the exact PID launched by the workflow when it is still alive.
+    launched_pid = os.environ.get("SYMPHONY_EMULATOR_PID", "")
+    if is_emulator_process(launched_pid):
+        return True
+
+    # Android Emulator publishes a PID marker in this runtime directory. Its
+    # PID points at QEMU even when the short-lived launcher has already exited.
+    runtime_dir = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"))
+    running_dir = runtime_dir / "avd" / "running"
+    try:
+        for marker in running_dir.glob("pid_*.ini"):
+            pid = marker.stem.removeprefix("pid_")
+            if is_emulator_process(pid):
+                return True
+    except OSError:
+        pass
+
+    # Last resort for this dedicated single-emulator CI job: find any emulator
+    # or QEMU process without requiring the AVD name to survive in argv.
+    for cmdline_path in Path("/proc").glob("[0-9]*/cmdline"):
+        pid = cmdline_path.parent.name
+        if is_emulator_process(pid):
             return True
     return False
 
