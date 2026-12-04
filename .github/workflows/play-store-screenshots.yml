@@ -135,6 +135,7 @@ jobs:
             -camera-back none -camera-front none \
             >/tmp/symphony-emulator.log 2>&1 &
           EMULATOR_PID=$!
+          export SYMPHONY_EMULATOR_PID="$EMULATOR_PID"
           echo "Emulator PID: $EMULATOR_PID"
           if ! timeout 300s adb wait-for-device; then
             echo "::error::ADB did not detect the emulator within 300 seconds"
@@ -220,6 +221,7 @@ jobs:
           name: SYMPHONY-Play-Store-Emulator-Diagnostics
           path: |
             /tmp/symphony-emulator.log
+            /tmp/symphony-emulator-recovery.log
             /tmp/symphony-logcat.txt
             /tmp/symphony-runtime-diagnostics.txt
           if-no-files-found: ignore
