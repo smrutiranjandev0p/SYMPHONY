@@ -85,7 +85,14 @@ def ensure_device_online(timeout: int = 90) -> None:
         state = adb("get-state", check=False, timeout=8)
         last_state = (state.stdout or state.stderr or "unknown").strip()
         if state.returncode == 0 and last_state == "device":
-            return
+            # ADB can report "device" while Android is still booting. After a
+            # recovery launch, /sdcard is not necessarily mounted yet; wait
+            # for the framework boot property and a writable shell temp dir.
+            boot = adb("shell", "getprop", "sys.boot_completed", check=False, timeout=10)
+            if boot.returncode == 0 and (boot.stdout or "").strip() == "1":
+                writable = adb("shell", "test", "-w", "/data/local/tmp", check=False, timeout=10)
+                if writable.returncode == 0:
+                    return
         adb("reconnect", "offline", check=False, timeout=8)
 
         # Do not block on 'adb wait-for-device' here: that used to throw after
@@ -170,15 +177,18 @@ def click_text(*needles: str, timeout: int = 12) -> bool:
 def capture(name: str) -> None:
     """Capture via a device-side PNG file; exec-out can stall on large emulator frames."""
     path = OUT / f"{name}.png"
-    remote = f"/sdcard/symphony-{name}.png"
+    # /data/local/tmp is writable by the adb shell identity. Shared-storage
+    # (/sdcard) writes intermittently returned EACCES/EPERM after emulator reboot.
+    remote = f"/data/local/tmp/symphony-{name}.png"
     last_error = "no attempt"
     for attempt in range(1, 4):
         try:
-            ensure_device_online(timeout=45)
+            ensure_device_online(timeout=90)
+            adb("shell", "rm", "-f", remote, check=False, timeout=10)
             shot = adb("shell", "screencap", "-p", remote, check=False, timeout=120)
             if shot.returncode != 0:
                 last_error = (shot.stderr or shot.stdout or "device screencap failed").strip()
-                time.sleep(2)
+                time.sleep(3)
                 continue
             pull = adb("pull", remote, str(path), check=False, timeout=120)
             if pull.returncode != 0:
