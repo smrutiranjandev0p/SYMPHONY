@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 import time
@@ -36,82 +37,22 @@ AVD_NAME = "SYMPHONY_Pixel_6_API_36"
 
 
 def _emulator_pid_alive() -> bool:
-    """Detect the live emulator/QEMU process even when Android's wrapper exits."""
-    def is_emulator_process(pid: str) -> bool:
-        if not pid.isdigit():
-            return False
-        proc = Path(f"/proc/{pid}")
+    """Best-effort QEMU process check used only in failure diagnostics."""
+    for proc in Path("/proc").glob("[0-9]*"):
         try:
-            stat = (proc / "stat").read_text(encoding="utf-8")
-            # The state is the first field after the final ')' in comm.
-            state = stat.rsplit(")", 1)[1].strip().split()[0]
-            if state == "Z":
-                return False
-            cmdline = (proc / "cmdline").read_bytes().lower().replace(b"\x00", b" ")
+            comm = (proc / "comm").read_text(encoding="utf-8").strip().lower()
+            if "qemu-system" in comm or comm == "emulator":
+                stat = (proc / "stat").read_text(encoding="utf-8")
+                state = stat.rsplit(")", 1)[1].strip().split()[0]
+                if state != "Z":
+                    return True
         except (OSError, IndexError):
-            return False
-        # The emulator wrapper and qemu-system child can have different argv.
-        # The screenshot runner starts only one AVD, so either process is a
-        # sufficient signal that the VM must not be launched a second time.
-        return b"qemu-system" in cmdline or b"/emulator" in cmdline or cmdline.startswith(b"emulator ")
-
-    # First trust the exact PID launched by the workflow when it is still alive.
-    launched_pid = os.environ.get("SYMPHONY_EMULATOR_PID", "")
-    if is_emulator_process(launched_pid):
-        return True
-
-    # Android Emulator publishes a PID marker in this runtime directory. Its
-    # PID points at QEMU even when the short-lived launcher has already exited.
-    runtime_dir = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"))
-    running_dir = runtime_dir / "avd" / "running"
-    try:
-        for marker in running_dir.glob("pid_*.ini"):
-            pid = marker.stem.removeprefix("pid_")
-            if is_emulator_process(pid):
-                return True
-    except OSError:
-        pass
-
-    # Last resort for this dedicated single-emulator CI job: find any emulator
-    # or QEMU process without requiring the AVD name to survive in argv.
-    for cmdline_path in Path("/proc").glob("[0-9]*/cmdline"):
-        pid = cmdline_path.parent.name
-        if is_emulator_process(pid):
-            return True
+            continue
     return False
 
 
-def _restart_emulator_after_exit() -> None:
-    """One bounded recovery when the hosted runner unexpectedly loses the emulator process."""
-    global _EMULATOR_RECOVERY_ATTEMPTED, _EMULATOR_RECOVERY_PROCESS
-    if _EMULATOR_RECOVERY_ATTEMPTED:
-        return
-    _EMULATOR_RECOVERY_ATTEMPTED = True
-    android_home = Path(os.environ.get("ANDROID_HOME", "/usr/local/lib/android/sdk"))
-    emulator_bin = android_home / "emulator" / "emulator"
-    if not emulator_bin.is_file():
-        raise RuntimeError(f"Android emulator binary not found: {emulator_bin}")
-    args = [
-        str(emulator_bin), "-avd", AVD_NAME,
-        "-no-window", "-no-audio", "-no-boot-anim",
-        "-gpu", "swiftshader_indirect", "-accel", "on",
-        "-no-snapshot", "-no-metrics",
-        "-memory", "4096", "-cores", "4",
-        "-camera-back", "none", "-camera-front", "none",
-    ]
-    log_path = Path("/tmp/symphony-emulator-recovery.log")
-    log = log_path.open("ab")
-    _EMULATOR_RECOVERY_PROCESS = subprocess.Popen(
-        args, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
-        start_new_session=True,
-    )
-    os.environ["SYMPHONY_EMULATOR_PID"] = str(_EMULATOR_RECOVERY_PROCESS.pid)
-    print(f"ADB recovery: relaunched exited emulator as PID {_EMULATOR_RECOVERY_PROCESS.pid}")
-
-
 def ensure_device_online(timeout: int = 90) -> None:
-    """Poll ADB properly and recover once if the emulator process itself exited."""
-    global _EMULATOR_RECOVERY_ATTEMPTED
+    """Recover the ADB server, but never silently launch a replacement emulator."""
     deadline = time.time() + timeout
     started = time.time()
     last_state = "unknown"
@@ -120,17 +61,16 @@ def ensure_device_online(timeout: int = 90) -> None:
     adb_server_restart_attempted = False
     shell_probe_failures = 0
     adb("start-server", check=False, timeout=8)
+
     while time.time() < deadline:
         state = adb("get-state", check=False, timeout=8)
         last_state = (state.stdout or state.stderr or "unknown").strip()
+
         if state.returncode == 0 and last_state == "device":
-            # ADB can keep reporting "device" even after its shell transport
-            # has closed. After repeated closed probes, restart the host ADB
-            # server once while preserving the running QEMU process.
             try:
-                boot = adb("shell", "getprop", "sys.boot_completed", check=False, timeout=25)
+                boot = adb("shell", "getprop", "sys.boot_completed", check=False, timeout=15)
                 if boot.returncode == 0 and (boot.stdout or "").strip() == "1":
-                    writable = adb("shell", "test", "-w", "/data/local/tmp", check=False, timeout=20)
+                    writable = adb("shell", "test", "-w", "/data/local/tmp", check=False, timeout=15)
                     if writable.returncode == 0:
                         return
                     last_probe_error = (writable.stderr or writable.stdout or "device temp directory is not writable").strip()
@@ -138,56 +78,68 @@ def ensure_device_online(timeout: int = 90) -> None:
                     last_probe_error = (boot.stderr or boot.stdout or "Android framework is still booting").strip()
             except RuntimeError as exc:
                 last_probe_error = str(exc)
+
             shell_probe_failures += 1
             if (
                 shell_probe_failures >= 3
-                and time.time() - started >= 10
+                and time.time() - started >= 8
                 and not adb_server_restart_attempted
             ):
                 adb("kill-server", check=False, timeout=8)
                 adb("start-server", check=False, timeout=8)
                 adb_server_restart_attempted = True
-                offline_reconnect_attempted = True
                 print("ADB recovery: restarted host ADB server after repeated closed shell probes")
             time.sleep(2)
             continue
 
         shell_probe_failures = 0
-
-        # A single reconnect is safer than repeatedly resetting an offline
-        # emulator transport on every polling iteration.
         if "offline" in last_state.casefold() and not offline_reconnect_attempted:
             adb("reconnect", "offline", check=False, timeout=8)
             offline_reconnect_attempted = True
 
-        # If QEMU is still alive but the host ADB server has a stale transport,
-        # restart the host server once. Do not restart the emulator itself.
         if (
-            "offline" in last_state.casefold()
-            and time.time() - started >= 25
+            time.time() - started >= 20
             and not adb_server_restart_attempted
-            and _emulator_pid_alive()
+            and ("offline" in last_state.casefold() or "no devices" in last_state.casefold())
         ):
             adb("kill-server", check=False, timeout=8)
             adb("start-server", check=False, timeout=8)
             adb_server_restart_attempted = True
-            offline_reconnect_attempted = True
-
-        # Do not block on 'adb wait-for-device' here: that used to throw after
-        # eight seconds and abort the recovery loop before its full timeout.
-        if time.time() - started >= 12 and not _emulator_pid_alive() and not _EMULATOR_RECOVERY_ATTEMPTED:
-            _restart_emulator_after_exit()
-            adb("start-server", check=False, timeout=8)
+            print("ADB recovery: restarted host ADB server for a stale emulator transport")
 
         time.sleep(2)
 
     devices = adb("devices", "-l", check=False, timeout=8)
     raise RuntimeError(
-        f"Android emulator did not return online within {timeout}s; last state={last_state!r}; "
-        f"emulator_pid_alive={_emulator_pid_alive()}. "
-        f"last shell readiness probe={last_probe_error!r}. "
-        f"ADB devices: {(devices.stdout or devices.stderr).strip()}"
+        f"Android emulator did not become shell-ready within {timeout}s; "
+        f"last state={last_state!r}; qemu_alive={_emulator_pid_alive()}; "
+        f"last shell probe={last_probe_error!r}; "
+        f"ADB devices={(devices.stdout or devices.stderr).strip()}. "
+        "No replacement emulator was launched, so an emulator exit cannot be mistaken for a valid screenshot."
     )
+
+
+def ensure_app_foreground(label: str) -> None:
+    """Refuse to save a screenshot when Android has returned to the launcher or splash."""
+    activities = adb("shell", "dumpsys", "activity", "activities", check=False, timeout=20)
+    windows = adb("shell", "dumpsys", "window", "windows", check=False, timeout=20)
+    activity_text = (activities.stdout or "") + "\n" + (activities.stderr or "")
+    window_text = (windows.stdout or "") + "\n" + (windows.stderr or "")
+    resumed = re.search(
+        r"(?:mResumedActivity|topResumedActivity)[^\n]{0,300}" + re.escape(PACKAGE),
+        activity_text,
+        flags=re.IGNORECASE,
+    )
+    focused = re.search(r"mCurrentFocus[^\n]{0,300}" + re.escape(PACKAGE), window_text, flags=re.IGNORECASE)
+    if not (resumed or focused):
+        focus_lines = [
+            line.strip() for line in (activity_text + "\n" + window_text).splitlines()
+            if "ResumedActivity" in line or "topResumedActivity" in line or "mCurrentFocus" in line
+        ]
+        raise RuntimeError(
+            f"Refusing {label} screenshot: {PACKAGE} is not the resumed/foreground app. "
+            f"Foreground diagnostics: {' | '.join(focus_lines[-6:]) or 'no focused activity reported'}"
+        )
 
 
 def wait(seconds: float = 1.4) -> None:
@@ -195,42 +147,73 @@ def wait(seconds: float = 1.4) -> None:
 
 
 def ui_tree() -> ET.Element:
+    """Read accessibility nodes without using adb exec-out or shared storage."""
+    remote = "/data/local/tmp/symphony-window.xml"
+    local = Path("/tmp/symphony-window.xml")
     last_error = "no attempt"
-    for attempt in range(1, 6):
+    for _ in range(3):
         try:
             ensure_device_online(timeout=35)
-            dump = adb(
-                "shell", "uiautomator", "dump", "/sdcard/symphony-window.xml",
-                check=False, timeout=25,
-            )
+            dump = adb("shell", "uiautomator", "dump", remote, check=False, timeout=35)
             if dump.returncode != 0:
                 last_error = (dump.stderr or dump.stdout or "uiautomator dump failed").strip()
                 time.sleep(2)
                 continue
-            result = command(
-                [ADB, "exec-out", "cat", "/sdcard/symphony-window.xml"],
-                check=False, timeout=20,
-            )
-            if result.returncode != 0 or not result.stdout.strip():
-                last_error = (result.stderr or "empty UI hierarchy").strip()
+            pull = adb("pull", remote, str(local), check=False, timeout=25)
+            if pull.returncode != 0 or not local.is_file():
+                last_error = (pull.stderr or pull.stdout or "could not pull accessibility hierarchy").strip()
                 time.sleep(2)
                 continue
-            return ET.fromstring(result.stdout)
-        except (RuntimeError, ET.ParseError) as exc:
+            return ET.fromstring(local.read_text(encoding="utf-8"))
+        except (RuntimeError, ET.ParseError, OSError) as exc:
             last_error = str(exc)
             time.sleep(2)
-    raise RuntimeError(f"Could not read UIAutomator hierarchy after 5 recovery attempts: {last_error}")
+    raise RuntimeError(f"Could not read UIAutomator hierarchy after 3 attempts: {last_error}")
 
 
-def click_text(*needles: str, timeout: int = 12) -> bool:
-    wanted = [x.casefold() for x in needles]
+def visible_ui_text(root: ET.Element) -> list[str]:
+    values = []
+    for node in root.iter():
+        text_value = node.attrib.get("text", "").strip()
+        desc = node.attrib.get("content-desc", "").strip()
+        if text_value:
+            values.append(text_value)
+        if desc:
+            values.append(desc)
+    return values
+
+
+def wait_for_text(*needles: str, timeout: int = 35, forbidden: tuple[str, ...] = ()) -> list[str]:
+    """Wait until expected visible UI text appears and known loading/splash text clears."""
+    expected = [value.casefold() for value in needles]
+    blocked = [value.casefold() for value in forbidden]
+    deadline = time.time() + timeout
+    latest: list[str] = []
+    while time.time() < deadline:
+        ensure_app_foreground("screen validation")
+        root = ui_tree()
+        latest = visible_ui_text(root)
+        combined = " | ".join(latest).casefold()
+        if any(value in combined for value in expected) and not any(value in combined for value in blocked):
+            return latest
+        time.sleep(2)
+    raise RuntimeError(
+        f"Screen validation timed out after {timeout}s; expected one of {needles!r}, "
+        f"forbidden={forbidden!r}; visible UI text={latest[:70]!r}"
+    )
+
+
+def click_text(*needles: str, timeout: int = 20) -> bool:
+    """Tap the lowest matching text node; bottom-nav labels can share names with page titles."""
+    wanted = [value.casefold() for value in needles]
     deadline = time.time() + timeout
     while time.time() < deadline:
         root = ui_tree()
         parents = {child: parent for parent in root.iter() for child in parent}
+        candidates = []
         for node in root.iter():
             label = " ".join((node.attrib.get("text", ""), node.attrib.get("content-desc", ""))).casefold()
-            if not label or not any(x in label for x in wanted):
+            if not label or not any(value == label or value in label for value in wanted):
                 continue
             target = node
             while target is not None and target.attrib.get("clickable") != "true":
@@ -238,31 +221,32 @@ def click_text(*needles: str, timeout: int = 12) -> bool:
             if target is None:
                 target = node
             bounds = target.attrib.get("bounds", "")
-            if not bounds:
+            match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds.strip())
+            if not match:
                 continue
-            try:
-                left_top, right_bottom = bounds.strip("[]").split("][")
-                x1, y1 = map(int, left_top.split(","))
-                x2, y2 = map(int, right_bottom.split(","))
-            except ValueError:
-                continue
-            adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
-            wait()
+            x1, y1, x2, y2 = map(int, match.groups())
+            candidates.append((y2, (x1 + x2) // 2, (y1 + y2) // 2, label))
+        if candidates:
+            _, x, y, label = max(candidates, key=lambda item: item[0])
+            adb("shell", "input", "tap", str(x), str(y), timeout=15)
+            print(f"Tapped UI node {label!r} at ({x}, {y})")
+            wait(6)
             return True
-        wait(0.7)
+        wait(1)
     return False
 
 
-def capture(name: str) -> None:
-    """Capture via a device-side PNG file; exec-out can stall on large emulator frames."""
+def capture(name: str, *expected_text: str, forbidden: tuple[str, ...] = ()) -> None:
+    """Save a screenshot only after app foreground and visible-page validation."""
     path = OUT / f"{name}.png"
-    # /data/local/tmp is writable by the adb shell identity. Shared-storage
-    # (/sdcard) writes intermittently returned EACCES/EPERM after emulator reboot.
     remote = f"/data/local/tmp/symphony-{name}.png"
     last_error = "no attempt"
     for attempt in range(1, 4):
         try:
             ensure_device_online(timeout=90)
+            ensure_app_foreground(name)
+            if expected_text:
+                wait_for_text(*expected_text, timeout=35, forbidden=forbidden)
             adb("shell", "rm", "-f", remote, check=False, timeout=10)
             shot = adb("shell", "screencap", "-p", remote, check=False, timeout=120)
             if shot.returncode != 0:
@@ -279,73 +263,79 @@ def capture(name: str) -> None:
                 last_error = f"PNG missing or too small ({len(data)} bytes)"
                 time.sleep(2)
                 continue
-            print(f"Captured {path} ({len(data)} bytes; attempt {attempt})")
+            ensure_app_foreground(name)
+            print(f"Captured validated app screen {path} ({len(data)} bytes; attempt {attempt})")
             return
         except (RuntimeError, OSError) as exc:
             last_error = str(exc)
             time.sleep(2)
-    raise RuntimeError(f"Screenshot {name} failed after 3 attempts: {last_error}")
+    raise RuntimeError(f"Validated screenshot {name} failed after 3 attempts: {last_error}")
 
 
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     ensure_device_online(timeout=120)
 
-    # The synthetic track makes the Library and player screens meaningful.
+    # The synthetic track is staged on the device for media-scanner visibility;
+    # the Play UI still requires the user-facing SAF folder grant before import.
     source = Path("/tmp/symphony-demo-track.mp3")
     if not source.is_file():
         raise RuntimeError("Synthetic demo track was not prepared by the workflow")
     adb("shell", "mkdir", "-p", "/sdcard/Music/SYMPHONY")
     command([ADB, "push", str(source), "/sdcard/Music/SYMPHONY/symphony-demo.mp3"])
-    adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
-        "-d", "file:///sdcard/Music/SYMPHONY/symphony-demo.mp3", check=False)
+    adb(
+        "shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
+        "-d", "file:///sdcard/Music/SYMPHONY/symphony-demo.mp3", check=False,
+    )
     adb("shell", "pm", "grant", PACKAGE, "android.permission.READ_MEDIA_AUDIO", check=False)
     adb("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS", check=False)
 
     adb("shell", "monkey", "-p", PACKAGE, "1")
     wait(18)
     ensure_device_online(timeout=60)
+    ensure_app_foreground("initial Flow launch")
+    wait_for_text("Your music, in motion.", "Your music", timeout=45)
 
-    # The screenshot surface is pinned to 1080x2160 in the workflow. Use
-    # stable bottom-navigation coordinates instead of UIAutomator: Compose
-    # accessibility-tree dumps were intermittently taking the emulator ADB
-    # transport offline on this hosted Android 16 image.
-    def tap_tab(name: str, x: int) -> None:
-        ensure_device_online(timeout=25)
-        result = adb("shell", "input", "tap", str(x), "1990", check=False, timeout=20)
-        if result.returncode != 0:
-            raise RuntimeError(f"Could not select {name} tab: {(result.stderr or result.stdout).strip()}")
-        wait(4)
+    # Capture the default Flow surface. All further navigation uses the
+    # accessibility node bounds rather than guessed coordinates.
+    capture("01-flow", "Your music, in motion.", "Your music")
 
-    # First-run guest flow is not shown in the Play variant on this clean
-    # install; the app launches directly into its real native navigation.
-    capture("01-flow")
+    if not click_text("Home"):
+        raise RuntimeError("Could not find the Home bottom-navigation control")
+    ensure_app_foreground("Home navigation")
+    capture("02-home", "Statistics", forbidden=("Loading your listening history",))
 
-    # Bottom-nav centers for a 1080px-wide device: Flow 192, Home 427,
-    # Statistics 655, Library 887. Keep taps and screencaps lightweight.
-    tap_tab("Home", 427)
-    capture("02-home")
+    if not click_text("Library"):
+        raise RuntimeError("Could not find the Library bottom-navigation control")
+    ensure_app_foreground("Library navigation")
+    capture("03-library", "No playlists yet", "Playlists", "Library")
 
-    tap_tab("Library", 887)
-    # Allow LocalMusicHub/MediaStore to finish its first scan of the seeded MP3.
-    wait(6)
-    capture("03-library")
-
-    tap_tab("Statistics", 655)
-    capture("04-statistics")
+    if not click_text("Statistics"):
+        raise RuntimeError("Could not find the Statistics bottom-navigation control")
+    ensure_app_foreground("Statistics navigation")
+    capture("04-statistics", "Listening Stats")
 
     images = sorted(OUT.glob("*.png"))
-    if len(images) < 4:
-        raise RuntimeError(f"Only {len(images)} real screenshots were captured; need at least four")
+    if len(images) != 4:
+        raise RuntimeError(f"Captured {len(images)} PNG files; exactly four validated app screenshots are required")
+
+    # Attach capture telemetry and the app's final runtime log for owner review.
+    telemetry = []
+    for name in ("01-flow", "02-home", "03-library", "04-statistics"):
+        activity = adb("shell", "dumpsys", "activity", "activities", check=False, timeout=20)
+        telemetry.append(f"[{name}]\\n{(activity.stdout or activity.stderr).strip()[:5000]}")
+    (OUT / "CAPTURE-TELEMETRY.txt").write_text("\\n\\n".join(telemetry), encoding="utf-8")
     (OUT / "CAPTURE-NOTES.txt").write_text(
-        "SYMPHONY Play edition v2.6.1 (versionCode 47)\n"
-        "Captured on a clean Android 16 / API 36 Pixel 6 emulator.\n"
-        "A synthetic local MP3 was seeded so the Library can scan local audio on first open.\n"
-        "Screenshots are direct emulator captures of the actual app; no mock UI was composited.\n"
-        "Navigation was driven through the app's visible bottom navigation controls.\n"
-        "Review these images before using them as public Play Store listing assets.\n",
+        "SYMPHONY Play edition v2.6.1 (versionCode 47)\\n"
+        "Captured on a clean Android 16 / API 36 Pixel 6 emulator.\\n"
+        "All four images were checked against the resumed SYMPHONY activity before and after capture.\\n"
+        "Each destination was checked through Android accessibility text before its PNG was saved.\\n"
+        "No launcher, emulator boot, or splash-screen images are accepted as app screenshots.\\n"
+        "Review these images before using them as public Play Store listing assets.\\n",
         encoding="utf-8",
     )
+    log = adb("logcat", "-d", "-v", "threadtime", "-t", "3500", check=False, timeout=30)
+    (OUT / "APP-LOGCAT.txt").write_text(log.stdout or log.stderr or "No logcat output", encoding="utf-8")
     return 0
 
 
