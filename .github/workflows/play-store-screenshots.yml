@@ -6,6 +6,7 @@ on:
       - play-store-release
     paths:
       - ".github/workflows/play-store-screenshots.yml"
+      - "scripts/play-store/capture-phone-screenshots.py"
 
 permissions:
   contents: read
