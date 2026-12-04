@@ -96,8 +96,18 @@ jobs:
           export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           export ANDROID_SDK_HOME="$HOME"
-          # GitHub-hosted runners do not expose KVM; explicitly permit QEMU TCG.
-          export ANDROID_I_WANT_MY_TCG=yes
+          # The hosted runner exposes /dev/kvm, but the runner user may not be in the kvm group.
+          # Grant access on this ephemeral runner so the Android 16 image boots with hardware acceleration.
+          if [ ! -e /dev/kvm ]; then
+            echo "::error::KVM device is unavailable on this runner; refusing a prohibitively slow TCG boot"
+            exit 1
+          fi
+          sudo chmod 666 /dev/kvm
+          ls -l /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm || {
+            echo "::error::KVM device is not readable/writable after permission setup"
+            exit 1
+          }
           mkdir -p "$ANDROID_AVD_HOME"
           adb version
           adb start-server
@@ -120,7 +130,7 @@ jobs:
           nohup "$ANDROID_HOME/emulator/emulator" \
             -avd "$AVD_NAME" \
             -no-window -no-audio -no-boot-anim \
-            -gpu swiftshader_indirect -accel off \
+            -gpu swiftshader_indirect -accel on \
             -no-snapshot -wipe-data -no-metrics \
             -memory 3072 -cores 2 \
             -camera-back none -camera-front none \
