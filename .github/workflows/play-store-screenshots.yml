@@ -167,6 +167,10 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
+          # Keep Android system/app logs on the host so a later ADB disconnect is diagnosable.
+          nohup adb logcat -v threadtime > /tmp/symphony-logcat.txt 2>&1 </dev/null &
+          echo $! > /tmp/symphony-logcat.pid
+          sleep 2
 
       - name: Seed synthetic local audio and capture real app screens
         shell: bash
@@ -186,6 +190,23 @@ jobs:
           export SCREENSHOT_DIR="play-store-screenshots"
           python3 scripts/play-store/capture-phone-screenshots.py
 
+      - name: Collect emulator and ADB diagnostics on failure
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo "=== ADB devices ==="
+            adb devices -l || true
+            echo "=== ADB server state ==="
+            adb get-state || true
+            echo "=== Emulator process ==="
+            pgrep -af 'emulator|qemu-system' || true
+            echo "=== Host memory ==="
+            free -h || true
+            echo "=== Android logcat ==="
+            timeout 25s adb logcat -d -v threadtime -t 1200 || true
+          } > /tmp/symphony-runtime-diagnostics.txt 2>&1
+
       - name: Upload emulator screenshots for owner review
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
@@ -200,6 +221,9 @@ jobs:
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: SYMPHONY-Play-Store-Emulator-Diagnostics
-          path: /tmp/symphony-emulator.log
+          path: |
+            /tmp/symphony-emulator.log
+            /tmp/symphony-logcat.txt
+            /tmp/symphony-runtime-diagnostics.txt
           if-no-files-found: ignore
           retention-days: 7
