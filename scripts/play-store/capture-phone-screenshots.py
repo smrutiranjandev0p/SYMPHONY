@@ -95,7 +95,8 @@ def click_text(*needles: str, timeout: int = 12) -> bool:
             target = node
             while target is not None and target.attrib.get("clickable") != "true":
                 target = parents.get(target)
-            target = target or node
+            if target is None:
+                target = node
             bounds = target.attrib.get("bounds", "")
             if not bounds:
                 continue
@@ -113,12 +114,34 @@ def click_text(*needles: str, timeout: int = 12) -> bool:
 
 
 def capture(name: str) -> None:
+    """Capture via a device-side PNG file; exec-out can stall on large emulator frames."""
     path = OUT / f"{name}.png"
-    result = command([ADB, "exec-out", "screencap", "-p"], text=False)
-    if not result.stdout.startswith(b"\x89PNG\r\n\x1a\n") or len(result.stdout) < 40_000:
-        raise RuntimeError(f"Screenshot {name} is missing or unexpectedly small")
-    path.write_bytes(result.stdout)
-    print(f"Captured {path} ({len(result.stdout)} bytes)")
+    remote = f"/sdcard/symphony-{name}.png"
+    last_error = "no attempt"
+    for attempt in range(1, 4):
+        try:
+            ensure_device_online(timeout=45)
+            shot = adb("shell", "screencap", "-p", remote, check=False, timeout=120)
+            if shot.returncode != 0:
+                last_error = (shot.stderr or shot.stdout or "device screencap failed").strip()
+                time.sleep(2)
+                continue
+            pull = adb("pull", remote, str(path), check=False, timeout=120)
+            if pull.returncode != 0:
+                last_error = (pull.stderr or pull.stdout or "adb pull failed").strip()
+                time.sleep(2)
+                continue
+            data = path.read_bytes() if path.is_file() else b""
+            if not data.startswith(b"\x89PNG\r\n\x1a\n") or len(data) < 40_000:
+                last_error = f"PNG missing or too small ({len(data)} bytes)"
+                time.sleep(2)
+                continue
+            print(f"Captured {path} ({len(data)} bytes; attempt {attempt})")
+            return
+        except (RuntimeError, OSError) as exc:
+            last_error = str(exc)
+            time.sleep(2)
+    raise RuntimeError(f"Screenshot {name} failed after 3 attempts: {last_error}")
 
 
 def main() -> int:
