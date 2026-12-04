@@ -57,6 +57,7 @@ jobs:
           set -euo pipefail
           test -n "$SIGNING_KEY" || { echo "::error::SIGNING_KEY secret is required"; exit 1; }
           test -n "$RELEASE_STORE_PASSWORD" || { echo "::error::Release keystore password is required"; exit 1; }
+          python3 -m py_compile scripts/play-store/capture-phone-screenshots.py
           chmod +x ./gradlew
           ./gradlew --no-daemon :app:bundlePlayStore --stacktrace
           AAB=$(find app/build/outputs/bundle -type f -path '*playStore*' -name '*.aab' | head -n1)
@@ -131,7 +132,7 @@ jobs:
             -no-window -no-audio -no-boot-anim \
             -gpu swiftshader_indirect -accel on \
             -no-snapshot -wipe-data -no-metrics \
-            -memory 4096 -cores 4 \
+            -memory 2048 -cores 2 \
             -camera-back none -camera-front none \
             >/tmp/symphony-emulator.log 2>&1 &
           EMULATOR_PID=$!
