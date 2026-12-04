@@ -118,15 +118,15 @@ def ensure_device_online(timeout: int = 90) -> None:
     last_probe_error = ""
     offline_reconnect_attempted = False
     adb_server_restart_attempted = False
+    shell_probe_failures = 0
     adb("start-server", check=False, timeout=8)
     while time.time() < deadline:
         state = adb("get-state", check=False, timeout=8)
         last_state = (state.stdout or state.stderr or "unknown").strip()
         if state.returncode == 0 and last_state == "device":
-            # ADB may report "device" while the shell transport is temporarily
-            # unresponsive during Android 16 first-run service initialization.
-            # Treat probe timeouts as transient and keep polling instead of
-            # aborting the screenshot job on the first slow shell command.
+            # ADB can keep reporting "device" even after its shell transport
+            # has closed. After repeated closed probes, restart the host ADB
+            # server once while preserving the running QEMU process.
             try:
                 boot = adb("shell", "getprop", "sys.boot_completed", check=False, timeout=25)
                 if boot.returncode == 0 and (boot.stdout or "").strip() == "1":
@@ -138,8 +138,21 @@ def ensure_device_online(timeout: int = 90) -> None:
                     last_probe_error = (boot.stderr or boot.stdout or "Android framework is still booting").strip()
             except RuntimeError as exc:
                 last_probe_error = str(exc)
+            shell_probe_failures += 1
+            if (
+                shell_probe_failures >= 3
+                and time.time() - started >= 10
+                and not adb_server_restart_attempted
+            ):
+                adb("kill-server", check=False, timeout=8)
+                adb("start-server", check=False, timeout=8)
+                adb_server_restart_attempted = True
+                offline_reconnect_attempted = True
+                print("ADB recovery: restarted host ADB server after repeated closed shell probes")
             time.sleep(2)
             continue
+
+        shell_probe_failures = 0
 
         # A single reconnect is safer than repeatedly resetting an offline
         # emulator transport on every polling iteration.
