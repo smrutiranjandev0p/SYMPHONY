@@ -36,14 +36,21 @@ AVD_NAME = "SYMPHONY_Pixel_6_API_36"
 
 
 def _emulator_pid_alive() -> bool:
+    """Detect the actual QEMU guest, not only the short-lived emulator launcher."""
+    expected_avd = AVD_NAME.encode("utf-8").lower()
     pid = os.environ.get("SYMPHONY_EMULATOR_PID", "")
-    if not pid.isdigit():
-        return False
-    try:
-        cmdline = Path(f"/proc/{pid}/cmdline").read_bytes().lower()
-        return b"emulator" in cmdline or b"qemu-system" in cmdline
-    except OSError:
-        return False
+    candidates = [Path(f"/proc/{pid}/cmdline")] if pid.isdigit() else []
+    # The emulator wrapper can exit after spawning qemu-system. Scan /proc so
+    # ADB recovery never starts a second VM while the original AVD is alive.
+    candidates.extend(Path("/proc").glob("[0-9]*/cmdline"))
+    for cmdline_path in candidates:
+        try:
+            cmdline = cmdline_path.read_bytes().lower().replace(b"\\x00", b" ")
+        except OSError:
+            continue
+        if expected_avd in cmdline and (b"qemu-system" in cmdline or b"emulator" in cmdline):
+            return True
+    return False
 
 
 def _restart_emulator_after_exit() -> None:
@@ -81,6 +88,8 @@ def ensure_device_online(timeout: int = 90) -> None:
     started = time.time()
     last_state = "unknown"
     last_probe_error = ""
+    offline_reconnect_attempted = False
+    adb_server_restart_attempted = False
     adb("start-server", check=False, timeout=8)
     while time.time() < deadline:
         state = adb("get-state", check=False, timeout=8)
@@ -103,7 +112,25 @@ def ensure_device_online(timeout: int = 90) -> None:
                 last_probe_error = str(exc)
             time.sleep(2)
             continue
-        adb("reconnect", "offline", check=False, timeout=8)
+
+        # A single reconnect is safer than repeatedly resetting an offline
+        # emulator transport on every polling iteration.
+        if "offline" in last_state.casefold() and not offline_reconnect_attempted:
+            adb("reconnect", "offline", check=False, timeout=8)
+            offline_reconnect_attempted = True
+
+        # If QEMU is still alive but the host ADB server has a stale transport,
+        # restart the host server once. Do not restart the emulator itself.
+        if (
+            "offline" in last_state.casefold()
+            and time.time() - started >= 25
+            and not adb_server_restart_attempted
+            and _emulator_pid_alive()
+        ):
+            adb("kill-server", check=False, timeout=8)
+            adb("start-server", check=False, timeout=8)
+            adb_server_restart_attempted = True
+            offline_reconnect_attempted = True
 
         # Do not block on 'adb wait-for-device' here: that used to throw after
         # eight seconds and abort the recovery loop before its full timeout.
