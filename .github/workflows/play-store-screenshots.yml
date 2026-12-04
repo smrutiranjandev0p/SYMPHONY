@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --channel=3 --install \
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
             "platforms;android-37.0" "platform-tools" "emulator" \
             "system-images;android-36;google_apis;x86_64"
           ln -s "$ANDROID_HOME/platforms/android-37.0" "$ANDROID_HOME/platforms/android-37"
@@ -169,10 +169,7 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
-          # Keep system/app logs for diagnosis; the emulator remains in this same step.
-          nohup adb logcat -v threadtime > /tmp/symphony-logcat.txt 2>&1 </dev/null &
-          echo $! > /tmp/symphony-logcat.pid
-          sleep 2
+          # Avoid a second long-lived ADB transport while capturing the app UI.
 
           mkdir -p play-store-screenshots
           ffmpeg -hide_banner -loglevel error -f lavfi -i "sine=frequency=440:duration=90" \
