@@ -15,16 +15,39 @@ PACKAGE = "com.symphony.app"
 TRACK = "SYMPHONY Local Demo Track"
 
 
-def command(args: list[str], *, check: bool = True, text: bool = True):
-    result = subprocess.run(args, capture_output=True, text=text)
+def command(args: list[str], *, check: bool = True, text: bool = True, timeout: float = 45.0):
+    try:
+        result = subprocess.run(args, capture_output=True, text=text, timeout=timeout)
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(f"Command timed out after {timeout}s: {' '.join(args)}") from exc
     if check and result.returncode != 0:
         detail = result.stderr if text else "binary command failed"
-        raise RuntimeError(f"Command failed ({result.returncode}): {' '.join(args)}\n{detail}")
+        raise RuntimeError(f"Command failed ({result.returncode}): {' '.join(args)}\\n{detail}")
     return result
 
 
-def adb(*args: str, check: bool = True):
-    return command([ADB, *args], check=check)
+def adb(*args: str, check: bool = True, timeout: float = 45.0):
+    return command([ADB, *args], check=check, timeout=timeout)
+
+
+def ensure_device_online(timeout: int = 90) -> None:
+    """Recover a transient ADB offline state without silently continuing on a dead emulator."""
+    deadline = time.time() + timeout
+    last_state = "unknown"
+    while time.time() < deadline:
+        state = adb("get-state", check=False, timeout=8)
+        last_state = (state.stdout or state.stderr or "unknown").strip()
+        if state.returncode == 0 and last_state == "device":
+            return
+        adb("reconnect", "offline", check=False, timeout=8)
+        adb("start-server", check=False, timeout=8)
+        command([ADB, "wait-for-device"], check=False, timeout=8)
+        time.sleep(2)
+    devices = adb("devices", "-l", check=False, timeout=8)
+    raise RuntimeError(
+        f"Android emulator did not return online within {timeout}s; last state={last_state!r}. "
+        f"ADB devices: {(devices.stdout or devices.stderr).strip()}"
+    )
 
 
 def wait(seconds: float = 1.4) -> None:
@@ -32,11 +55,31 @@ def wait(seconds: float = 1.4) -> None:
 
 
 def ui_tree() -> ET.Element:
-    adb("shell", "uiautomator", "dump", "/sdcard/symphony-window.xml", check=False)
-    data = command([ADB, "exec-out", "cat", "/sdcard/symphony-window.xml"]).stdout
-    if not data.strip():
-        raise RuntimeError("Could not read UIAutomator hierarchy")
-    return ET.fromstring(data)
+    last_error = "no attempt"
+    for attempt in range(1, 6):
+        try:
+            ensure_device_online(timeout=35)
+            dump = adb(
+                "shell", "uiautomator", "dump", "/sdcard/symphony-window.xml",
+                check=False, timeout=25,
+            )
+            if dump.returncode != 0:
+                last_error = (dump.stderr or dump.stdout or "uiautomator dump failed").strip()
+                time.sleep(2)
+                continue
+            result = command(
+                [ADB, "exec-out", "cat", "/sdcard/symphony-window.xml"],
+                check=False, timeout=20,
+            )
+            if result.returncode != 0 or not result.stdout.strip():
+                last_error = (result.stderr or "empty UI hierarchy").strip()
+                time.sleep(2)
+                continue
+            return ET.fromstring(result.stdout)
+        except (RuntimeError, ET.ParseError) as exc:
+            last_error = str(exc)
+            time.sleep(2)
+    raise RuntimeError(f"Could not read UIAutomator hierarchy after 5 recovery attempts: {last_error}")
 
 
 def click_text(*needles: str, timeout: int = 12) -> bool:
@@ -80,7 +123,7 @@ def capture(name: str) -> None:
 
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
-    adb("wait-for-device")
+    ensure_device_online(timeout=120)
 
     # The synthetic track makes the Library and player screens meaningful.
     source = Path("/tmp/symphony-demo-track.mp3")
@@ -95,6 +138,7 @@ def main() -> int:
 
     adb("shell", "monkey", "-p", PACKAGE, "1")
     wait(12)
+    ensure_device_online(timeout=90)
 
     # Fresh installs start at the guest/login screen. This is an app-native
     # public flow, not a fabricated mockup or pre-populated account.
