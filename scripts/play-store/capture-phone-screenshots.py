@@ -160,36 +160,36 @@ def main() -> int:
     adb("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS", check=False)
 
     adb("shell", "monkey", "-p", PACKAGE, "1")
-    wait(12)
-    ensure_device_online(timeout=90)
+    wait(18)
+    ensure_device_online(timeout=60)
 
-    # Fresh installs start at the guest/login screen. This is an app-native
-    # public flow, not a fabricated mockup or pre-populated account.
-    click_text("continue as guest", "continue as a guest", "guest", timeout=18)
-    wait(10)
+    # The screenshot surface is pinned to 1080x2160 in the workflow. Use
+    # stable bottom-navigation coordinates instead of UIAutomator: Compose
+    # accessibility-tree dumps were intermittently taking the emulator ADB
+    # transport offline on this hosted Android 16 image.
+    def tap_tab(name: str, x: int) -> None:
+        ensure_device_online(timeout=25)
+        result = adb("shell", "input", "tap", str(x), "1990", check=False, timeout=20)
+        if result.returncode != 0:
+            raise RuntimeError(f"Could not select {name} tab: {(result.stderr or result.stdout).strip()}")
+        wait(4)
 
-    # The four top-level destinations in the current native app are Flow,
-    # Home, Statistics and Library.
+    # First-run guest flow is not shown in the Play variant on this clean
+    # install; the app launches directly into its real native navigation.
     capture("01-flow")
-    if not click_text("Home", timeout=8):
-        raise RuntimeError("Could not navigate to the Home tab")
+
+    # Bottom-nav centers for a 1080px-wide device: Flow 192, Home 427,
+    # Statistics 655, Library 887. Keep taps and screencaps lightweight.
+    tap_tab("Home", 427)
     capture("02-home")
 
-    if not click_text("Library", timeout=8):
-        raise RuntimeError("Could not navigate to the Library tab")
-    wait(4)
+    tap_tab("Library", 887)
+    # Allow LocalMusicHub/MediaStore to finish its first scan of the seeded MP3.
+    wait(6)
     capture("03-library")
 
-    # Open the seeded demo track if it is present, to include the real player.
-    if click_text(TRACK, "Local Demo Track", timeout=8):
-        wait(3)
-        capture("04-player")
-    else:
-        print("Demo track row was not exposed by the Library screen; player screenshot skipped.")
-
-    if not click_text("Statistics", "Stats", timeout=8):
-        raise RuntimeError("Could not navigate to the Statistics tab")
-    capture("05-statistics")
+    tap_tab("Statistics", 655)
+    capture("04-statistics")
 
     images = sorted(OUT.glob("*.png"))
     if len(images) < 4:
@@ -197,8 +197,9 @@ def main() -> int:
     (OUT / "CAPTURE-NOTES.txt").write_text(
         "SYMPHONY Play edition v2.6.1 (versionCode 47)\n"
         "Captured on a clean Android 16 / API 36 Pixel 6 emulator.\n"
-        "A synthetic local MP3 was seeded for the library/player screenshot.\n"
+        "A synthetic local MP3 was seeded so the Library can scan local audio on first open.\n"
         "Screenshots are direct emulator captures of the actual app; no mock UI was composited.\n"
+        "Navigation was driven through the app's visible bottom navigation controls.\n"
         "Review these images before using them as public Play Store listing assets.\n",
         encoding="utf-8",
     )
