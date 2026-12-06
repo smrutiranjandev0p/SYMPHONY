@@ -54,6 +54,64 @@ func mustJSON(value any) json.RawMessage {
 	return b
 }
 
+type rateWindow struct {
+	Started time.Time
+	Count   int
+}
+
+func (c *Client) allowRate(key string, limit int, window time.Duration) (bool, time.Duration) {
+	c.rateMu.Lock()
+	defer c.rateMu.Unlock()
+	if c.rates == nil {
+		c.rates = make(map[string]rateWindow)
+	}
+	now := time.Now()
+	entry := c.rates[key]
+	if entry.Started.IsZero() || now.Sub(entry.Started) >= window {
+		c.rates[key] = rateWindow{Started: now, Count: 1}
+		return true, 0
+	}
+	if entry.Count >= limit {
+		return false, window - now.Sub(entry.Started)
+	}
+	entry.Count++
+	c.rates[key] = entry
+	return true, 0
+}
+
+func (c *Client) enforceMessageRate(kind string) bool {
+	var key string
+	var limit int
+	var window time.Duration
+	switch kind {
+	case "create_room":
+		key, limit, window = "room_create", 4, time.Minute
+	case "join_room":
+		key, limit, window = "room_join", 8, time.Minute
+	case "send_chat":
+		key, limit, window = "chat", 8, 10*time.Second
+	case "playback_action":
+		key, limit, window = "playback", 60, 10*time.Second
+	case "queue_update":
+		key, limit, window = "queue", 5, 10*time.Second
+	case "change_room_mode", "grant_host", "revoke_host", "transfer_host":
+		key, limit, window = "room_control", 10, time.Minute
+	case "ping":
+		key, limit, window = "ping", 5, time.Minute
+	default:
+		return true
+	}
+	allowed, retry := c.allowRate(key, limit, window)
+	if !allowed {
+		retryMS := retry.Milliseconds()
+		c.sendEnvelope("error", map[string]any{
+			"code": "rate_limited", "message": "Please slow down and try again",
+			"retry_after_ms": retryMS, "retry_at_ms": time.Now().Add(retry).UnixMilli(),
+		})
+	}
+	return allowed
+}
+
 func (c *Client) writePump() {
 	ticker := time.NewTicker(pingPeriod)
 	defer func() {
@@ -97,8 +155,12 @@ func (c *Client) readPump() {
 		return c.conn.SetReadDeadline(time.Now().Add(pongWait))
 	})
 	for {
-		_, message, err := c.conn.ReadMessage()
+		messageType, message, err := c.conn.ReadMessage()
 		if err != nil {
+			return
+		}
+		if messageType != wsTextMessage {
+			c.sendError("invalid_message", "Only text JSON messages are supported")
 			return
 		}
 		c.handleMessage(message)
@@ -109,6 +171,9 @@ func (c *Client) handleMessage(data []byte) {
 	var msg envelope
 	if err := json.Unmarshal(data, &msg); err != nil {
 		c.sendError("invalid_message", "Message must be valid JSON")
+		return
+	}
+	if !c.enforceMessageRate(msg.Type) {
 		return
 	}
 	switch msg.Type {
@@ -176,6 +241,8 @@ func (c *Client) handleMessage(data []byte) {
 			return
 		}
 		c.updateQueue(req)
+	case "station_mode":
+		c.sendError("unsupported_message", "Station mode is controlled by the station host")
 	case "ping":
 		c.sendEnvelope("pong", map[string]any{"client_time_ms": 0, "server_time_ms": time.Now().UnixMilli()})
 	default:
@@ -273,9 +340,9 @@ func (c *Client) playbackAction(req playbackRequest) {
 		room.Playback.IsPlaying = false
 		payload["is_playing"] = false
 	case "change_track":
-		if req.Track == nil || strings.TrimSpace(req.Track.ID) == "" {
+		if !validTrack(req.Track) {
 			room.mu.Unlock()
-			c.sendError("invalid_track", "A track ID is required to change tracks")
+			c.sendError("invalid_track", "Track details are incomplete or contain invalid fields")
 			return
 		}
 		room.Playback.CurrentTrack = req.Track
@@ -283,9 +350,9 @@ func (c *Client) playbackAction(req playbackRequest) {
 		payload["track"] = req.Track
 		payload["is_playing"] = req.IsPlaying
 	case "queue_add":
-		if req.Track == nil || strings.TrimSpace(req.Track.ID) == "" {
+		if !validTrack(req.Track) {
 			room.mu.Unlock()
-			c.sendError("invalid_track", "A track ID is required to add to the queue")
+			c.sendError("invalid_track", "Track details are incomplete or contain invalid fields")
 			return
 		}
 		if len(room.Playback.Queue) < maxQueueTracks {
@@ -302,7 +369,7 @@ func (c *Client) playbackAction(req playbackRequest) {
 
 func cooldownAction(action string) bool {
 	switch action {
-	case "pause", "seek", "change_track", "skip_next":
+	case "pause", "skip_next":
 		return true
 	default:
 		return false
@@ -365,15 +432,26 @@ func (c *Client) changeHost(kind, targetID string) {
 		if room.CoHostID == targetID {
 			room.CoHostID = ""
 		}
+		if room.Permanent {
+			room.StationAuto = false
+		}
 	}
 	hostID, coHostID := room.HostID, room.CoHostID
 	hostName := room.Participants[hostID].name
+	stationMode := map[string]any{"auto": room.StationAuto, "admin_id": "", "admin_name": ""}
+	if room.Permanent && !room.StationAuto {
+		stationMode["admin_id"] = hostID
+		stationMode["admin_name"] = hostName
+	}
 	room.mu.Unlock()
 	broadcastRoom(room, "host_changed", map[string]any{
 		"new_host_id": hostID, "new_host_name": hostName,
 		"user_id": hostID, "name": hostName, "host_id": hostID, "cohost_id": coHostID,
 	})
 	broadcastRoom(room, "cohost_changed", map[string]any{"host_id": hostID, "cohost_id": coHostID})
+	if room.Permanent && kind == "transfer_host" {
+		broadcastRoom(room, "station_mode", stationMode)
+	}
 }
 
 func (c *Client) updateQueue(req queueRequest) {
@@ -390,6 +468,13 @@ func (c *Client) updateQueue(req queueRequest) {
 	}
 	if len(req.Queue) > maxQueueTracks {
 		req.Queue = req.Queue[:maxQueueTracks]
+	}
+	for _, track := range req.Queue {
+		if !validTrack(&track) {
+			room.mu.Unlock()
+			c.sendError("invalid_track", "Shared queue contains an invalid track")
+			return
+		}
 	}
 	room.Playback.Queue = append([]Track(nil), req.Queue...)
 	payload := map[string]any{"queue": room.Playback.Queue, "host_id": room.HostID}
