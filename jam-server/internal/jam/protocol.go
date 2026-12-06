@@ -2,6 +2,7 @@ package jam
 
 import (
 	"encoding/json"
+	"net/url"
 	"strings"
 )
 
@@ -129,4 +130,24 @@ func cleanRoomCode(code string) string {
 		return out.String()[:12]
 	}
 	return out.String()
+}
+
+
+func validTrack(track *Track) bool {
+	if track == nil || strings.TrimSpace(track.ID) == "" || strings.TrimSpace(track.Title) == "" {
+		return false
+	}
+	if len(track.ID) > 256 || len(track.Title) > 200 || len(track.Artist) > 200 || len(track.Album) > 200 || len(track.Source) > 64 || len(track.SuggestedBy) > 32 || len(track.ArtworkURL) > 2048 {
+		return false
+	}
+	if track.DurationMS != nil && (*track.DurationMS < 0 || *track.DurationMS > 48*60*60*1000) {
+		return false
+	}
+	if track.ArtworkURL != "" {
+		u, err := url.ParseRequestURI(track.ArtworkURL)
+		if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
+			return false
+		}
+	}
+	return true
 }
