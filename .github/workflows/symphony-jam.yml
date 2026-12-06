@@ -4,12 +4,14 @@ on:
   pull_request:
     paths:
       - "jam-server/**"
+      - "render.yaml"
       - ".github/workflows/symphony-jam.yml"
   push:
     branches:
       - "feature/symphony-jam-service-v0.1.0"
     paths:
       - "jam-server/**"
+      - "render.yaml"
       - ".github/workflows/symphony-jam.yml"
   workflow_dispatch:
 
@@ -28,7 +30,7 @@ jobs:
         with:
           go-version: "1.23.x"
           cache: true
-          cache-dependency-path: jam-server/go.sum
+      - run: ruby -e 'require "yaml"; YAML.load_file("../render.yaml")'
       - run: go test -race ./...
       - run: go vet ./...
       - run: go build ./...
