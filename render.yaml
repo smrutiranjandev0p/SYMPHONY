@@ -3,6 +3,7 @@ services:
     name: symphony-jam
     runtime: docker
     plan: free
+    region: singapore
     dockerfilePath: ./jam-server/Dockerfile
     dockerContext: ./jam-server
     healthCheckPath: /health
