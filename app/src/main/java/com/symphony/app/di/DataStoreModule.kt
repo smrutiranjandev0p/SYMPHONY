@@ -2,10 +2,13 @@ package com.symphony.app.di
 
 import android.content.Context
 import android.util.Log
+import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.preferencesKey
+import androidx.datastore.preferences.core.toMutablePreferences
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.Module
 import dagger.Provides
@@ -14,8 +17,36 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
+/**
+ * One-time migration from the former app's internal `lw_*` preference namespace.
+ * Values are copied to `symphony_*` keys before the old keys are removed, so
+ * upgrades retain themes, EQ, scrobbling credentials, Jam settings and other
+ * user preferences instead of silently resetting them.
+ */
+private class LegacyPreferenceKeyMigration : DataMigration<Preferences> {
+    override suspend fun shouldMigrate(currentData: Preferences): Boolean =
+        currentData.asMap().keys.any { it.name.startsWith("lw_") }
+
+    override suspend fun migrate(currentData: Preferences): Preferences {
+        val migrated = currentData.toMutablePreferences()
+        currentData.asMap().forEach { (oldKey, value) ->
+            if (oldKey.name.startsWith("lw_")) {
+                val newKey = preferencesKey<Any>("symphony_${oldKey.name.removePrefix("lw_")}")
+                if (!currentData.contains(newKey)) {
+                    migrated[newKey] = value
+                }
+                migrated.remove(oldKey)
+            }
+        }
+        return migrated
+    }
+
+    override suspend fun cleanUp() = Unit
+}
+
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
     name = "symphony_prefs",
+    produceMigrations = { listOf(LegacyPreferenceKeyMigration()) },
     // Recover from a torn/corrupt preferences file instead of entering a
     // permanent startup crash loop. User playlists/downloads live in Room and
     // public storage, so they are not touched by this settings-only reset.
