@@ -253,3 +253,56 @@ func TestPermanentRoomCooldownIsReturnedToClient(t *testing.T) {
 		t.Fatalf("expected rate limited error, got %+v", rejected)
 	}
 }
+
+func TestPermanentStationModeAndAdminHandoff(t *testing.T) {
+ h := NewHub()
+ room := h.room("INDIA")
+ if room == nil || !room.Permanent || !room.Radio || !room.StationAuto { t.Fatalf("permanent station defaults are incorrect: %+v", room) }
+ first := &Client{send: make(chan []byte, 32), userID: "listener-1", name: "First", hub: h}
+ if _, err := h.join(first, joinRoomRequest{RoomCode: "INDIA", Name: "First"}); err != nil { t.Fatal(err) }
+ var syncEnvelope envelope
+ if err := json.Unmarshal(<-first.send, &syncEnvelope); err != nil { t.Fatal(err) }
+ var initial map[string]any
+ if err := json.Unmarshal(syncEnvelope.Payload, &initial); err != nil { t.Fatal(err) }
+ if initial["radio"] != true || initial["station_auto"] != true { t.Fatalf("sync_state should mark public station as radio/auto: %+v", initial) }
+ second := &Client{send: make(chan []byte, 32), userID: "listener-2", name: "Second", hub: h}
+ if _, err := h.join(second, joinRoomRequest{RoomCode: "INDIA", Name: "Second"}); err != nil { t.Fatal(err) }
+ <-second.send
+ <-first.send
+ first.changeHost("transfer_host", second.userID)
+ var sawStationMode bool
+ for i := 0; i < 3; i++ {
+  var msg envelope
+  if err := json.Unmarshal(<-first.send, &msg); err != nil { t.Fatal(err) }
+  if msg.Type == "station_mode" {
+   var mode map[string]any
+   if err := json.Unmarshal(msg.Payload, &mode); err != nil { t.Fatal(err) }
+   if mode["auto"] != false || mode["admin_id"] != second.userID || mode["admin_name"] != "Second" { t.Fatalf("unexpected station admin payload: %+v", mode) }
+   sawStationMode = true
+  }
+ }
+ if !sawStationMode { t.Fatal("station_mode notification was not broadcast") }
+ room.mu.Lock()
+ if room.HostID != second.userID || room.StationAuto { t.Fatalf("handoff did not set the station admin: host=%s auto=%t", room.HostID, room.StationAuto) }
+ room.mu.Unlock()
+ h.leave(second)
+ room.mu.Lock()
+ defer room.mu.Unlock()
+ if room.HostID != first.userID || !room.StationAuto { t.Fatalf("station did not return to auto mode after admin left: host=%s auto=%t", room.HostID, room.StationAuto) }
+}
+
+func TestClientMessageRateLimit(t *testing.T) {
+ client := &Client{send: make(chan []byte, 16), userID: "rate-test"}
+ for i := 0; i < 8; i++ { if !client.enforceMessageRate("send_chat") { t.Fatalf("chat message %d unexpectedly rate limited", i+1) } }
+ if client.enforceMessageRate("send_chat") { t.Fatal("ninth chat message should be rate limited in a 10-second window") }
+ var msg envelope
+ if err := json.Unmarshal(<-client.send, &msg); err != nil { t.Fatal(err) }
+ if msg.Type != "error" || !strings.Contains(string(msg.Payload), "rate_limited") { t.Fatalf("expected rate limit error, got %+v", msg) }
+}
+
+func TestValidTrackRejectsUnsafeArtworkURL(t *testing.T) {
+ track := &Track{ID: "track-1", Title: "Test", Artist: "Artist", ArtworkURL: "javascript:alert(1)"}
+ if validTrack(track) { t.Fatal("javascript artwork URL should be rejected") }
+ track.ArtworkURL = "https://example.com/artwork.jpg"
+ if !validTrack(track) { t.Fatal("valid HTTPS artwork URL should be accepted") }
+}
