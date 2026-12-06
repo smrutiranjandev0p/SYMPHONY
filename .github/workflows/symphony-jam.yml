@@ -1,0 +1,34 @@
+name: SYMPHONY Jam CI
+
+on:
+  pull_request:
+    paths:
+      - "jam-server/**"
+      - ".github/workflows/symphony-jam.yml"
+  push:
+    branches:
+      - "feature/symphony-jam-service-v0.1.0"
+    paths:
+      - "jam-server/**"
+      - ".github/workflows/symphony-jam.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: jam-server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23.x"
+          cache: true
+          cache-dependency-path: jam-server/go.sum
+      - run: go test -race ./...
+      - run: go vet ./...
+      - run: go build ./...
