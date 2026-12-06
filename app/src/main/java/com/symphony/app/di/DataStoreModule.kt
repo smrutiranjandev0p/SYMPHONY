@@ -6,9 +6,16 @@ import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.byteArrayPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.core.emptyPreferences
-import androidx.datastore.preferences.core.preferencesKey
-import androidx.datastore.preferences.core.toMutablePreferences
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.Module
 import dagger.Provides
@@ -23,17 +30,49 @@ import javax.inject.Singleton
  * upgrades retain themes, EQ, scrobbling credentials, Jam settings and other
  * user preferences instead of silently resetting them.
  */
+private fun copyPreferenceValue(
+    target: MutablePreferences,
+    keyName: String,
+    value: Any,
+) {
+    when (value) {
+        is Boolean -> target[booleanPreferencesKey(keyName)] = value
+        is Int -> target[intPreferencesKey(keyName)] = value
+        is Long -> target[longPreferencesKey(keyName)] = value
+        is Float -> target[floatPreferencesKey(keyName)] = value
+        is Double -> target[doublePreferencesKey(keyName)] = value
+        is String -> target[stringPreferencesKey(keyName)] = value
+        is ByteArray -> target[byteArrayPreferencesKey(keyName)] = value
+        is Set<*> -> {
+            require(value.all { it is String }) {
+                "Unsupported non-string set in legacy preference '$keyName'"
+            }
+            target[stringSetPreferencesKey(keyName)] = value.filterIsInstance<String>().toSet()
+        }
+        else -> error("Unsupported legacy preference type for '$keyName': ${value::class.java.name}")
+    }
+}
+
+/**
+ * One-time migration from the former app's internal `lw_*` preference namespace.
+ * Values are copied to `symphony_*` keys before the old keys are removed, so
+ * upgrades retain themes, EQ, scrobbling credentials, Jam settings and other
+ * user preferences instead of silently resetting them.
+ */
 private class LegacyPreferenceKeyMigration : DataMigration<Preferences> {
     override suspend fun shouldMigrate(currentData: Preferences): Boolean =
         currentData.asMap().keys.any { it.name.startsWith("lw_") }
 
     override suspend fun migrate(currentData: Preferences): Preferences {
         val migrated = currentData.toMutablePreferences()
+        val existingNames = currentData.asMap().keys.mapTo(mutableSetOf()) { it.name }
+
         currentData.asMap().forEach { (oldKey, value) ->
             if (oldKey.name.startsWith("lw_")) {
-                val newKey = preferencesKey<Any>("symphony_${oldKey.name.removePrefix("lw_")}")
-                if (!currentData.contains(newKey)) {
-                    migrated[newKey] = value
+                val newName = "symphony_${oldKey.name.removePrefix("lw_")}"
+                // A new-format value always wins if both formats are present.
+                if (newName !in existingNames) {
+                    copyPreferenceValue(migrated, newName, value)
                 }
                 migrated.remove(oldKey)
             }
