@@ -105,7 +105,7 @@ func (c *Client) enforceMessageRate(kind string) bool {
 	if !allowed {
 		retryMS := retry.Milliseconds()
 		c.sendEnvelope("error", map[string]any{
-			"code": "rate_limited", "message": "Please slow down and try again",
+			"code": "message_rate_limited", "message": "Please slow down and try again",
 			"retry_after_ms": retryMS, "retry_at_ms": time.Now().Add(retry).UnixMilli(),
 		})
 	}
