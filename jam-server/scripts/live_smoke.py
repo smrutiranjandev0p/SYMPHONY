@@ -179,8 +179,8 @@ def main() -> None:
     print("HTTP room directory: PASS (INDIA and WORLD)")
 
     invite = http_get("/?code=SMOKE12").decode("utf-8", "replace")
-    if "Join room SMOKE12 on SYMPHONY Jam" not in invite or "symphony://jam?code=SMOKE12" not in invite:
-        raise RuntimeError("Invite page title or SYMPHONY deep link is missing")
+    if "<title>Join room SMOKE12 on SYMPHONY Jam</title>" not in invite or "open.href = 'symphony://jam?code=' + encodeURIComponent(code)" not in invite:
+        raise RuntimeError("Invite page metadata title or dynamic SYMPHONY deep-link template is missing")
     print("HTTP invite page: PASS")
 
     host = guest = None
