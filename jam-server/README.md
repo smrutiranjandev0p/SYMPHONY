@@ -42,16 +42,24 @@ The server listens on :8080 by default.
 
 Native clients without an Origin header are allowed. Browser clients must be same-origin or listed in JAM_ALLOWED_ORIGINS.
 
-## No-cost beta deployment
+## Beta deployment
 
-The repository includes a Render Blueprint at the repository root. Connect the repo to Render and create a Blueprint from `render.yaml`. It provisions a Free Docker web service, configures `/health` as the health check, and listens on Render's port 10000.
+The service is deployed on Render in Singapore on the Free plan:
 
-Render's Free service can spin down after inactivity and can restart at any time. WebSocket message traffic from active rooms prevents idle spin-down, but a restart disconnects participants and clears the in-memory room state. Free usage has monthly runtime limits, so this is a beta/test deployment path, not a guarantee of always-on production hosting.
+- Base URL: https://symphony-jam-pyqf.onrender.com
+- Health: https://symphony-jam-pyqf.onrender.com/health
+- Room directory: https://symphony-jam-pyqf.onrender.com/rooms
+- WebSocket: wss://symphony-jam-pyqf.onrender.com/ws
+- Render dashboard: https://dashboard.render.com/web/srv-dcalfgavcj2c73abmke0
 
-A Railway configuration is also included. Railway's Free plan has a small monthly resource allowance and services sleep when idle.
+The deployment build completed and Render confirmed the Go server process started. The GitHub Actions workflow also runs a live HTTP and two-client WebSocket smoke test against this beta URL after each feature-branch push.
 
-## Deployment status
+Render's Free service can spin down after inactivity and can restart at any time. A restart disconnects participants and clears the in-memory room state. Free usage has monthly runtime limits, so this is a beta/test deployment path, not a guarantee of always-on production hosting.
 
-The service is published on an isolated feature branch and is not deployed yet. Room state is in-memory: permanent station definitions are recreated after restart, but active participants, chat, queue, and playback state are not persisted. Current throttles are per WebSocket connection; they do not replace edge-level per-IP limits or abuse monitoring.
+A Railway configuration is also included for self-hosting or a future alternative deployment.
 
-Do not change the Android production endpoint until an HTTPS/WSS host is live, health checks pass, and two-device Android acceptance tests pass. Before public rollout, add persistent room state, per-IP/edge protection, monitoring, and a documented retention policy.
+## Operational limitations and rollout gate
+
+Room state is in-memory: permanent station definitions are recreated after restart, but active participants, chat, queue, and playback state are not persisted. Current throttles are per WebSocket connection; they do not replace edge-level per-IP limits or abuse monitoring.
+
+The Android app's production defaults remain `wss://jam.clashgram.org/ws` and `https://jam.clashgram.org`. Do not replace those defaults until the live smoke test is green and two-device Android acceptance tests pass. Before public rollout, add persistent room state, per-IP/edge protection, monitoring, and a documented retention policy.
