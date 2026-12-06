@@ -79,7 +79,7 @@ func securityHeaders(next http.Handler) http.Handler {
 
 func (s *Server) health(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
-		"service": "symphony-jam", "status": "healthy", "version": "0.1.0",
+		"service": "symphony-jam", "status": "healthy", "version": "0.1.1",
 		"timestamp": time.Now().UTC().Format(time.RFC3339),
 	})
 }
