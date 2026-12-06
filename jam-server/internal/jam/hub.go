@@ -35,6 +35,8 @@ type Room struct {
 	Playback     PlaybackState
 	ChatHistory  []ChatMessage
 	Cooldowns    map[string]time.Time
+	Radio        bool
+	StationAuto  bool
 }
 
 type Client struct {
@@ -46,6 +48,8 @@ type Client struct {
 	userID string
 	name   string
 	closed bool
+	rateMu sync.Mutex
+	rates  map[string]rateWindow
 }
 
 // websocketConn is the small subset used by Client; it keeps the hub easy to test.
@@ -71,6 +75,7 @@ func newRoom(code, name string, permanent bool, mode string) *Room {
 		Code: code, Name: name, Permanent: permanent, Mode: normalizeRoomMode(mode),
 		Participants: make(map[string]*Client), JoinedAt: make(map[string]time.Time),
 		Playback: PlaybackState{Queue: []Track{}}, ChatHistory: []ChatMessage{}, Cooldowns: make(map[string]time.Time),
+		Radio: permanent, StationAuto: true,
 	}
 }
 
@@ -81,6 +86,9 @@ func (h *Hub) createRoom(c *Client, req createRoomRequest) (*Room, error) {
 	code, err := h.newCodeLocked()
 	if err != nil {
 		return nil, err
+	}
+	if len(h.rooms) >= 1002 { // Includes the two permanent rooms.
+		return nil, errors.New("the Jam service is at its room limit; try again later")
 	}
 	room := newRoom(code, "", false, req.RoomMode)
 	room.Participants[c.userID] = c
@@ -132,6 +140,11 @@ func (h *Hub) join(c *Client, req joinRoomRequest) (*Room, error) {
 	c.room = room
 
 	room.mu.Lock()
+	if len(room.Participants) >= 100 {
+		room.mu.Unlock()
+		c.room = nil
+		return nil, errors.New("This Jam room has reached its listener limit")
+	}
 	room.Participants[c.userID] = c
 	room.JoinedAt[c.userID] = time.Now()
 	if room.HostID == "" {
@@ -181,7 +194,7 @@ func (r *Room) syncStateLocked(c *Client) map[string]any {
 		"room_code": r.Code, "user_id": c.userID, "name": c.name,
 		"is_host": c.userID == r.HostID || c.userID == r.CoHostID,
 		"host_id": r.HostID, "cohost_id": r.CoHostID,
-		"permanent": r.Permanent, "room_name": r.Name, "radio": false, "station_auto": true,
+		"permanent": r.Permanent, "room_name": r.Name, "radio": r.Radio, "station_auto": r.StationAuto,
 		"room_mode": r.Mode, "playback": r.Playback,
 		"participants": r.participantsLocked(), "chat_history": append([]ChatMessage(nil), r.ChatHistory...),
 	}
@@ -201,6 +214,7 @@ func (h *Hub) leave(c *Client) {
 	wasMainHost := c.userID == room.HostID
 	wasAnyHost := room.isHostLocked(c.userID)
 	wasCoHost := c.userID == room.CoHostID
+	wasStationAdmin := room.Permanent && wasMainHost && !room.StationAuto
 	name := c.name
 	delete(room.Participants, c.userID)
 	delete(room.JoinedAt, c.userID)
@@ -215,12 +229,22 @@ func (h *Hub) leave(c *Client) {
 		} else {
 			room.HostID = earliestParticipantLocked(room)
 		}
+		if room.Permanent {
+			room.StationAuto = true
+		}
 	}
 	participants := room.participantsLocked()
 	total := len(participants)
 	host := room.Participants[room.HostID]
 	hostID := room.HostID
 	coHostID := room.CoHostID
+	stationAuto := room.StationAuto
+	if total == 0 && room.Permanent {
+		room.HostID = ""
+		room.CoHostID = ""
+		room.StationAuto = true
+		stationAuto = true
+	}
 	if total == 0 && !room.Permanent {
 		h.mu.Lock()
 		delete(h.rooms, room.Code)
@@ -242,6 +266,13 @@ func (h *Hub) leave(c *Client) {
 		broadcastRoom(room, "cohost_changed", map[string]any{"host_id": hostID, "cohost_id": coHostID})
 	} else if wasCoHost {
 		broadcastRoom(room, "cohost_changed", map[string]any{"host_id": hostID, "cohost_id": coHostID})
+	}
+	if wasStationAdmin {
+		adminID, adminName := "", ""
+		if !stationAuto && host != nil {
+			adminID, adminName = hostID, host.name
+		}
+		broadcastRoom(room, "station_mode", map[string]any{"auto": stationAuto, "admin_id": adminID, "admin_name": adminName})
 	}
 }
 
