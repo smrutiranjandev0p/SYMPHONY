@@ -297,7 +297,7 @@ func TestClientMessageRateLimit(t *testing.T) {
  if client.enforceMessageRate("send_chat") { t.Fatal("ninth chat message should be rate limited in a 10-second window") }
  var msg envelope
  if err := json.Unmarshal(<-client.send, &msg); err != nil { t.Fatal(err) }
- if msg.Type != "error" || !strings.Contains(string(msg.Payload), "rate_limited") { t.Fatalf("expected rate limit error, got %+v", msg) }
+ if msg.Type != "error" || !strings.Contains(string(msg.Payload), "message_rate_limited") { t.Fatalf("expected rate limit error, got %+v", msg) }
 }
 
 func TestValidTrackRejectsUnsafeArtworkURL(t *testing.T) {
