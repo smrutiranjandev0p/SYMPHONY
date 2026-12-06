@@ -298,25 +298,44 @@ class BackupRepository @Inject constructor(
         return BackupPrefsSnapshot(strings, booleans, integers, longs, floats, stringSets)
     }
 
+    /**
+     * Backup files created before the SYMPHONY preference namespace used `lw_*`
+     * keys. Normalize those names on import so older backups restore into the
+     * current settings keys. When both forms exist, the current SYMPHONY key wins.
+     */
+    private fun <T> Map<String, T>.withCurrentPreferenceNames(): Map<String, T> {
+        val normalized = linkedMapOf<String, T>()
+        forEach { (name, value) ->
+            if (!name.startsWith("lw_")) normalized[name] = value
+        }
+        forEach { (name, value) ->
+            if (name.startsWith("lw_")) {
+                val currentName = "symphony_${name.removePrefix("lw_")}"
+                normalized.putIfAbsent(currentName, value)
+            }
+        }
+        return normalized
+    }
+
     private fun MutablePreferences.applySnapshot(snapshot: BackupPrefsSnapshot) {
-        snapshot.strings.forEach { (k, v) -> this[stringPreferencesKey(k)] = v }
-        snapshot.booleans.forEach { (k, v) -> this[booleanPreferencesKey(k)] = v }
+        snapshot.strings.withCurrentPreferenceNames().forEach { (k, v) -> this[stringPreferencesKey(k)] = v }
+        snapshot.booleans.withCurrentPreferenceNames().forEach { (k, v) -> this[booleanPreferencesKey(k)] = v }
         // Repair v7-and-older backups that wrote Long preferences into the integer bucket.
-        snapshot.integers.forEach { (k, v) ->
+        snapshot.integers.withCurrentPreferenceNames().forEach { (k, v) ->
             if (k in LONG_PREFERENCE_NAMES) this[longPreferencesKey(k)] = 0L else this[intPreferencesKey(k)] = v
         }
-        snapshot.longs.forEach { (k, v) -> this[longPreferencesKey(k)] = v }
-        snapshot.floats.forEach { (k, v) -> this[floatPreferencesKey(k)] = v }
-        snapshot.stringSets.forEach { (k, v) -> this[stringSetPreferencesKey(k)] = v }
+        snapshot.longs.withCurrentPreferenceNames().forEach { (k, v) -> this[longPreferencesKey(k)] = v }
+        snapshot.floats.withCurrentPreferenceNames().forEach { (k, v) -> this[floatPreferencesKey(k)] = v }
+        snapshot.stringSets.withCurrentPreferenceNames().forEach { (k, v) -> this[stringSetPreferencesKey(k)] = v }
     }
 
     private companion object {
-        const val GUEST_MODE_PREFERENCE = "lw_guest_mode"
+        const val GUEST_MODE_PREFERENCE = "symphony_guest_mode"
         val AUTH_PREFERENCE_NAMES = listOf(
-            "lw_apikey",
-            "lw_apisecret",
-            "lw_sessionkey",
-            "lw_username",
+            "symphony_apikey",
+            "symphony_apisecret",
+            "symphony_sessionkey",
+            "symphony_username",
         )
     }
 }
