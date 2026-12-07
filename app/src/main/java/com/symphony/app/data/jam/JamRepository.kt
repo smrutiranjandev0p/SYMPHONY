@@ -85,9 +85,9 @@ class JamRepository @Inject constructor(
 ) {
     companion object {
         private const val TAG = "SYMPHONYJam"
-        // Default production sync daemon address
-        const val DEFAULT_JAM_SERVER_WS = "wss://jam.clashgram.org/ws"
-        const val DEFAULT_JAM_SERVER_HTTP = "https://jam.clashgram.org"
+        // SYMPHONY-owned Jam beta service; promote after device acceptance.
+        const val DEFAULT_JAM_SERVER_WS = "wss://symphony-jam-pyqf.onrender.com/ws"
+        const val DEFAULT_JAM_SERVER_HTTP = "https://symphony-jam-pyqf.onrender.com"
     }
 
     private val json = Json {

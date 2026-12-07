@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,35 +42,53 @@ class BackupScrobblerCredentialsTest {
         val sourceAccounts = ExtraScrobblerPreferences(source)
         accounts.forEach { (service, account) -> sourceAccounts.save(service, account) }
         val lastFm = mapOf(
-            "lw_apikey" to "lastfm-api-key",
-            "lw_apisecret" to "lastfm-api-secret",
-            "lw_sessionkey" to "lastfm-session",
-            "lw_username" to "lastfm-user",
+            "symphony_apikey" to "lastfm-api-key",
+            "symphony_apisecret" to "lastfm-api-secret",
+            "symphony_sessionkey" to "lastfm-session",
+            "symphony_username" to "lastfm-user",
         )
         source.edit { prefs -> lastFm.forEach { (name, value) -> prefs[stringPreferencesKey(name)] = value } }
 
         val content = repository(source).buildBackup("test")
         val backup = Json.decodeFromString<BackupFile>(content)
         val expectedProviderStrings = mapOf(
-            "lw_lb_token" to accounts.getValue(ExtraService.LISTENBRAINZ).credential,
-            "lw_lb_user" to accounts.getValue(ExtraService.LISTENBRAINZ).user,
-            "lw_lb_server" to accounts.getValue(ExtraService.LISTENBRAINZ).server,
-            "lw_librefm_session" to accounts.getValue(ExtraService.LIBREFM).credential,
-            "lw_librefm_user" to accounts.getValue(ExtraService.LIBREFM).user,
-            "lw_librefm_server" to accounts.getValue(ExtraService.LIBREFM).server,
+            "symphony_lb_token" to accounts.getValue(ExtraService.LISTENBRAINZ).credential,
+            "symphony_lb_user" to accounts.getValue(ExtraService.LISTENBRAINZ).user,
+            "symphony_lb_server" to accounts.getValue(ExtraService.LISTENBRAINZ).server,
+            "symphony_librefm_session" to accounts.getValue(ExtraService.LIBREFM).credential,
+            "symphony_librefm_user" to accounts.getValue(ExtraService.LIBREFM).user,
+            "symphony_librefm_server" to accounts.getValue(ExtraService.LIBREFM).server,
         )
         assertThat(backup.prefs.strings).containsExactlyEntriesIn(expectedProviderStrings + lastFm)
 
         for (preserveSignedInSession in listOf(false, true)) {
             val destination = MemoryPreferences()
-            destination.edit { it[stringPreferencesKey("lw_sessionkey")] = "current-lastfm-session" }
+            destination.edit { it[stringPreferencesKey("symphony_sessionkey")] = "current-lastfm-session" }
             assertThat(repository(destination).restore(content, preserveSignedInSession))
                 .isEqualTo(RestoreResult.Success(0, 0))
             val restoredAccounts = ExtraScrobblerPreferences(destination)
             accounts.forEach { (service, account) -> assertThat(restoredAccounts.current(service)).isEqualTo(account) }
-            assertThat(destination.data.first()[stringPreferencesKey("lw_sessionkey")])
+            assertThat(destination.data.first()[stringPreferencesKey("symphony_sessionkey")])
                 .isEqualTo(if (preserveSignedInSession) "current-lastfm-session" else "lastfm-session")
         }
+
+        // A pre-SYMPHONY backup still contains lw_* names. Import must normalize
+        // those names so the renamed preference repositories read the restored values.
+        val legacyPrefs = backup.prefs.copy(
+            strings = backup.prefs.strings.mapKeys { (name, _) ->
+                if (name.startsWith("symphony_")) "lw_${name.removePrefix("symphony_")}" else name
+            },
+        )
+        val legacyContent = Json.encodeToString(backup.copy(prefs = legacyPrefs))
+        val legacyDestination = MemoryPreferences()
+        assertThat(repository(legacyDestination).restore(legacyContent))
+            .isEqualTo(RestoreResult.Success(0, 0))
+        val legacyRestored = ExtraScrobblerPreferences(legacyDestination)
+        accounts.forEach { (service, account) ->
+            assertThat(legacyRestored.current(service)).isEqualTo(account)
+        }
+        assertThat(legacyDestination.data.first()[stringPreferencesKey("symphony_sessionkey")])
+            .isEqualTo("lastfm-session")
     }
 
     private fun repository(store: DataStore<Preferences>) = BackupRepository(

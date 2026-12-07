@@ -37,11 +37,11 @@ class SessionPreferences @Inject constructor(
     private val externalScope: CoroutineScope,
 ) {
     private object Keys {
-        val API_KEY = stringPreferencesKey("lw_apikey")
-        val API_SECRET = stringPreferencesKey("lw_apisecret")
-        val SESSION_KEY = stringPreferencesKey("lw_sessionkey")
-        val USERNAME = stringPreferencesKey("lw_username")
-        val GUEST_MODE = booleanPreferencesKey("lw_guest_mode")
+        val API_KEY = stringPreferencesKey("symphony_apikey")
+        val API_SECRET = stringPreferencesKey("symphony_apisecret")
+        val SESSION_KEY = stringPreferencesKey("symphony_sessionkey")
+        val USERNAME = stringPreferencesKey("symphony_username")
+        val GUEST_MODE = booleanPreferencesKey("symphony_guest_mode")
     }
 
     val session: StateFlow<SessionData> = dataStore.data
