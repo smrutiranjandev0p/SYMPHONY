@@ -1,5 +1,20 @@
 # SYMPHONY Changelog
 
+## [2.7] - 2026-12-07
+
+### Changed
+- **Independent SYMPHONY identity:** Replaced the legacy Jam service defaults and invite hosts with the SYMPHONY-owned Jam beta endpoint. User-configured custom Jam servers remain supported.
+- **Preference namespace migration:** Renamed app-owned persisted settings from the former `lw_*` namespace to `symphony_*`. A one-time DataStore migration carries existing values forward, including themes, EQ, sessions, scrobbler credentials and Jam settings.
+- **Backup compatibility:** Older backup files using `lw_*` preference names are normalized during restore; current `symphony_*` values take precedence if both forms are present.
+
+### Validation and release notes
+- **Android metadata:** `versionName 2.7`, `versionCode 47`, `targetSdk 36`, `compileSdk 37`.
+- **Automated validation:** Regression tests, release APK build and APK signature verification passed on the branding branch before the 2.7 version bump; the versioned branch build is being re-run.
+- **Jam status:** The SYMPHONY Jam service remains beta and uses in-memory room state. Two-device acceptance testing is still required before it is described as production-ready.
+- **Device validation:** In-place upgrade/data retention and hardware-specific playback should be confirmed on physical devices; CI alone does not establish those behaviours.
+
+---
+
 ## [2.6] - 2026-12-01
 
 ### Added and changed
