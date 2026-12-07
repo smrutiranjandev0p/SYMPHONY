@@ -9,7 +9,7 @@
 
 ### Validation and release notes
 - **Android metadata:** `versionName 2.7`, `versionCode 47`, `targetSdk 36`, `compileSdk 37`.
-- **Automated validation:** Regression tests, release APK build and APK signature verification passed on the branding branch before the 2.7 version bump; the versioned branch build is being re-run.
+- **Automated validation:** [Build SYMPHONY APK #390](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/47853519078) passed against the v2.7 source, including download/playback/scrobbler regression tests, release APK compilation, APK signature verification and artifact upload.
 - **Jam status:** The SYMPHONY Jam service remains beta and uses in-memory room state. Two-device acceptance testing is still required before it is described as production-ready.
 - **Device validation:** In-place upgrade/data retention and hardware-specific playback should be confirmed on physical devices; CI alone does not establish those behaviours.
 
