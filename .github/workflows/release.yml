@@ -4,13 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Git Tag (e.g., 2.5)'
+        description: 'Git Tag (e.g., 2.7)'
         required: true
-        default: '2.6'
+        default: '2.7'
       release_name:
-        description: 'Release Title (e.g., SYMPHONY 2.5)'
+        description: 'Release Title (e.g., SYMPHONY 2.7)'
         required: true
-        default: 'SYMPHONY 2.6'
+        default: 'SYMPHONY 2.7'
       release_notes:
         description: 'Optional release notes; when blank, the matching version section is read from CHANGELOG.md'
         required: false
