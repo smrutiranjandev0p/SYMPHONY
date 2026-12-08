@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: symphony-jam
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./jam-server/Dockerfile
+    dockerContext: ./jam-server
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "10000"
