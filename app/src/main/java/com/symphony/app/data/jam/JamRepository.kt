@@ -88,7 +88,7 @@ class JamRepository @Inject constructor(
         // SYMPHONY-owned Jam beta service; promote after device acceptance.
         const val DEFAULT_JAM_SERVER_WS = "wss://symphony-jam-pyqf.onrender.com/ws"
         const val DEFAULT_JAM_SERVER_HTTP = "https://symphony-jam-pyqf.onrender.com"
-        private const val CONNECTION_TIMEOUT_MS = 15_000L
+        private const val CONNECTION_TIMEOUT_MS = 60_000L
         private const val ROOM_RESPONSE_TIMEOUT_MS = 15_000L
     }
 
@@ -333,6 +333,16 @@ class JamRepository @Inject constructor(
                 .url(serverUrl)
                 .build()
 
+            // The beta server may be waking from Render's free-instance idle state.
+            // Bound the handshake, but allow enough time for a cold start.
+            connectionTimeoutJob = scope.launch {
+                delay(CONNECTION_TIMEOUT_MS)
+                failConnectingAttempt(
+                    attemptId,
+                    "SYMPHONY Jam is taking too long to start. Check your connection and tap Try again.",
+                )
+            }
+
             val socket = okHttpClient.newWebSocket(request, object : WebSocketListener() {
                 override fun onOpen(webSocket: WebSocket, response: Response) {
                     if (attemptId != connectionAttemptId) {
@@ -363,13 +373,15 @@ class JamRepository @Inject constructor(
 
                     // A successful socket handshake is not enough: wait for room_created
                     // (host) or sync_state (guest) before considering the session connected.
-                    roomResponseTimeoutJob?.cancel()
-                    roomResponseTimeoutJob = scope.launch {
-                        delay(ROOM_RESPONSE_TIMEOUT_MS)
-                        failConnectingAttempt(
-                            attemptId,
-                            "The server did not confirm this room. Check the room code and try again.",
-                        )
+                    if (_sessionState.value is JamSessionState.Connecting) {
+                        roomResponseTimeoutJob?.cancel()
+                        roomResponseTimeoutJob = scope.launch {
+                            delay(ROOM_RESPONSE_TIMEOUT_MS)
+                            failConnectingAttempt(
+                                attemptId,
+                                "The server did not confirm this room. Check the room code and try again.",
+                            )
+                        }
                     }
                 }
 
@@ -410,13 +422,6 @@ class JamRepository @Inject constructor(
             })
 
             activeWebSocket = socket
-            connectionTimeoutJob = scope.launch {
-                delay(CONNECTION_TIMEOUT_MS)
-                failConnectingAttempt(
-                    attemptId,
-                    "Couldn't connect to SYMPHONY Jam. Check your internet connection and try again.",
-                )
-            }
         } catch (e: Exception) {
             if (attemptId == connectionAttemptId) {
                 Log.e(TAG, "Invalid Jam server URL or WebSocket setup failure", e)
