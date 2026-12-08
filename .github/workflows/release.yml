@@ -1,6 +1,8 @@
 name: Publish Selected Release
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       tag_name:
@@ -19,6 +21,8 @@ on:
 jobs:
   release:
     name: Build & Publish Release
+    # Only the explicit v2.7 release marker or a manual dispatch can publish.
+    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release:2.7]') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
