@@ -88,6 +88,8 @@ class JamRepository @Inject constructor(
         // SYMPHONY-owned Jam beta service; promote after device acceptance.
         const val DEFAULT_JAM_SERVER_WS = "wss://symphony-jam-pyqf.onrender.com/ws"
         const val DEFAULT_JAM_SERVER_HTTP = "https://symphony-jam-pyqf.onrender.com"
+        private const val CONNECTION_TIMEOUT_MS = 15_000L
+        private const val ROOM_RESPONSE_TIMEOUT_MS = 15_000L
     }
 
     private val json = Json {
@@ -151,8 +153,11 @@ class JamRepository @Inject constructor(
         _notice.value = null
     }
 
-    private var activeWebSocket: WebSocket? = null
-    private var pendingAction: (() -> Unit)? = null
+    @Volatile private var activeWebSocket: WebSocket? = null
+    @Volatile private var connectionAttemptId: Long = 0L
+    private var connectionTimeoutJob: Job? = null
+    private var roomResponseTimeoutJob: Job? = null
+    private var pendingAction: (() -> Boolean)? = null
 
     var serverUrl: String = DEFAULT_JAM_SERVER_WS
 
@@ -316,41 +321,140 @@ class JamRepository @Inject constructor(
         pingJob = null
     }
 
-    private fun connectAndExecute(targetCode: String? = null, action: () -> Unit) {
+    private fun connectAndExecute(targetCode: String? = null, action: () -> Boolean) {
+        // Invalidate callbacks from any previous socket before starting a new attempt.
         disconnect()
+        val attemptId = connectionAttemptId
         _sessionState.value = JamSessionState.Connecting(targetCode)
         pendingAction = action
 
-        val request = Request.Builder()
-            .url(serverUrl)
-            .build()
+        try {
+            val request = Request.Builder()
+                .url(serverUrl)
+                .build()
 
-        activeWebSocket = okHttpClient.newWebSocket(request, object : WebSocketListener() {
-            override fun onOpen(webSocket: WebSocket, response: Response) {
-                Log.d(TAG, "Jam WebSocket connected to $serverUrl")
-                startPingLoop()
-                pendingAction?.invoke()
+            val socket = okHttpClient.newWebSocket(request, object : WebSocketListener() {
+                override fun onOpen(webSocket: WebSocket, response: Response) {
+                    if (attemptId != connectionAttemptId) {
+                        webSocket.cancel()
+                        return
+                    }
+
+                    Log.d(TAG, "Jam WebSocket connected to $serverUrl")
+                    connectionTimeoutJob?.cancel()
+                    connectionTimeoutJob = null
+                    startPingLoop()
+
+                    val sent = try {
+                        pendingAction?.invoke() == true
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Failed to send Jam room request", e)
+                        false
+                    }
+                    pendingAction = null
+
+                    if (!sent) {
+                        failConnectingAttempt(
+                            attemptId,
+                            "Could not send the room request. Check your connection and try again.",
+                        )
+                        return
+                    }
+
+                    // A successful socket handshake is not enough: wait for room_created
+                    // (host) or sync_state (guest) before considering the session connected.
+                    roomResponseTimeoutJob?.cancel()
+                    roomResponseTimeoutJob = scope.launch {
+                        delay(ROOM_RESPONSE_TIMEOUT_MS)
+                        failConnectingAttempt(
+                            attemptId,
+                            "The server did not confirm this room. Check the room code and try again.",
+                        )
+                    }
+                }
+
+                override fun onMessage(webSocket: WebSocket, text: String) {
+                    if (attemptId == connectionAttemptId) {
+                        handleIncomingMessage(text)
+                    }
+                }
+
+                override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                    if (attemptId != connectionAttemptId) return
+                    Log.d(TAG, "Jam WebSocket closed: $code / $reason")
+                    val wasConnecting = _sessionState.value is JamSessionState.Connecting
+                    connectionAttemptId += 1L
+                    cancelConnectionTimeouts()
+                    pendingAction = null
+                    stopPingLoop()
+                    activeWebSocket = null
+                    _sessionState.value = if (wasConnecting) {
+                        JamSessionState.Error("Jam server closed the connection before confirming the room. Please try again.")
+                    } else {
+                        JamSessionState.Disconnected
+                    }
+                }
+
+                override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                    if (attemptId != connectionAttemptId) return
+                    Log.e(TAG, "Jam WebSocket error: ${t.message}", t)
+                    connectionAttemptId += 1L
+                    cancelConnectionTimeouts()
+                    pendingAction = null
+                    stopPingLoop()
+                    activeWebSocket = null
+                    _sessionState.value = JamSessionState.Error(
+                        t.localizedMessage?.takeIf { it.isNotBlank() } ?: "Connection failed. Check your network and try again.",
+                    )
+                }
+            })
+
+            activeWebSocket = socket
+            connectionTimeoutJob = scope.launch {
+                delay(CONNECTION_TIMEOUT_MS)
+                failConnectingAttempt(
+                    attemptId,
+                    "Couldn't connect to SYMPHONY Jam. Check your internet connection and try again.",
+                )
+            }
+        } catch (e: Exception) {
+            if (attemptId == connectionAttemptId) {
+                Log.e(TAG, "Invalid Jam server URL or WebSocket setup failure", e)
+                cancelConnectionTimeouts()
                 pendingAction = null
-            }
-
-            override fun onMessage(webSocket: WebSocket, text: String) {
-                handleIncomingMessage(text)
-            }
-
-            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                Log.d(TAG, "Jam WebSocket closed: $code / $reason")
                 stopPingLoop()
-                activeWebSocket = null
-                _sessionState.value = JamSessionState.Disconnected
+                _sessionState.value = JamSessionState.Error(
+                    e.localizedMessage?.takeIf { it.isNotBlank() } ?: "Couldn't start the Jam connection. Check the server URL.",
+                )
             }
+        }
+    }
 
-            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                Log.e(TAG, "Jam WebSocket error: ${t.message}", t)
-                stopPingLoop()
-                activeWebSocket = null
-                _sessionState.value = JamSessionState.Error(t.localizedMessage ?: "Connection failed")
-            }
-        })
+    private fun cancelConnectionTimeouts() {
+        connectionTimeoutJob?.cancel()
+        connectionTimeoutJob = null
+        roomResponseTimeoutJob?.cancel()
+        roomResponseTimeoutJob = null
+    }
+
+    private fun failConnectingAttempt(attemptId: Long, message: String) {
+        if (attemptId != connectionAttemptId || _sessionState.value !is JamSessionState.Connecting) return
+
+        // Bump the generation before cancelling the socket so its close/failure
+        // callbacks cannot overwrite the useful timeout message.
+        connectionAttemptId += 1L
+        cancelConnectionTimeouts()
+        pendingAction = null
+        stopPingLoop()
+        val socket = activeWebSocket
+        activeWebSocket = null
+        socket?.cancel()
+        _sessionState.value = JamSessionState.Error(message)
+    }
+
+    private fun confirmRoomConnection() {
+        cancelConnectionTimeouts()
+        pendingAction = null
     }
 
     private fun handleIncomingMessage(text: String) {
@@ -378,6 +482,7 @@ class JamRepository @Inject constructor(
                             isPlaying = false,
                             positionMs = 0L,
                         )
+                        confirmRoomConnection()
                     }
                 }
 
@@ -402,6 +507,7 @@ class JamRepository @Inject constructor(
                             isPlaying = payload.playback.isPlaying,
                             positionMs = payload.playback.positionMs,
                         )
+                        confirmRoomConnection()
                         _chatMessages.value = payload.chatHistory
                         scope.launch {
                             _remotePlaybackEvents.emit(RemotePlaybackEvent.FullSync(payload.playback))
@@ -501,6 +607,8 @@ class JamRepository @Inject constructor(
                         _notice.value = JamNotice(message, retryAt)
                         if (retryAt > 0L) startCooldown(retryAt)
                     } else {
+                        cancelConnectionTimeouts()
+                        pendingAction = null
                         _sessionState.value = JamSessionState.Error(message)
                     }
                 }
@@ -555,16 +663,22 @@ class JamRepository @Inject constructor(
         }
     }
 
-    private fun sendEnvelope(envelope: JamEnvelope) {
-        try {
+    private fun sendEnvelope(envelope: JamEnvelope): Boolean {
+        val socket = activeWebSocket ?: return false
+        return try {
             val text = json.encodeToString(envelope)
-            activeWebSocket?.send(text)
+            socket.send(text)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to send envelope: ${envelope.type}", e)
+            false
         }
     }
 
     private fun disconnect() {
+        // Invalidate any listener/timer belonging to the previous connection.
+        connectionAttemptId += 1L
+        cancelConnectionTimeouts()
+        pendingAction = null
         stopPingLoop()
         activeWebSocket?.close(1000, "Normal closure")
         activeWebSocket = null
