@@ -339,7 +339,7 @@ class JamRepository @Inject constructor(
                 delay(CONNECTION_TIMEOUT_MS)
                 failConnectingAttempt(
                     attemptId,
-                    "SYMPHONY Jam is taking too long to start. Check your connection and tap Try again.",
+                    "SYMPHONY Jam is taking too long to start. Check your connection and try joining again.",
                 )
             }
 
