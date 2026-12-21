@@ -164,6 +164,8 @@ fun FlowScreen(
             buildList {
                 addAll(state.feedData.quickPicks)
                 addAll(state.feedData.charts)
+                // Cross-market songs are a Flow-only supplement; Home shelves stay unchanged.
+                addAll(state.feedData.flowTrending)
                 addAll(state.feedData.freshFinds)
                 addAll(state.feedData.ytRecentSongs)
                 addAll(state.feedData.ytLikedSongs)
