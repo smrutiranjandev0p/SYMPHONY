@@ -106,6 +106,8 @@ data class FeedData(
     val quickPicks: List<YouTubeMusicTrack> = emptyList(),
     val newReleases: List<YouTubePlaylistSummary> = emptyList(),
     val charts: List<YouTubeMusicTrack> = emptyList(),
+    /** Cross-market chart recommendations consumed only by Flow. */
+    val flowTrending: List<YouTubeMusicTrack> = emptyList(),
     val mixes: List<FeedMix> = emptyList(),
     val jumpBackIn: List<RecentTrack> = emptyList(),
     val recentAlbums: List<FeedAlbum> = emptyList(),
@@ -123,7 +125,7 @@ data class FeedData(
     val hasContent: Boolean get() =
         nativeShelves.any { it.items.isNotEmpty() } ||
             quickTiles.isNotEmpty() || mixes.isNotEmpty() || topArtists.isNotEmpty() ||
-            quickPicks.isNotEmpty() || jumpBackIn.isNotEmpty() || recentAlbums.isNotEmpty() ||
+            quickPicks.isNotEmpty() || flowTrending.isNotEmpty() || jumpBackIn.isNotEmpty() || recentAlbums.isNotEmpty() ||
             heavyRotation.isNotEmpty() || ytLikedSongs.isNotEmpty() || ytRecentSongs.isNotEmpty() ||
             (becauseYouListenTo?.items?.isNotEmpty() == true) || freshFinds.isNotEmpty() ||
             spotlight != null || charts.isNotEmpty() || newReleases.isNotEmpty() || friends.isNotEmpty() ||
@@ -533,17 +535,9 @@ class FeedRepository @Inject constructor(
             .distinctBy { it.id }.take(15)
 
         val familiarIds = (ytLikedSongs + ytRecentSongs + regularPicks).mapTo(mutableSetOf()) { it.videoId }
-        // Balance cross-market chart hits with the existing personalized and
-        // local discovery candidates. This feeds the existing Fresh Finds
-        // surface (and therefore Flow's current catalogue) without changing
-        // FlowScreen, its player queue, or its pager behaviour.
-        val otherFreshCandidates = (discoveryTracks + charts + homeSongs + ytQuickPicks).shuffled(random)
-        val freshPool = blend(
-            first = crossMarketCharts,
-            second = otherFreshCandidates,
-        )
+        val freshPool = (discoveryTracks + charts + homeSongs + ytQuickPicks)
             .filter { it.videoId.isNotBlank() && it.videoId !in familiarIds }
-            .distinctBy { it.videoId }
+            .distinctBy { it.videoId }.shuffled(random)
         val previousFreshIds = previous?.freshFinds.orEmpty().mapTo(mutableSetOf()) { it.videoId }
         val freshFinds = diversify(
             freshPool.sortedWith(compareBy<YouTubeMusicTrack> { it.videoId in previousFreshIds }
@@ -907,6 +901,7 @@ class FeedRepository @Inject constructor(
             quickPicks = quickPicks,
             newReleases = newReleases,
             charts = charts,
+            flowTrending = crossMarketCharts,
             mixes = mixes,
             jumpBackIn = jumpBackIn,
             recentAlbums = recentAlbums,
