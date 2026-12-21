@@ -70,6 +70,8 @@ jobs:
           --tests 'com.symphony.app.data.repository.ScrobbleRepositoryTest'
           --tests 'com.symphony.app.data.backup.BackupScrobblerCredentialsTest'
           --tests 'com.symphony.app.ui.settings.SettingsClearAllDataTest'
+          --tests 'com.symphony.app.ui.feed.FlowTrackCatalogTest'
+          --tests 'com.symphony.app.data.music.InnerTubeMusicApiRegionTest'
           --stacktrace
 
       - name: Upload regression test results
