@@ -112,6 +112,8 @@ class InnerTubeMusicApi @Inject constructor(
     @Volatile internal var cachedVideoCipherContextAtMs = 0L
     @Volatile internal var webConfig: WebConfig? = null
     private val homeBrowses = ConcurrentHashMap<Boolean, Deferred<JsonObject>>()
+    private val crossMarketChartMutex = Mutex()
+    @Volatile private var crossMarketChartCache: Pair<Long, List<YouTubeMusicTrack>>? = null
 
     // Account methods
     suspend fun fetchAccountInfo(): YtAccountInfo? = fetchAccountInfoImpl()
@@ -885,7 +887,12 @@ class InnerTubeMusicApi @Inject constructor(
      * interleaved by chart position so one market cannot drown out every other
      * language/scene in the shared discovery candidates.
      */
-    suspend fun fetchCrossMarketChartTracks(): List<YouTubeMusicTrack> {
+    suspend fun fetchCrossMarketChartTracks(): List<YouTubeMusicTrack> = crossMarketChartMutex.withLock {
+        val now = SystemClock.elapsedRealtime()
+        crossMarketChartCache?.let { (fetchedAt, tracks) ->
+            if (now - fetchedAt < CROSS_MARKET_CHART_CACHE_TTL_MS) return@withLock tracks
+        }
+
         val markets = (listOf(getEffectiveHlGl().second) + CROSS_MARKET_CHART_REGIONS)
             .distinct()
             .take(MAX_CROSS_MARKET_CHART_REGIONS)
@@ -893,7 +900,7 @@ class InnerTubeMusicApi @Inject constructor(
         val regionalCharts = kotlinx.coroutines.coroutineScope {
             markets.map { market ->
                 async(Dispatchers.IO) {
-                    market to runCatching {
+                    runCatching {
                         val root = browseRoot(
                             YT_CHARTS_BROWSE_ID,
                             authenticated = false,
@@ -904,10 +911,12 @@ class InnerTubeMusicApi @Inject constructor(
                 }
             }.awaitAll()
         }
-        return interleaveRegionalChartTracks(
-            regionalCharts.map { it.second },
+        val mixed = interleaveRegionalChartTracks(
+            regionalCharts,
             perMarketLimit = CROSS_MARKET_TRACKS_PER_REGION,
         )
+        if (mixed.isNotEmpty()) crossMarketChartCache = now to mixed
+        mixed
     }
 
     suspend fun fetchHomeMixes(): List<YouTubePlaylistSummary> = withContext(Dispatchers.IO) {
@@ -3052,6 +3061,7 @@ class InnerTubeMusicApi @Inject constructor(
         private val CROSS_MARKET_CHART_REGIONS = listOf("IN", "US", "GB", "KR", "JP", "BR", "ID", "MX")
         private const val MAX_CROSS_MARKET_CHART_REGIONS = 8
         private const val CROSS_MARKET_TRACKS_PER_REGION = 16
+        private const val CROSS_MARKET_CHART_CACHE_TTL_MS = 15 * 60 * 1_000L
         const val MAX_CONTINUATION_PAGES = 600
         const val WRITE_ACTIONS_PER_REQUEST = 50
 
