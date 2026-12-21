@@ -65,7 +65,6 @@ import com.symphony.app.data.local.FlowAtmosphereEffect
 import com.symphony.app.data.local.FlowAtmosphereSettings
 import com.symphony.app.ui.settings.SettingsViewModel
 import com.symphony.app.playback.rhythm.FluidRhythmEngine
-import com.symphony.app.data.music.HomeShelfItem
 import com.symphony.app.data.music.YouTubeMusicTrack
 import com.symphony.app.playback.toPlayableTrack
 import com.symphony.app.playback.toGeneratedTrack
