@@ -24,6 +24,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -112,6 +113,8 @@ class InnerTubeMusicApi @Inject constructor(
     @Volatile internal var cachedVideoCipherContextAtMs = 0L
     @Volatile internal var webConfig: WebConfig? = null
     private val homeBrowses = ConcurrentHashMap<Boolean, Deferred<JsonObject>>()
+    private val crossMarketChartMutex = Mutex()
+    @Volatile private var crossMarketChartCache: Pair<Long, List<YouTubeMusicTrack>>? = null
 
     // Account methods
     suspend fun fetchAccountInfo(): YtAccountInfo? = fetchAccountInfoImpl()
@@ -879,6 +882,44 @@ class InnerTubeMusicApi @Inject constructor(
         }.getOrDefault(emptyList())
     }
 
+    /**
+     * Fetches public chart lists from several music markets without changing
+     * the user's saved region or the normal Home chart request. The result is
+     * interleaved by chart position so one market cannot drown out every other
+     * language/scene in the shared discovery candidates.
+     */
+    suspend fun fetchCrossMarketChartTracks(): List<YouTubeMusicTrack> = crossMarketChartMutex.withLock {
+        val now = SystemClock.elapsedRealtime()
+        crossMarketChartCache?.let { (fetchedAt, tracks) ->
+            if (now - fetchedAt < CROSS_MARKET_CHART_CACHE_TTL_MS) return@withLock tracks
+        }
+
+        val markets = (listOf(getEffectiveHlGl().second) + CROSS_MARKET_CHART_REGIONS)
+            .distinct()
+            .take(MAX_CROSS_MARKET_CHART_REGIONS)
+
+        val regionalCharts = kotlinx.coroutines.coroutineScope {
+            markets.map { market ->
+                async(Dispatchers.IO) {
+                    runCatching {
+                        val root = browseRoot(
+                            YT_CHARTS_BROWSE_ID,
+                            authenticated = false,
+                            regionOverride = market,
+                        )
+                        parseSongRenderers(root).take(CROSS_MARKET_TRACKS_PER_REGION)
+                    }.getOrDefault(emptyList())
+                }
+            }.awaitAll()
+        }
+        val mixed = interleaveRegionalChartTracks(
+            regionalCharts,
+            perMarketLimit = CROSS_MARKET_TRACKS_PER_REGION,
+        )
+        if (mixed.isNotEmpty()) crossMarketChartCache = now to mixed
+        mixed
+    }
+
     suspend fun fetchHomeMixes(): List<YouTubePlaylistSummary> = withContext(Dispatchers.IO) {
         val isAuth = ytAuth.connection.value.isConnected
         runCatching {
@@ -1106,13 +1147,18 @@ class InnerTubeMusicApi @Inject constructor(
         }.also { it.start() }.await()
 
     /** Identity of the signed-in account (account_menu endpoint). */
-    internal suspend fun browseRoot(browseId: String, authenticated: Boolean, params: String? = null): JsonObject {
+    internal suspend fun browseRoot(
+        browseId: String,
+        authenticated: Boolean,
+        params: String? = null,
+        regionOverride: String? = null,
+    ): JsonObject {
         var config = getWebConfig()
         suspend fun executeBrowse(cfg: WebConfig): JsonObject {
             return post(
                 url = "$MUSIC_API/browse?key=${cfg.apiKey}&prettyPrint=false",
                 body = buildJsonObject {
-                    put("context", context("WEB_REMIX", cfg.clientVersion, cfg.visitorData))
+                    put("context", context("WEB_REMIX", cfg.clientVersion, cfg.visitorData, regionOverride = regionOverride))
                     put("browseId", browseId)
                     params?.takeIf { it.isNotBlank() }?.let { put("params", it) }
                 },
@@ -1120,6 +1166,7 @@ class InnerTubeMusicApi @Inject constructor(
                 clientVersion = cfg.clientVersion,
                 userAgent = WEB_USER_AGENT,
                 authenticated = authenticated,
+                regionOverride = regionOverride,
             )
         }
         var root = try {
@@ -2667,11 +2714,16 @@ class InnerTubeMusicApi @Inject constructor(
         maxAttempts: Int = 2,
         callTimeoutMs: Long? = null,
         authenticatedAccount: YtConnection? = null,
+        regionOverride: String? = null,
     ): JsonObject {
+        // Ordinary retries use US; explicit regional chart requests retain their market.
+        val retryGl = regionOverride?.trim()?.uppercase()
+            ?.takeIf { it.length == 2 && it.all { ch -> ch in 'A'..'Z' } }
+            ?: if (regionOverride == null) "US" else getEffectiveHlGl().second
         // Set after a 400: resend once with a context InnerTube always accepts.
         var cleanContextRetry = false
         fun buildRequest(): Request {
-            val requestBody = if (cleanContextRetry) body.withCleanClientContext() else body
+            val requestBody = if (cleanContextRetry) body.withCleanClientContext(retryGl) else body
             val sanitizedBody = if (!authenticated && requestBody["context"]?.jsonObject?.contains("user") == true) {
                 val origContext = requestBody["context"]?.jsonObject
                 if (origContext != null) {
@@ -2691,7 +2743,7 @@ class InnerTubeMusicApi @Inject constructor(
                 .header("X-YouTube-Client-Name", CLIENT_IDS[clientName] ?: clientName)
                 .header("X-YouTube-Client-Version", clientVersion)
                 .apply {
-                    val (hl, gl) = if (cleanContextRetry) "en" to "US" else getEffectiveHlGl()
+                    val (hl, gl) = if (cleanContextRetry) "en" to retryGl else getEffectiveHlGl()
                     header("Accept-Language", "$hl-$gl,$hl;q=0.9,en;q=0.8")
                 }
 
@@ -2795,14 +2847,14 @@ class InnerTubeMusicApi @Inject constructor(
     }
 
     /**
-     * The request with `context.client` reset to what every InnerTube client
-     * accepts: hl=en, gl=US and no visitorData. Everything else is unchanged.
+     * The request with `context.client` reset to an accepted context and no
+     * visitorData. Ordinary calls use US; regional charts retain their market.
      */
-    private fun JsonObject.withCleanClientContext(): JsonObject {
+    internal fun JsonObject.withCleanClientContext(region: String? = null): JsonObject {
         val context = this["context"] as? JsonObject ?: return this
         val client = context["client"] as? JsonObject ?: return this
         val cleanClient = JsonObject(
-            client.filterKeys { it != "visitorData" } + mapOf("hl" to JsonPrimitive("en"), "gl" to JsonPrimitive("US")),
+            client.filterKeys { it != "visitorData" } + mapOf("hl" to JsonPrimitive("en"), "gl" to JsonPrimitive(region ?: "US")),
         )
         val cleanContext = JsonObject(context + ("client" to cleanClient))
         return JsonObject(this + ("context" to cleanContext))
@@ -2900,8 +2952,12 @@ class InnerTubeMusicApi @Inject constructor(
         visitorData: String?,
         osVersion: String? = null,
         authenticated: Boolean = false,
+        regionOverride: String? = null,
     ): JsonObject {
-        val (hl, gl) = getEffectiveHlGl()
+        val (hl, preferredGl) = getEffectiveHlGl()
+        val gl = regionOverride?.trim()?.uppercase()
+            ?.takeIf { it.length == 2 && it.all { char -> char in 'A'..'Z' } }
+            ?: preferredGl
         return buildJsonObject {
             put("client", buildJsonObject {
                 put("clientName", name)
@@ -3009,6 +3065,10 @@ class InnerTubeMusicApi @Inject constructor(
         const val YT_HOME_BROWSE_ID = "FEmusic_home"
         const val YT_NEW_RELEASES_BROWSE_ID = "FEmusic_new_releases"
         const val YT_CHARTS_BROWSE_ID = "FEmusic_charts"
+        private val CROSS_MARKET_CHART_REGIONS = listOf("IN", "US", "GB", "KR", "JP", "BR", "ID", "MX")
+        private const val MAX_CROSS_MARKET_CHART_REGIONS = 8
+        private const val CROSS_MARKET_TRACKS_PER_REGION = 16
+        private const val CROSS_MARKET_CHART_CACHE_TTL_MS = 15 * 60 * 1_000L
         const val MAX_CONTINUATION_PAGES = 600
         const val WRITE_ACTIONS_PER_REQUEST = 50
 

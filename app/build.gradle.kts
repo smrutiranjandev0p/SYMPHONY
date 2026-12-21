@@ -248,8 +248,8 @@ android {
         buildConfigField("boolean", "VIVO_ORIGIN", vivoOrigin.toString())
         minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 29
         targetSdk = 36
-        versionCode = 47
-        versionName = "2.7"
+        versionCode = 48
+        versionName = "3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         (project.findProperty("targetAbis") as? String)?.let { prop ->
@@ -394,7 +394,7 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-        // Required by org.jellyfin.media3:media3-ffmpeg-decoder AAR metadata.
+        // Required by io.put:media3-ffmpeg-decoder AAR metadata.
         isCoreLibraryDesugaringEnabled = true
     }
 
@@ -412,7 +412,8 @@ android {
 
     packaging {
         resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            // Preserve the Apache-2.0 and LGPL-2.1 licence texts contributed by native decoders.
+            pickFirsts += "/META-INF/{AL2.0,LGPL2.1}"
         }
         jniLibs {
             useLegacyPackaging = false
@@ -501,24 +502,26 @@ dependencies {
     // running through JIT on first use — a large, zero-code smoothness win
     // for scrolling and animations in release builds.
     implementation(libs.androidx.profileinstaller)
+    // Keep the transitive Guava version on the patched Android release (CVE-2026-102554).
+    implementation(libs.guava)
 
     // Native in-app audio playback, background service, system media
     // controls, Bluetooth/headset controls and a MediaController-backed UI.
-    implementation("androidx.media3:media3-exoplayer:1.9.0")
-    implementation("androidx.media3:media3-datasource-okhttp:1.9.0")
-    implementation("androidx.media3:media3-exoplayer-hls:1.9.0")
+    implementation("androidx.media3:media3-exoplayer:1.11.1")
+    implementation("androidx.media3:media3-datasource-okhttp:1.11.1")
+    implementation("androidx.media3:media3-exoplayer-hls:1.11.1")
     // Segmented provider-module path: DASH chunk source + CDM decryption.
-    // Pinned to the same 1.9.0 line as exoplayer/hls to avoid binary mismatch.
-    implementation("androidx.media3:media3-exoplayer-dash:1.9.0")
+    // Pinned to the same 1.11.1 line as exoplayer/hls to avoid binary mismatch.
+    implementation("androidx.media3:media3-exoplayer-dash:1.11.1")
     // MediaBrowserServiceCompat/MediaSessionCompat bridge used by Android
     // Auto to browse the SYMPHONY library and control the same player.
     implementation("androidx.media:media:1.7.0")
 
-    // GPLv3 Media3-matched FFmpeg software decoder (distribution must comply).
+    // LGPL-2.1-or-later FFmpeg decoder, matched to the Media3 version.
     // The renderer factory prefers FFmpeg for every codec it supports so all
     // devices decode through one deterministic, OEM-bug-free path; platform
     // decoders remain as automatic fallbacks.
-    implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1")
+    implementation("io.put:media3-ffmpeg-decoder:1.11.1+2")
 
     // NIO also backports NewPipe's URL encoder/decoder overloads below API 33.
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.0.4")
@@ -531,22 +534,21 @@ dependencies {
     // resolves through InnerTubeX first and retains NewPipe as a fallback.
     implementation(libs.newpipe.extractor)
 
-    // InnerTubeX is invoked through the compatibility adapter because its
-    // current release is built with a newer Kotlin metadata version than the
-    // app. Runtime-only keeps the app compiler on its existing Kotlin line.
+    // InnerTubeX is invoked through the reflection-based compatibility adapter.
+    // Keep its implementation types out of the app's compile-time API surface.
     runtimeOnly(libs.innertubex)
     // InnerTubeX cipher-context fetches use Ktor's OkHttp engine so TLS follows
     // the same Android trust path as the app's working OkHttp requests. CIO
     // remains a fallback; the Android engine closed streams on cancellation.
-    runtimeOnly("io.ktor:ktor-client-okhttp:3.6.0")
-    runtimeOnly("io.ktor:ktor-client-cio:3.6.0")
+    runtimeOnly("io.ktor:ktor-client-okhttp:3.6.2")
+    runtimeOnly("io.ktor:ktor-client-cio:3.6.2")
 
     // Unit Testing dependencies
     testImplementation("junit:junit:4.13.2")
     testImplementation("com.google.truth:truth:1.4.5")
     testImplementation("org.robolectric:robolectric:4.18")
     testImplementation("io.mockk:mockk:1.13.10")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")

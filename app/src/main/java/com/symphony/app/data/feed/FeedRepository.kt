@@ -106,6 +106,8 @@ data class FeedData(
     val quickPicks: List<YouTubeMusicTrack> = emptyList(),
     val newReleases: List<YouTubePlaylistSummary> = emptyList(),
     val charts: List<YouTubeMusicTrack> = emptyList(),
+    /** Cross-market chart recommendations consumed only by Flow. */
+    val flowTrending: List<YouTubeMusicTrack> = emptyList(),
     val mixes: List<FeedMix> = emptyList(),
     val jumpBackIn: List<RecentTrack> = emptyList(),
     val recentAlbums: List<FeedAlbum> = emptyList(),
@@ -123,7 +125,7 @@ data class FeedData(
     val hasContent: Boolean get() =
         nativeShelves.any { it.items.isNotEmpty() } ||
             quickTiles.isNotEmpty() || mixes.isNotEmpty() || topArtists.isNotEmpty() ||
-            quickPicks.isNotEmpty() || jumpBackIn.isNotEmpty() || recentAlbums.isNotEmpty() ||
+            quickPicks.isNotEmpty() || flowTrending.isNotEmpty() || jumpBackIn.isNotEmpty() || recentAlbums.isNotEmpty() ||
             heavyRotation.isNotEmpty() || ytLikedSongs.isNotEmpty() || ytRecentSongs.isNotEmpty() ||
             (becauseYouListenTo?.items?.isNotEmpty() == true) || freshFinds.isNotEmpty() ||
             spotlight != null || charts.isNotEmpty() || newReleases.isNotEmpty() || friends.isNotEmpty() ||
@@ -164,6 +166,11 @@ class FeedRepository @Inject constructor(
 
         val newReleasesDef = async(Dispatchers.IO) { runCatching { innerTube.fetchNewReleases() }.getOrDefault(emptyList()) }
         val chartsDef = async(Dispatchers.IO) { runCatching { innerTube.fetchCharts() }.getOrDefault(emptyList()) }
+        // Additional public chart markets supply Flow-only recommendations;
+        // Home's existing regional Charts and Fresh Finds shelves stay unchanged.
+        val crossMarketChartsDef = async(Dispatchers.IO) {
+            runCatching { innerTube.fetchCrossMarketChartTracks() }.getOrDefault(emptyList())
+        }
         val homeMixesDef = async(Dispatchers.IO) { runCatching { innerTube.fetchHomeMixes() }.getOrDefault(emptyList()) }
         val homeSongsDef = async(Dispatchers.IO) {
             runCatching { innerTube.fetchHomeSongs() }.getOrDefault(emptyList())
@@ -264,6 +271,7 @@ class FeedRepository @Inject constructor(
 
         val releaseCandidates = newReleasesDef.await()
         val charts = chartsDef.await()
+        val crossMarketCharts = crossMarketChartsDef.await()
         val homePlaylists = homeMixesDef.await().filter {
             it.id.startsWith("PL") || it.id.startsWith("RD") || it.id.startsWith("OLAK") || it.id == "LM"
         }
@@ -893,6 +901,7 @@ class FeedRepository @Inject constructor(
             quickPicks = quickPicks,
             newReleases = newReleases,
             charts = charts,
+            flowTrending = crossMarketCharts,
             mixes = mixes,
             jumpBackIn = jumpBackIn,
             recentAlbums = recentAlbums,

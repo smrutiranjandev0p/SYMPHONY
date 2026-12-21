@@ -8,12 +8,12 @@
 
   An independent Android music player built around immersive Flow discovery, flexible playback and personalisation.
 
-  [![Release](https://img.shields.io/badge/Latest%20Release-v2.6-e7b8bd?style=for-the-badge)](https://github.com/smrutiranjandev0p/SYMPHONY/releases/tag/2.6)
+  [![Release](https://img.shields.io/badge/Latest%20Release-v3.0-e7b8bd?style=for-the-badge)](https://github.com/smrutiranjandev0p/SYMPHONY/releases/tag/3.0)
   [![Stars](https://img.shields.io/github/stars/smrutiranjandev0p/SYMPHONY?style=for-the-badge&color=F5C451)](https://github.com/smrutiranjandev0p/SYMPHONY/stargazers)
   [![Forks](https://img.shields.io/github/forks/smrutiranjandev0p/SYMPHONY?style=for-the-badge&color=64748B)](https://github.com/smrutiranjandev0p/SYMPHONY/network/members)
   [![Issues](https://img.shields.io/github/issues/smrutiranjandev0p/SYMPHONY?style=for-the-badge&color=38BDF8)](https://github.com/smrutiranjandev0p/SYMPHONY/issues)
 
-  [**Download v2.6**](https://github.com/smrutiranjandev0p/SYMPHONY/releases/tag/2.6) · [Features](#experience) · [What's New](CHANGELOG.md) · [Build](#build-from-source)
+  [**Download v3.0**](https://github.com/smrutiranjandev0p/SYMPHONY/releases/tag/3.0) · [Features](#experience) · [What's New](CHANGELOG.md) · [Build](#build-from-source)
 
 </div>
 
@@ -21,21 +21,21 @@
 
 ## About
 
-**SYMPHONY 2.6** is an independent, native Android music player designed around an artwork-first listening experience. Its four primary destinations are **Flow, Home, Statistics and Library**.
+**SYMPHONY 3.0** is an independent, native Android music player designed around an artwork-first listening experience. Its four primary destinations are **Flow, Home, Statistics and Library**.
 
 Flow uses swipe-led, full-screen music discovery inspired by the interaction style popularised by Resso, while retaining SYMPHONY's own visual identity, playback system and feature set. SYMPHONY is not affiliated with or endorsed by Resso.
 
 ## Download
 
-The v2.6 GitHub release includes four APK variants and SHA-256 checksums.
+The v3.0 GitHub release includes four APK variants and SHA-256 checksums.
 
 | Package | Intended devices | Download |
 | --- | --- | --- |
-| **Universal (recommended)** | Most Android 10+ devices | [Download APK](https://github.com/smrutiranjandev0p/SYMPHONY/releases/download/2.6/SYMPHONY-v2.6-universal.apk) |
-| vivo Origin Island | Supported vivo OriginOS devices | [Download APK](https://github.com/smrutiranjandev0p/SYMPHONY/releases/download/2.6/SYMPHONY-v2.6-vivo-origin.apk) |
-| Android 7 legacy | Android 7–9 | [Download APK](https://github.com/smrutiranjandev0p/SYMPHONY/releases/download/2.6/SYMPHONY-v2.6-android7.apk) |
-| Universal uncompressed | Alternative universal package | [Download APK](https://github.com/smrutiranjandev0p/SYMPHONY/releases/download/2.6/SYMPHONY-v2.6-universal-uncompressed.apk) |
-| Checksums | Verify release downloads | [SHA256SUMS.txt](https://github.com/smrutiranjandev0p/SYMPHONY/releases/download/2.6/SHA256SUMS.txt) |
+| **Universal (recommended)** | Most Android 10+ devices | [Download APK](https://github.com/smrutiranjandev0p/SYMPHONY/releases/download/3.0/SYMPHONY-v3.0-universal.apk) |
+| vivo Origin Island | Supported vivo OriginOS devices | [Download APK](https://github.com/smrutiranjandev0p/SYMPHONY/releases/download/3.0/SYMPHONY-v3.0-vivo-origin.apk) |
+| Android 7 legacy | Android 7–9 | [Download APK](https://github.com/smrutiranjandev0p/SYMPHONY/releases/download/3.0/SYMPHONY-v3.0-android7.apk) |
+| Universal uncompressed | Alternative universal package | [Download APK](https://github.com/smrutiranjandev0p/SYMPHONY/releases/download/3.0/SYMPHONY-v3.0-universal-uncompressed.apk) |
+| Checksums | Verify release downloads | [SHA256SUMS.txt](https://github.com/smrutiranjandev0p/SYMPHONY/releases/download/3.0/SHA256SUMS.txt) |
 
 **Which APK should I choose?** Most users should install Universal. The vivo Origin Island build is a separate package for supported vivo integrations and does not share app data with Universal. Choose Android 7 legacy only for Android 7–9.
 
@@ -75,12 +75,12 @@ Feature availability depends on Android version, device hardware, connected serv
 
 **Party Torch safety:** Flash behaviour is opt-in, rate-limited and stops when playback pauses or Flow is left. Do not look directly into a flashing light or direct it at another person.
 
-## What's new in v2.6
+## What's new in v3.0
 
-- Preference-matched in-app launch identity for the selected Purple Glass, Desktop, Pure White or Obsidian Black icon.
-- InnerTubeX updated to 0.13.2 and NewPipe Extractor to 0.27.1.
-- Updated InnerTubeX stream-capability adapter compatibility.
-- Release workflow can extract release notes from the matching CHANGELOG section.
+- Flow adds cross-market YouTube Music chart recommendations while preserving the existing screen, swipe behavior, controls, queue and Home shelves.
+- Playback moves to Media3 1.11.1 and its matching FFmpeg decoder, plus updated InnerTubeX and NewPipe stream extraction.
+- FFmpeg remains available on supported 4 KB and 16 KB Android page sizes, with a safe platform-decoder fallback for unsupported sizes.
+- Regional retry handling preserves the requested chart market. Regression tests cover that behavior and decoder page-size gating.
 
 See the complete [CHANGELOG](CHANGELOG.md).
 
@@ -138,13 +138,10 @@ CI success verifies only the automated tasks that ran; it does not replace insta
 
 ## Release status and verification
 
-- **Latest GitHub release:** v2.6, tag `2.6`.
-- **Android metadata:** versionName `2.6`, versionCode `46`, targetSdk `36`, compileSdk `37`.
-- **Release workflow:** [Publish Selected Release #16](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46570500496) completed successfully on 1 December 2026.
-- **APK build CI:** [Build SYMPHONY APK #341](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/46568083130) completed successfully for the v2.6 source snapshot.
-- **Google Play:** Developer identity verification is complete. A signed Play Store AAB has not yet been built or uploaded. Store listing, policy declarations, testing and Google review remain outstanding.
-- **Device testing:** CI success does not establish physical-device launcher switching, in-place upgrade, vivo OriginOS integration or hardware-specific playback/audio validation.
-
+- **Release candidate:** SYMPHONY v3.0 (tag `3.0`), versionCode `48`, targetSdk `36`, compileSdk `37`. GitHub publication follows the successful merge-triggered release workflow.
+- **Automated checks:** The v3.0 PR workflow runs the focused playback, download, regional chart and decoder compatibility regression tests before building the signed APK.
+- **Google Play:** A separate Play Store AAB workflow is configured for version 3.0. No Play Console upload or Google Play publication is performed by the GitHub APK release.
+- **Device testing:** CI does not establish long-session playback, Bluetooth/headset controls, crossfade, USB DAC routing, background playback, 16 KB-page hardware or in-place upgrade/data retention; these require physical-device validation.
 ## Project structure
 
 ```text
@@ -184,7 +181,7 @@ SYMPHONY is an independent project maintained by **[Smruti Ranjan Behera](https:
 
 SYMPHONY's Flow interaction takes inspiration from the swipe-led music discovery experience popularised by Resso. Its implementation, identity and broader feature set are independent. SYMPHONY is not affiliated with or endorsed by Resso, vivo, YouTube, Spotify or any other referenced service.
 
-See [LICENSE](LICENSE) and applicable third-party notices for licensing and distribution terms.
+See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for licensing and distribution terms.
 
 ---
 
