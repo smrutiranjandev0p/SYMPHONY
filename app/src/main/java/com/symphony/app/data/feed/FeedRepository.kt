@@ -166,8 +166,8 @@ class FeedRepository @Inject constructor(
 
         val newReleasesDef = async(Dispatchers.IO) { runCatching { innerTube.fetchNewReleases() }.getOrDefault(emptyList()) }
         val chartsDef = async(Dispatchers.IO) { runCatching { innerTube.fetchCharts() }.getOrDefault(emptyList()) }
-        // Additional public chart markets widen Fresh Finds beyond the device's
-        // current country without changing Home's existing regional Charts shelf.
+        // Additional public chart markets supply Flow-only recommendations;
+        // Home's existing regional Charts and Fresh Finds shelves stay unchanged.
         val crossMarketChartsDef = async(Dispatchers.IO) {
             runCatching { innerTube.fetchCrossMarketChartTracks() }.getOrDefault(emptyList())
         }
