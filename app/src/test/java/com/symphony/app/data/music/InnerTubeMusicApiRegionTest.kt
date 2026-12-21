@@ -1,6 +1,5 @@
 package com.symphony.app.data.music
 
-import androidx.test.core.app.ApplicationProvider
 import android.content.Context
 import com.google.common.truth.Truth.assertThat
 import com.symphony.app.data.local.SettingsPreferences
