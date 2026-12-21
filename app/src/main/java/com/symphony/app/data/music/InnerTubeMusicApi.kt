@@ -879,6 +879,37 @@ class InnerTubeMusicApi @Inject constructor(
         }.getOrDefault(emptyList())
     }
 
+    /**
+     * Fetches public chart lists from several music markets without changing
+     * the user's saved region or the normal Home chart request. The result is
+     * interleaved by chart position so one market cannot drown out every other
+     * language/scene in the shared discovery candidates.
+     */
+    suspend fun fetchCrossMarketChartTracks(): List<YouTubeMusicTrack> {
+        val markets = (listOf(getEffectiveHlGl().second) + CROSS_MARKET_CHART_REGIONS)
+            .distinct()
+            .take(MAX_CROSS_MARKET_CHART_REGIONS)
+
+        val regionalCharts = kotlinx.coroutines.coroutineScope {
+            markets.map { market ->
+                async(Dispatchers.IO) {
+                    market to runCatching {
+                        val root = browseRoot(
+                            YT_CHARTS_BROWSE_ID,
+                            authenticated = false,
+                            regionOverride = market,
+                        )
+                        parseSongRenderers(root).take(CROSS_MARKET_TRACKS_PER_REGION)
+                    }.getOrDefault(emptyList())
+                }
+            }.awaitAll()
+        }
+        return interleaveRegionalChartTracks(
+            regionalCharts.map { it.second },
+            perMarketLimit = CROSS_MARKET_TRACKS_PER_REGION,
+        )
+    }
+
     suspend fun fetchHomeMixes(): List<YouTubePlaylistSummary> = withContext(Dispatchers.IO) {
         val isAuth = ytAuth.connection.value.isConnected
         runCatching {
@@ -1106,13 +1137,18 @@ class InnerTubeMusicApi @Inject constructor(
         }.also { it.start() }.await()
 
     /** Identity of the signed-in account (account_menu endpoint). */
-    internal suspend fun browseRoot(browseId: String, authenticated: Boolean, params: String? = null): JsonObject {
+    internal suspend fun browseRoot(
+        browseId: String,
+        authenticated: Boolean,
+        params: String? = null,
+        regionOverride: String? = null,
+    ): JsonObject {
         var config = getWebConfig()
         suspend fun executeBrowse(cfg: WebConfig): JsonObject {
             return post(
                 url = "$MUSIC_API/browse?key=${cfg.apiKey}&prettyPrint=false",
                 body = buildJsonObject {
-                    put("context", context("WEB_REMIX", cfg.clientVersion, cfg.visitorData))
+                    put("context", context("WEB_REMIX", cfg.clientVersion, cfg.visitorData, regionOverride = regionOverride))
                     put("browseId", browseId)
                     params?.takeIf { it.isNotBlank() }?.let { put("params", it) }
                 },
@@ -2900,8 +2936,12 @@ class InnerTubeMusicApi @Inject constructor(
         visitorData: String?,
         osVersion: String? = null,
         authenticated: Boolean = false,
+        regionOverride: String? = null,
     ): JsonObject {
-        val (hl, gl) = getEffectiveHlGl()
+        val (hl, preferredGl) = getEffectiveHlGl()
+        val gl = regionOverride?.trim()?.uppercase()
+            ?.takeIf { it.length == 2 && it.all { char -> char in 'A'..'Z' } }
+            ?: preferredGl
         return buildJsonObject {
             put("client", buildJsonObject {
                 put("clientName", name)
@@ -3009,6 +3049,9 @@ class InnerTubeMusicApi @Inject constructor(
         const val YT_HOME_BROWSE_ID = "FEmusic_home"
         const val YT_NEW_RELEASES_BROWSE_ID = "FEmusic_new_releases"
         const val YT_CHARTS_BROWSE_ID = "FEmusic_charts"
+        private val CROSS_MARKET_CHART_REGIONS = listOf("IN", "US", "GB", "KR", "JP", "BR", "ID", "MX")
+        private const val MAX_CROSS_MARKET_CHART_REGIONS = 8
+        private const val CROSS_MARKET_TRACKS_PER_REGION = 16
         const val MAX_CONTINUATION_PAGES = 600
         const val WRITE_ACTIONS_PER_REQUEST = 50
 
