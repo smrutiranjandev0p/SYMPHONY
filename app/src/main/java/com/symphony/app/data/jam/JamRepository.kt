@@ -387,7 +387,7 @@ class JamRepository @Inject constructor(
 
                 override fun onMessage(webSocket: WebSocket, text: String) {
                     if (attemptId == connectionAttemptId) {
-                        handleIncomingMessage(text)
+                        handleIncomingMessage(text, attemptId)
                     }
                 }
 
@@ -462,7 +462,7 @@ class JamRepository @Inject constructor(
         pendingAction = null
     }
 
-    private fun handleIncomingMessage(text: String) {
+    private fun handleIncomingMessage(text: String, attemptId: Long) {
         try {
             val envelope = json.decodeFromString<JamEnvelope>(text)
             when (envelope.type) {
@@ -612,9 +612,10 @@ class JamRepository @Inject constructor(
                         _notice.value = JamNotice(message, retryAt)
                         if (retryAt > 0L) startCooldown(retryAt)
                     } else {
-                        cancelConnectionTimeouts()
-                        pendingAction = null
-                        _sessionState.value = JamSessionState.Error(message)
+                        // A server rejection ends this pending attempt. Invalidate the
+                        // listener before cancelling the socket so late close/failure
+                        // callbacks cannot replace the actionable error with Disconnected.
+                        failConnectingAttempt(attemptId, message)
                     }
                 }
             }
