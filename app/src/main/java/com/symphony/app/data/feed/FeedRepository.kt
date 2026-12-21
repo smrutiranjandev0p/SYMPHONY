@@ -164,6 +164,11 @@ class FeedRepository @Inject constructor(
 
         val newReleasesDef = async(Dispatchers.IO) { runCatching { innerTube.fetchNewReleases() }.getOrDefault(emptyList()) }
         val chartsDef = async(Dispatchers.IO) { runCatching { innerTube.fetchCharts() }.getOrDefault(emptyList()) }
+        // Additional public chart markets widen Fresh Finds beyond the device's
+        // current country without changing Home's existing regional Charts shelf.
+        val crossMarketChartsDef = async(Dispatchers.IO) {
+            runCatching { innerTube.fetchCrossMarketChartTracks() }.getOrDefault(emptyList())
+        }
         val homeMixesDef = async(Dispatchers.IO) { runCatching { innerTube.fetchHomeMixes() }.getOrDefault(emptyList()) }
         val homeSongsDef = async(Dispatchers.IO) {
             runCatching { innerTube.fetchHomeSongs() }.getOrDefault(emptyList())
@@ -264,6 +269,7 @@ class FeedRepository @Inject constructor(
 
         val releaseCandidates = newReleasesDef.await()
         val charts = chartsDef.await()
+        val crossMarketCharts = crossMarketChartsDef.await()
         val homePlaylists = homeMixesDef.await().filter {
             it.id.startsWith("PL") || it.id.startsWith("RD") || it.id.startsWith("OLAK") || it.id == "LM"
         }
@@ -527,9 +533,17 @@ class FeedRepository @Inject constructor(
             .distinctBy { it.id }.take(15)
 
         val familiarIds = (ytLikedSongs + ytRecentSongs + regularPicks).mapTo(mutableSetOf()) { it.videoId }
-        val freshPool = (discoveryTracks + charts + homeSongs + ytQuickPicks)
+        // Balance cross-market chart hits with the existing personalized and
+        // local discovery candidates. This feeds the existing Fresh Finds
+        // surface (and therefore Flow's current catalogue) without changing
+        // FlowScreen, its player queue, or its pager behaviour.
+        val otherFreshCandidates = (discoveryTracks + charts + homeSongs + ytQuickPicks).shuffled(random)
+        val freshPool = blend(
+            first = crossMarketCharts,
+            second = otherFreshCandidates,
+        )
             .filter { it.videoId.isNotBlank() && it.videoId !in familiarIds }
-            .distinctBy { it.videoId }.shuffled(random)
+            .distinctBy { it.videoId }
         val previousFreshIds = previous?.freshFinds.orEmpty().mapTo(mutableSetOf()) { it.videoId }
         val freshFinds = diversify(
             freshPool.sortedWith(compareBy<YouTubeMusicTrack> { it.videoId in previousFreshIds }
