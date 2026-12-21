@@ -133,15 +133,14 @@ fun FlowScreen(
     var menuTrack by remember { mutableStateOf<YouTubeMusicTrack?>(null) }
     var partyTorchEnabled by remember { mutableStateOf(false) }
     val playback by musicPlayer.stateWithoutProgress.collectAsStateWithLifecycle()
-    // The process-wide player is the source of truth across Home, Flow and
-    // Settings. A Home/library track may not be part of the recommendation
-    // feed, so pin the currently playing YouTube track into Flow's visual
-    // catalogue instead of showing an unrelated first recommendation.
+    // Chart-ranked tracks lead a fresh Flow session so the first swipes surface
+    // current regional hits. The process-wide player remains the source of
+    // truth: keep its current YouTube track pinned, and preserve the live Flow
+    // queue (including radio continuation) once Flow playback has started.
+    val chartVideoIds = remember(state.feedData.charts) {
+        state.feedData.charts.mapTo(mutableSetOf()) { it.videoId }
+    }
     val tracks = remember(state.feedData, playback.current, playback.queue, playback.sourceLabel) {
-        // While Flow owns playback, its live queue is the catalogue—not the
-        // finite Home feed snapshot. Radio continuation appends recommendations
-        // to this queue in the background; observing it here makes those songs
-        // available to manual vertical swipes as soon as they arrive.
         val liveFlowQueue = if (playback.sourceLabel == "Flow") {
             playback.queue.mapNotNull { queued ->
                 queued.videoId?.takeIf(String::isNotBlank)?.let { videoId ->
@@ -161,32 +160,17 @@ fun FlowScreen(
         if (liveFlowQueue.isNotEmpty()) {
             liveFlowQueue
         } else {
-            buildList {
-                addAll(state.feedData.quickPicks)
-                addAll(state.feedData.charts)
-                addAll(state.feedData.freshFinds)
-                addAll(state.feedData.ytRecentSongs)
-                addAll(state.feedData.ytLikedSongs)
-                addAll(state.feedData.becauseYouListenTo?.items.orEmpty())
-                addAll(
-                    state.feedData.nativeShelves.flatMap { shelf ->
-                        shelf.items.filterIsInstance<HomeShelfItem.Track>().map { it.track }
-                    },
+            val currentTrack = playback.current?.takeIf { !it.videoId.isNullOrBlank() }?.let { current ->
+                YouTubeMusicTrack(
+                    videoId = current.videoId!!,
+                    title = current.title,
+                    artist = current.artist,
+                    album = current.album,
+                    artworkUrl = current.artworkUrl,
+                    durationSeconds = current.durationMs?.div(1_000L)?.toInt(),
                 )
-                playback.current?.takeIf { !it.videoId.isNullOrBlank() }?.let { current ->
-                    add(
-                        0,
-                        YouTubeMusicTrack(
-                            videoId = current.videoId!!,
-                            title = current.title,
-                            artist = current.artist,
-                            album = current.album,
-                            artworkUrl = current.artworkUrl,
-                            durationSeconds = current.durationMs?.div(1_000L)?.toInt(),
-                        ),
-                    )
-                }
-            }.filter { it.videoId.isNotBlank() }.distinctBy(YouTubeMusicTrack::videoId)
+            }
+            buildFlowTrackCatalog(state.feedData, currentTrack)
         }
     }
 
@@ -247,6 +231,7 @@ fun FlowScreen(
             FlowPage(
                 track = tracks[page],
                 isPlaying = playback.current?.videoId == tracks[page].videoId && playback.isPlaying,
+                isInCharts = tracks[page].videoId in chartVideoIds,
                 onTogglePlayback = musicPlayer::togglePlayPause,
                 isLiked = tracks[page].toPlayableTrack().toGeneratedTrack().isLikedIn(likedKeys),
                 onToggleLike = { playerViewModel.toggleLiked(tracks[page].toPlayableTrack()) },
@@ -283,6 +268,7 @@ fun FlowScreen(
 private fun FlowPage(
     track: YouTubeMusicTrack,
     isPlaying: Boolean,
+    isInCharts: Boolean,
     onTogglePlayback: () -> Unit,
     isLiked: Boolean,
     onToggleLike: () -> Unit,
@@ -340,6 +326,20 @@ private fun FlowPage(
                 .padding(start = 24.dp, end = 18.dp, bottom = 132.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            if (isInCharts) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = Color.White.copy(alpha = 0.16f),
+                    contentColor = Color.White,
+                ) {
+                    Text(
+                        text = "IN THE CHARTS",
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
             Text(
                 text = track.title,
                 style = MaterialTheme.typography.headlineMedium,
