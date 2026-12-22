@@ -412,7 +412,9 @@ def main() -> int:
 
     adb("shell", "monkey", "-p", PACKAGE, "1")
     wait(18)
-    ensure_device_online(timeout=60)
+    # The Android 16 AVD may need a full framework restart after its first
+    # post-install launch. Allow the same bounded recovery window as cold boot.
+    ensure_device_online(timeout=180)
     ensure_app_foreground("initial Flow launch")
     wait_for_text("Your music, in motion.", "Your music", timeout=45)
     import_demo_music_folder()
