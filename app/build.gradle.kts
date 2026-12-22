@@ -523,10 +523,11 @@ dependencies {
     // Auto to browse the SYMPHONY library and control the same player.
     implementation("androidx.media:media:1.7.0")
 
-    // LGPL-2.1-or-later FFmpeg decoder, matched to the Media3 version.
-    // The upstream AAR requires API 26. Android 7 (API 24/25) stays installable
-    // by omitting the decoder there and falling back to Android's MediaCodec.
-    // It is runtime-only because MusicPlayer loads the optional renderer by name.
+    // Compile against FFmpeg API everywhere because shared source contains optional
+    // decoder capability checks. The AAR is compile-only so its API-26 manifest
+    // requirement is not merged into API 24/25 APKs.
+    compileOnly("io.put:media3-ffmpeg-decoder:1.11.1+2")
+    // Package the LGPL decoder only where the runtime supports its minSdk.
     if (ffmpegDecoderAvailable) {
         runtimeOnly("io.put:media3-ffmpeg-decoder:1.11.1+2")
     }
