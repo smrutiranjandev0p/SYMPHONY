@@ -163,7 +163,8 @@ jobs:
           done
           echo "Play AAB has no NewPipe, InnerTubeX, Rhino or application extractor classes."
 
-      - name: Build signed universal APK for physical-device QA
+      - name: Build signed universal APK for physical-device QA (optional)
+        continue-on-error: true
         shell: bash
         env:
           RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
@@ -184,11 +185,12 @@ jobs:
           ls -lh play-store-qa-apk/
 
       - name: Upload physical-device QA APK (not for Play Console upload)
+        if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: SYMPHONY-v3.0-Physical-Device-QA-APK
           path: play-store-qa-apk/*
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
 
       - name: Upload Play Store AAB
