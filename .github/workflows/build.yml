@@ -73,6 +73,7 @@ jobs:
           --tests 'com.symphony.app.data.music.GlobalChartMixerTest'
           --tests 'com.symphony.app.data.music.InnerTubeMusicMarketOverrideTest'
           --tests 'com.symphony.app.playback.FfmpegCompatTest'
+          --tests 'com.symphony.app.playback.PlaybackToggleActionTest'
           --stacktrace
 
       - name: Upload regression test results
