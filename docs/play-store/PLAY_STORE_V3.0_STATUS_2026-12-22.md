@@ -12,6 +12,16 @@
 
 ## Play edition scope
 
+The Play-specific Flow route is `PlayStoreLocalFlowScreen`, not the direct APK's network-backed discovery screen. It now uses only imported local `GeneratedTrack` items and implements:
+- Vertical swipe between local tracks, with local queue playback and automatic page sync.
+- Full-screen local artwork with the selected border style and saved atmosphere effects.
+- Slow cinematic artwork motion from the selected Flow appearance settings.
+- Favourite toggle, play/pause, and a local-library management sheet.
+- Party Torch, driven by the current local playback audio session and foreground-page state.
+- An empty state that directs first-run users to choose a local folder instead of suggesting online catalogue search/account connection.
+
+The route keeps radio continuation disabled and does not use online catalogue APIs, YouTube extraction, Spotify streaming or cross-market charts.
+
 The Play edition carries the v3.0 Flow presentation (artwork-first vertical cards, selectable artwork borders, configurable atmosphere, favourite control and Party Torch UI) and the updated local playback/settings foundation. The Play edition intentionally does not advertise or bundle the direct APK's online extraction/streaming/download workflow, cross-market Flow chart aggregation, or Jam room/chat surfaces. The store listing remains a local-library music-player listing.
 
 Playback and compatibility work includes Media3 1.11.1, the Media3-matched LGPL FFmpeg decoder with API/page-size guards and platform-codec fallback, and updated loudness/stream alignment. Legacy `lw_*` preferences migrate into the `symphony_*` namespace.
