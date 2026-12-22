@@ -187,6 +187,11 @@ abstract class PrepareNativeBridgeTask : DefaultTask() {
     }
 }
 
+// The io.put Media3 FFmpeg decoder declares minSdk 26. The Play edition
+// targets API 29+, while API 24/25 legacy APK builds omit the optional decoder.
+val configuredMinSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 29
+val ffmpegDecoderAvailable = configuredMinSdk >= 26
+
 android {
     namespace = "com.symphony.app"
     // Run the unit-test source set against the actual Play distribution BuildConfig.
@@ -249,10 +254,11 @@ android {
         applicationId = if (vivoOrigin) "com.tencent.qqmusic" else "com.symphony.app"
         buildConfigField("boolean", "VIVO_ORIGIN", vivoOrigin.toString())
         buildConfigField("boolean", "PLAY_STORE_DISTRIBUTION", "false")
-        minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 29
+        minSdk = configuredMinSdk
+        buildConfigField("boolean", "FFMPEG_DECODER_AVAILABLE", ffmpegDecoderAvailable.toString())
         targetSdk = 36
-        versionCode = 47
-        versionName = "2.6.1"
+        versionCode = 49
+        versionName = "3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         (project.findProperty("targetAbis") as? String)?.let { prop ->
@@ -438,7 +444,8 @@ android {
 
     packaging {
         resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            // Retain the Apache-2.0 and LGPL-2.1 licence texts for the bundled decoder.
+            pickFirsts += "/META-INF/{AL2.0,LGPL2.1}"
         }
         jniLibs {
             useLegacyPackaging = false
@@ -532,24 +539,27 @@ dependencies {
     // running through JIT on first use — a large, zero-code smoothness win
     // for scrolling and animations in release builds.
     implementation(libs.androidx.profileinstaller)
+    // Keep the Android Guava runtime on the patched version (CVE-2026-102554).
+    implementation(libs.guava)
 
     // Native in-app audio playback, background service, system media
     // controls, Bluetooth/headset controls and a MediaController-backed UI.
-    implementation("androidx.media3:media3-exoplayer:1.9.0")
-    implementation("androidx.media3:media3-datasource-okhttp:1.9.0")
-    implementation("androidx.media3:media3-exoplayer-hls:1.9.0")
+    implementation("androidx.media3:media3-exoplayer:1.11.1")
+    implementation("androidx.media3:media3-datasource-okhttp:1.11.1")
+    implementation("androidx.media3:media3-exoplayer-hls:1.11.1")
     // Segmented provider-module path: DASH chunk source + CDM decryption.
     // Pinned to the same 1.9.0 line as exoplayer/hls to avoid binary mismatch.
-    implementation("androidx.media3:media3-exoplayer-dash:1.9.0")
+    implementation("androidx.media3:media3-exoplayer-dash:1.11.1")
     // MediaBrowserServiceCompat/MediaSessionCompat bridge used by Android
     // Auto to browse the SYMPHONY library and control the same player.
     implementation("androidx.media:media:1.7.0")
 
-    // GPLv3 Media3-matched FFmpeg software decoder (distribution must comply).
-    // The renderer factory prefers FFmpeg for every codec it supports so all
-    // devices decode through one deterministic, OEM-bug-free path; platform
-    // decoders remain as automatic fallbacks.
-    implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1")
+    // LGPL-2.1-or-later Media3-matched FFmpeg decoder. Keep its API on the
+    // compile classpath, but package it only on API 26+; Play targets API 29+.
+    compileOnly("io.put:media3-ffmpeg-decoder:1.11.1+2")
+    if (ffmpegDecoderAvailable) {
+        runtimeOnly("io.put:media3-ffmpeg-decoder:1.11.1+2")
+    }
 
     // NIO also backports NewPipe's URL encoder/decoder overloads below API 33.
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.0.4")
