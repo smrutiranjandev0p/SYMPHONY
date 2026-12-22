@@ -162,6 +162,7 @@ def ensure_device_online(timeout: int = 90) -> None:
         if (
             time.time() - started >= 20
             and not adb_server_restart_attempted
+            and not _EMULATOR_RECOVERY_ATTEMPTED
             and ("offline" in last_state.casefold() or "no devices" in last_state.casefold())
         ):
             adb("kill-server", check=False, timeout=8)
