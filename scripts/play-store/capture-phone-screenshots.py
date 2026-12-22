@@ -223,6 +223,39 @@ def click_text(*needles: str, timeout: int = 20) -> bool:
     return False
 
 
+def import_demo_music_folder() -> None:
+    """Use the real Android Storage Access Framework picker to import the staged demo folder."""
+    if any(TRACK.casefold() in value.casefold() for value in visible_ui_text(ui_tree())):
+        return
+
+    if not click_text("Choose a folder", timeout=25):
+        latest = visible_ui_text(ui_tree())
+        raise RuntimeError(f"Local library import button was not visible: {latest[:60]!r}")
+
+    wait(2)
+    # Depending on the Android DocumentsUI starting location, it opens at
+    # Recent or Internal storage. Try the visible Music root first; if the
+    # picker starts at Recent, open Browse / Internal storage explicitly.
+    if not click_text("Music", timeout=7):
+        if not (click_text("Browse", timeout=7) or click_text("Show roots", timeout=4)):
+            click_text("Show internal storage", timeout=4)
+        if not click_text("Internal storage", timeout=10):
+            raise RuntimeError(f"Could not open internal storage in SAF picker: {visible_ui_text(ui_tree())[:60]!r}")
+        if not click_text("Music", timeout=15):
+            raise RuntimeError(f"Music folder not visible in SAF picker: {visible_ui_text(ui_tree())[:60]!r}")
+
+    if not click_text("SYMPHONY", timeout=15):
+        raise RuntimeError(f"SYMPHONY demo folder not visible in SAF picker: {visible_ui_text(ui_tree())[:60]!r}")
+
+    if not click_text("Use this folder", "Select folder", timeout=15):
+        raise RuntimeError(f"SAF folder confirmation button not visible: {visible_ui_text(ui_tree())[:60]!r}")
+    if not click_text("Allow", timeout=12):
+        raise RuntimeError(f"SAF folder access confirmation not visible: {visible_ui_text(ui_tree())[:60]!r}")
+
+    # The app scans/copies the chosen folder before publishing local tracks to Flow.
+    wait_for_text(TRACK, timeout=120, forbidden=("Choose a folder",))
+
+
 def capture(name: str, *expected_text: str, forbidden: tuple[str, ...] = ()) -> None:
     """Save a screenshot only after app foreground and visible-page validation."""
     path = OUT / f"{name}.png"
@@ -282,10 +315,12 @@ def main() -> int:
     ensure_device_online(timeout=60)
     ensure_app_foreground("initial Flow launch")
     wait_for_text("Your music, in motion.", "Your music", timeout=45)
+    import_demo_music_folder()
 
-    # Capture the default Flow surface. All further navigation uses the
-    # accessibility node bounds rather than guessed coordinates.
-    capture("01-flow", "Your music, in motion.", TRACK)
+    # Capture the real local-track Flow surface only after SAF import confirms
+    # the staged track is visible. All further navigation uses accessibility
+    # node bounds rather than guessed coordinates.
+    capture("01-flow", TRACK)
 
     if not click_text("Home"):
         raise RuntimeError("Could not find the Home bottom-navigation control")
