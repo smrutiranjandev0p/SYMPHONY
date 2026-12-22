@@ -47,6 +47,12 @@ The in-app Backup & Restore text says login credentials and session tokens are e
 - The range-transfer race was fixed in commit `f2cd1cca94d79e8ad61e0adfe272dd89021a7699`; regression tests for providers with and without range support were added in commit `6189960602159577c57204736d93dd0b13936387`.
 - Latest corrected-source workflow: [#51025362543](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51025362543), head commit `6189960602159577c57204736d93dd0b13936387`. It must pass the expanded Play unit test suite and all bundle/signature/manifest/DEX gates before merge or upload.
 
+## Genuine Play screenshot validation
+
+- The screenshot workflow runs on both `play-store-v3.0-candidate` and `play-store-release`.
+- It stages a synthetic demo MP3, imports `Music/SYMPHONY` through Android's real Storage Access Framework folder picker, waits for the demo track to appear in Flow, then captures genuine UI screenshots.
+- Candidate screenshot workflow [#51026789902](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51026789902) is queued; use only its validated screenshots if it succeeds.
+
 ## Public privacy policy
 
 - The Party Torch disclosure was corrected in a separate, documentation-only PR [#36](https://github.com/smrutiranjandev0p/SYMPHONY/pull/36) and merged to `main` as `f7bf41444a657b09a7d7bf5278ef05c266d2b59d`.
