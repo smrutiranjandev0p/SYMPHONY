@@ -39,10 +39,10 @@ class ScrobblerPreferences @Inject constructor(
     private val dataStore: DataStore<Preferences>,
 ) {
     private object Keys {
-        val ENABLED = booleanPreferencesKey("lw_scrobbler_enabled")
-        val SUBMIT_NOW_PLAYING = booleanPreferencesKey("lw_scrobbler_now_playing")
-        val PERCENT = intPreferencesKey("lw_scrobbler_percent")
-        val PACKAGES = stringSetPreferencesKey("lw_scrobbler_packages")
+        val ENABLED = booleanPreferencesKey("symphony_scrobbler_enabled")
+        val SUBMIT_NOW_PLAYING = booleanPreferencesKey("symphony_scrobbler_now_playing")
+        val PERCENT = intPreferencesKey("symphony_scrobbler_percent")
+        val PACKAGES = stringSetPreferencesKey("symphony_scrobbler_packages")
     }
 
     val settings: Flow<ScrobblerSettings> = dataStore.data
