@@ -285,10 +285,7 @@ internal fun MusicPlayer.recomputeUsbExclusivePref() {
             }
         }.getOrDefault(false)
         // Bundled FFmpeg decodes the E-AC-3 core of JOC streams on any device.
-        val ffmpeg = FfmpegCompat.isUsable && runCatching {
-            androidx.media3.decoder.ffmpeg.FfmpegLibrary.isAvailable() &&
-                androidx.media3.decoder.ffmpeg.FfmpegLibrary.supportsFormat(MimeTypes.AUDIO_E_AC3)
-        }.getOrDefault(false)
+        val ffmpeg = FfmpegCompat.supportsFormat(MimeTypes.AUDIO_E_AC3)
         android.util.Log.i("MusicPlayer", "[ATMOS] decoder availability platform=$platform ffmpeg=$ffmpeg")
         platform || ffmpeg
     }
