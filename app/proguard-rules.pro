@@ -8,6 +8,10 @@
 
 -keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod
 
+# Media3 FFmpeg is an optional runtime dependency, loaded by class name from
+# MusicPlayer. Preserve its class names and constructor when present in API 26+ builds.
+-keep class androidx.media3.decoder.ffmpeg.** { *; }
+
 # JNI exports use the Kotlin class and method names verbatim.
 -keep class com.symphony.app.playback.NativeAudioEngine { *; }
 -keep class com.symphony.app.data.lossless.NativeSecrets { *; }
