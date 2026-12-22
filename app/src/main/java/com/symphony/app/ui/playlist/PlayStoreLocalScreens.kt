@@ -75,6 +75,7 @@ import com.symphony.app.playback.rhythm.FluidRhythmEngine
 import com.symphony.app.playback.toPlayableTrack
 import com.symphony.app.ui.feed.FlowAtmosphereOverlay
 import com.symphony.app.ui.feed.FlowPartyTorch
+import com.symphony.app.ui.feed.flowCinematicMotion
 import com.symphony.app.ui.player.LocalMusicPlayer
 import com.symphony.app.ui.player.PlayerViewModel
 import com.symphony.app.ui.settings.SettingsViewModel
@@ -239,7 +240,14 @@ fun PlayStoreLocalFlowScreen(
                         model = track.artworkUrl,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize().alpha(0.94f),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .flowCinematicMotion(
+                                enabled = atmosphereSettings.enabled &&
+                                    FlowAtmosphereEffect.CINEMATIC_MOTION in atmosphereSettings.effects,
+                                isCurrentPage = isCurrentPage,
+                            )
+                            .alpha(0.94f),
                     )
                 } else {
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant))
