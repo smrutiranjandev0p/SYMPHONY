@@ -1,16 +1,9 @@
-name: Capture SYMPHONY Play Store phone screenshots
+name: Optional - Capture SYMPHONY Play Store phone screenshots
 
+# Hosted Android 16/QEMU screenshot capture is intentionally opt-in.
+# Release build, tests and bundle validation run in play-store-aab.yml instead.
 on:
-  push:
-    branches:
-      - play-store-release
-      - play-store-v3.0-candidate
-    paths:
-      - "app/**"
-      - "audio/**"
-      - "gradle/**"
-      - ".github/workflows/play-store-screenshots.yml"
-      - "scripts/play-store/capture-phone-screenshots.py"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -21,7 +14,7 @@ concurrency:
 
 jobs:
   capture:
-    name: Capture genuine Android 16 phone screenshots
+    name: Optional Android 16 emulator screenshot capture
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
