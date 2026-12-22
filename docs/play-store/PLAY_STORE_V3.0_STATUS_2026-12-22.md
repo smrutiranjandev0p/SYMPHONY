@@ -120,3 +120,19 @@ Before any AAB upload:
 4. Review the exact replacement AAB in Play Console App Bundle Explorer and test it through Internal testing before any closed or production release.
 
 No Google Play AAB upload, testing-track rollout, production submission or publication is claimed by this status note.
+
+
+## Final Play branch verification — 22 December 2026 (latest)
+
+- Latest Play release source commit: `4a3271b7185bd48b7bf37acf7467adb177b21077`.
+- Release AAB workflow [#51038939390](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51038939390) completed successfully.
+- Exact artifact: `SYMPHONY-v3.0-Play-Store-AAB`, artifact ID `17538727894`; size 30,648,956 bytes.
+- Independently downloaded AAB SHA-256: `9dbab4959e0a88c4a49ca7960cdf8df47b25cf5f5a67459b18655ea7e2483fd6`. The downloaded AAB matches the archive's embedded SHA-256 manifest byte-for-byte; `jarsigner -verify` exits 0.
+- Unit-test report artifact `17540025198`: 188 XML suites, 1,260 tests, zero failures, zero errors, zero skipped.
+- CI passed bundletool validation, manifest/version checks, pinned upload-signing certificate fingerprint match, signed bundle metadata, and Play variant DEX exclusion scan.
+- Latest app source remains `play-store-release`; `main` and the public direct APK distribution path were not modified by this Play-only release build.
+- Emulator screenshot workflow [#51038939463](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51038939463) failed after Android 16 reported ADB device state `device` but repeatedly returned empty shell probes. QEMU remained alive and boot logs reported boot completion; this is an ADB shell transport failure, not evidence of an app crash.
+- Screenshot harness fix commit `5478221a3bc9ffbb9040a958626326a6c14fcb89` disables PTY allocation for non-interactive `adb shell` commands. Retest [#51047341579](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51047341579) is the current screenshot attempt. Accept no screenshots until the run succeeds and the captured PNGs are inspected.
+- No Google Play Console AAB upload, internal/closed-test rollout, production access application, review submission, or public publication has been performed.
+- The Play Console audit dated 3 December 2026 remains the last verified Console state. It records incomplete listing graphics/screenshots, support contact, Data Safety, IARC rating, target audience, policy declarations, registered Play App Signing certificate comparison, and testing-track setup. Recheck the Console before treating any of these as complete.
+- For the personal developer account created after 13 November 2023, Google requires at least 12 closed testers opted in continuously for 14 days before applying for production access. See [Google Play's official testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465).
