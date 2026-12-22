@@ -1,5 +1,8 @@
 # Minimal Play-only rules; APK extractor retention rules are not inherited.
 -keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod
+# The LGPL Media3 FFmpeg renderer is loaded reflectively; keep it in the minified AAB.
+-keep class androidx.media3.decoder.ffmpeg.** { *; }
+
 -keep class com.symphony.app.playback.NativeAudioEngine { *; }
 -keep class com.symphony.app.data.lossless.NativeSecrets { *; }
 
