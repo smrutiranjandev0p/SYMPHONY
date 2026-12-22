@@ -187,6 +187,11 @@ abstract class PrepareNativeBridgeTask : DefaultTask() {
     }
 }
 
+// The optional Media3 FFmpeg decoder declares minSdk 26. Android 7 legacy builds
+// intentionally omit it and use the platform MediaCodec decoder instead.
+val configuredMinSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 29
+val ffmpegDecoderAvailable = configuredMinSdk >= 26
+
 android {
     namespace = "com.symphony.app"
     // Android 17 / API 37.0; CI installs the 37.0 SDK package and aliases it for AGP.
@@ -246,7 +251,8 @@ android {
     defaultConfig {
         applicationId = if (vivoOrigin) "com.tencent.qqmusic" else "com.symphony.app"
         buildConfigField("boolean", "VIVO_ORIGIN", vivoOrigin.toString())
-        minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 29
+        minSdk = configuredMinSdk
+        buildConfigField("boolean", "FFMPEG_DECODER_AVAILABLE", ffmpegDecoderAvailable.toString())
         targetSdk = 36
         versionCode = 48
         versionName = "3.0"
@@ -518,10 +524,12 @@ dependencies {
     implementation("androidx.media:media:1.7.0")
 
     // LGPL-2.1-or-later FFmpeg decoder, matched to the Media3 version.
-    // The renderer factory prefers FFmpeg for every codec it supports so all
-    // devices decode through one deterministic, OEM-bug-free path; platform
-    // decoders remain as automatic fallbacks.
-    implementation("io.put:media3-ffmpeg-decoder:1.11.1+2")
+    // The upstream AAR requires API 26. Android 7 (API 24/25) stays installable
+    // by omitting the decoder there and falling back to Android's MediaCodec.
+    // It is runtime-only because MusicPlayer loads the optional renderer by name.
+    if (ffmpegDecoderAvailable) {
+        runtimeOnly("io.put:media3-ffmpeg-decoder:1.11.1+2")
+    }
 
     // NIO also backports NewPipe's URL encoder/decoder overloads below API 33.
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.0.4")
