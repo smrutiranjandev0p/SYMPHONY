@@ -60,7 +60,9 @@ The in-app Backup & Restore text says login credentials and session tokens are e
 
 - The screenshot workflow runs on both `play-store-v3.0-candidate` and `play-store-release`.
 - It stages a synthetic demo MP3, imports `Music/SYMPHONY` through Android's real Storage Access Framework folder picker, waits for the demo track to appear in Flow, then captures genuine UI screenshots.
-- Candidate screenshot workflow [#51026789902](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51026789902) is queued; use only its validated screenshots if it succeeds.
+- First capture attempt [#51026789902](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51026789902) successfully installed and validated the exact signed Play AAB, but the Android emulator/QEMU process exited immediately after the real SAF folder-picker button was tapped. No screenshot PNGs were produced; diagnostics artifact `17533303897` records `no devices/emulators found` and no QEMU process.
+- Recovery changes: commits `4d95315e1f34ea9dec72ff82b42372d9a0f753c6` and `269316106f475956a12c050401af368fcf15a85f` add one automatic relaunch of the existing AVD without wiping its app data, relaunch the app, retry the complete SAF import flow once, and avoid restarting the ADB server during QEMU recovery.
+- Latest screenshot retry: [#51029843501](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51029843501), currently running on candidate commit `269316106f475956a12c050401af368fcf15a85f`. Only validated PNGs from a successful run may be used in the Play listing.
 
 ## Public privacy policy
 
@@ -77,9 +79,13 @@ The in-app Backup & Restore text says login credentials and session tokens are e
 
 ## Latest corrected v3.0 CI status
 
-- Candidate AAB workflow [#51026201203](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51026201203), app source commit `a909b0e086daa3b4b762e4c856ee71018866ef3c`, has passed APK-source compilation, the full Play unit-test suite, unit-test report upload and Play runtime dependency-boundary validation.
-- The signed Play AAB build step is now running, followed by pinned Google bundletool, merged manifest/updater, signer metadata and DEX checks. Do not use an older artifact.
-- Candidate screenshot workflow [#51026789902](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51026789902) has completed emulator setup and is building the exact signed Play variant before installation and SAF-backed screenshot capture.
+- Candidate AAB workflow [#51026201203](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51026201203), app source commit `a909b0e086daa3b4b762e4c856ee71018866ef3c`, completed successfully. All 18 workflow steps passed: APK-source compilation, all Play unit tests, runtime dependency boundary, signed AAB build, pinned Google bundletool validation, merged manifest/updater flag, signer metadata and DEX exclusion scan.
+- AAB artifact: `SYMPHONY-v3.0-Play-Store-AAB`, GitHub artifact ID `17534236447`, 30,648,932 bytes.
+- AAB SHA-256: `b0737cda1127262e62e432d5f0a7a69ae8aa61a67343d8f0149f9cdb83e13950`.
+- Local archive/checksum verification succeeded; `jarsigner -verify` succeeded. Signer SHA-256 is `E0:19:03:AD:C2:15:8F:7B:23:A9:BA:EA:9B:6B:B3:4D:DC:FC:C7:84:8F:F1:5B:27:6F:F5:0C:0B:A5:8E:95:A8`, matching the documented existing public v2.6 APK certificate and verified code-46 baseline. The Google-held Play App Signing certificate still needs its separate Console check.
+- The only files changed between AAB source commit `a909b0e` and the then-current candidate HEAD are screenshot workflow/script and release documentation; no app source file changed after the passed build.
+- Screenshot workflow #51026789902 failed only in the emulator runtime after the SAF picker opened; no PNG artifact was produced. One-time QEMU restart/SAF retry fixes are being tested by [#51029843501](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51029843501).
+- PR #35 remains open and mergeable, not merged. No Play Console upload or rollout has been performed.
 
 ## Google Play Console gates
 
