@@ -1,5 +1,14 @@
 # SYMPHONY Changelog
 
+## [3.0] - 2026-12-22
+
+### Reliability and Google Play edition
+- **Jam connection reliability:** Ported bounded WebSocket connection handling from the main release: 60-second cold-start handshake timeout, 15-second room-confirmation timeout, checked room-request sends, stale socket callback protection, and actionable retry errors.
+- **Play distribution boundary:** The Google Play variant remains focused on user-owned local audio. Online YouTube Music chart aggregation and third-party stream extraction are not enabled in this build; the direct APK distribution remains a separate product path.
+- **Play bundle metadata:** Keep `versionName 3.0`, increment Android `versionCode` to `50`, and retain `targetSdk 36`.
+
+---
+
 ## [2.6] - 2026-12-01
 
 ### Added and changed
