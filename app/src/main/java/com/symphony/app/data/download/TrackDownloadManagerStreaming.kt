@@ -875,10 +875,9 @@ internal fun TrackDownloadManager.isAtmosCapableDevice(): Boolean = runCatching 
                     type.equals("audio/ac3", ignoreCase = true)
             }
         }
-        val ffmpeg = com.symphony.app.playback.FfmpegCompat.isUsable && runCatching {
-            androidx.media3.decoder.ffmpeg.FfmpegLibrary.isAvailable() &&
-                androidx.media3.decoder.ffmpeg.FfmpegLibrary.supportsFormat(androidx.media3.common.MimeTypes.AUDIO_E_AC3)
-        }.getOrDefault(false)
+        val ffmpeg = com.symphony.app.playback.FfmpegCompat.supportsFormat(
+            androidx.media3.common.MimeTypes.AUDIO_E_AC3,
+        )
         if (decoder || ffmpeg) return@runCatching true
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S_V2) {
             val am = context.getSystemService(AudioManager::class.java)
