@@ -31,9 +31,9 @@ The in-app Backup & Restore text says login credentials and session tokens are e
 - Earlier corrected navigation-preference CI: [run #51018509527](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51018509527) passed its 1,257 Play unit tests, runtime dependency boundary, signed AAB build, bundletool validation, manifest, signature and DEX checks.
 - That run produced artifact `17531101095`, but it predates the backup privacy correction and is **superseded — do not upload it**.
 - Backup fix commit: `97a448246a72c1f01342f67dda6a6d56967dc1eb`.
-- Backup regression-test commits: `982c34c1278ecf9213a21efb021679079f61030d` and `22275d6b4751a0e60ae59829ac58049fcf212449` (additional YouTube channel delegation and page-ID token coverage).
-- The first backup-regression workflow [#51021478281](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51021478281) was automatically cancelled when the expanded YouTube-token regression test was pushed.
-- Freshest corrected-source workflow: [run #51022569720](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51022569720), commit `22275d6b4751a0e60ae59829ac58049fcf212449`. It includes tests for YouTube cookies, channel delegation/page-ID tokens, Spotify cookies/tokens, Last.fm, ListenBrainz and Libre.fm credentials. Its final test/build status and replacement AAB must be checked before merge or upload.
+- Backup regression-test commits: `982c34c1278ecf9213a21efb021679079f61030d` and `22275d6b4751a0e60ae59829ac58049fcf212449`, plus `0f63ae823fedfb02eebe57977c85b64f95dd6310` for failed-restore rollback preserving existing credentials.
+- Backup-regression workflows [#51021478281](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51021478281) and [#51022569720](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51022569720) were automatically cancelled as further regression coverage was added.
+- Freshest corrected-source workflow: [run #51022961787](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51022961787), commit `0f63ae823fedfb02eebe57977c85b64f95dd6310`. It tests YouTube cookies, channel delegation/page-ID tokens, Spotify cookies/tokens, Last.fm, ListenBrainz and Libre.fm credentials, plus rollback preservation after a failed restore. Its final test/build status and replacement AAB must be checked before merge or upload.
 
 ## Google Play Console gates
 
