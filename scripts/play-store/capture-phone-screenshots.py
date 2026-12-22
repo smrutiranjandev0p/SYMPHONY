@@ -315,7 +315,7 @@ def main() -> int:
         encoding="utf-8",
     )
     (OUT / "CAPTURE-NOTES.txt").write_text(
-        "SYMPHONY Play edition v2.6.1 (versionCode 47)\n"
+        "SYMPHONY Play edition v3.0 (versionCode 49)\n"
         "Captured on a clean Android 16 / API 36 Pixel 6 emulator.\n"
         "All four images were checked against the resumed SYMPHONY activity before and after capture.\n"
         "Each destination was checked through Android accessibility text before its PNG was saved.\n"
