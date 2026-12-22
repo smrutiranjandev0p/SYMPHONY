@@ -139,7 +139,7 @@ jobs:
             echo "::error::AAB signer $ACTUAL_SIGNER_SHA256 does not match the current pinned upload certificate signer $EXPECTED_SIGNER_SHA256"
             exit 1
           fi
-          echo "AAB signer certificate matches the published v2.6 APK."
+          echo "AAB signer certificate matches the pinned prior-release fingerprint."
           mkdir -p play-store-output
           VERSION_NAME=$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)"/\1/p' app/build.gradle.kts | head -n1)
           test -n "$VERSION_NAME" || { echo "::error::Could not read versionName"; exit 1; }
