@@ -1,0 +1,47 @@
+# SYMPHONY Google Play v3.0 readiness — 22 December 2026
+
+## Candidate identity
+
+- App: SYMPHONY — Music Player
+- Package: `com.symphony.app`
+- Play version: `3.0` / `versionCode 49`
+- Target SDK: 36; compile SDK: 37
+- Candidate branch: `play-store-v3.0-candidate`
+- Release-preparation PR: [#35 — SYMPHONY Play Store v3.0](https://github.com/smrutiranjandev0p/SYMPHONY/pull/35)
+- Public direct APK release: v3.0 / `versionCode 48`; separate from the Play build.
+
+## Play edition scope
+
+The Play edition carries the v3.0 Flow presentation (artwork-first vertical cards, selectable artwork borders, configurable atmosphere, favourite control and Party Torch UI) and the updated local playback/settings foundation. The Play edition intentionally does not advertise or bundle the direct APK's online extraction/streaming/download workflow, cross-market Flow chart aggregation, or Jam room/chat surfaces. The store listing remains a local-library music-player listing.
+
+Playback and compatibility work includes Media3 1.11.1, the Media3-matched LGPL FFmpeg decoder with API/page-size guards and platform-codec fallback, and updated loudness/stream alignment. Legacy `lw_*` preferences migrate into the `symphony_*` namespace.
+
+## Backup privacy correction
+
+The in-app Backup & Restore text says login credentials and session tokens are excluded. The v3.0 candidate briefly diverged from that promise by including them in plain JSON exports. The candidate has now been corrected:
+
+- JSON backup exports redact reusable Last.fm, ListenBrainz, Libre.fm, YouTube Music and Spotify credentials/cookies.
+- Restore also discards sensitive keys from older `lw_*` backups.
+- The optional keep-current-session path only retains credentials already on the device.
+- Failed restore rollback uses an in-memory snapshot, so restoring a file does not log the user out if rollback is needed.
+- Regression tests cover export redaction, normal import, legacy import and keep-current-session behavior.
+
+## CI and artifact state
+
+- Earlier corrected navigation-preference CI: [run #51018509527](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51018509527) passed its 1,257 Play unit tests, runtime dependency boundary, signed AAB build, bundletool validation, manifest, signature and DEX checks.
+- That run produced artifact `17531101095`, but it predates the backup privacy correction and is **superseded — do not upload it**.
+- Backup fix commit: `97a448246a72c1f01342f67dda6a6d56967dc1eb`.
+- Backup regression-test commit: `982c34c1278ecf9213a21efb021679079f61030d`.
+- Fresh corrected-source workflow: [run #51021478281](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51021478281). Its final test/build status and replacement AAB must be checked before merge or upload.
+
+## Google Play Console gates
+
+The last documented Console audit (3 December 2026) recorded the app record and basic listing fields as created, but Data Safety, content rating, target audience, real device screenshots and some contact/listing details still incomplete. Play App Signing enrollment was shown as “In use”, but the actual Classical app-signing fingerprint had not been copied and compared with the existing direct APK certificate.
+
+Before any AAB upload:
+1. Read the registered Play App Signing certificate in Play Console and compare it with the verified upload/build certificate and existing APK update path.
+2. Complete Data Safety, content rating, target audience, app access, permissions and other required declarations from the exact Play build and its data flows; do not guess.
+3. Upload genuine screenshots and complete the listing/support contact details.
+4. Review the exact replacement AAB in Play Console App Bundle Explorer and test it through Internal testing before any closed or production release.
+
+No Google Play AAB upload, testing-track rollout, production submission or publication is claimed by this status note.
