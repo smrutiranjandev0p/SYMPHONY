@@ -3537,33 +3537,37 @@ class MusicPlayer @Inject constructor(
     }
 
     fun togglePlayPause() = onMain {
-        if (isCasting) {
-            if (_state.value.isPlaying || _state.value.isBuffering) pause() else resume()
-            return@onMain
-        }
-        if (playRequest?.isActive == true && _state.value.isBuffering) {
-            pause()
-            return@onMain
-        }
-        // A tap while the keep-alive re-resolve is backing off means "now":
-        // nudge the loop instead of pausing a track that is already stopped
-        // by a dead stream and visibly restoring.
-        if (playbackRecoveryJob?.isActive == true && _state.value.isBuffering) {
-            recoveryRetryNow = true
-            resume()
-            return@onMain
-        }
+        val snapshot = _state.value
         val holdingUsb = exclusiveUsbOutput.isActive() && !exclusiveUsbOutput.isPaused()
         val isPlayerActive = playerDelegate.isInitialized() &&
             player.playbackState != Player.STATE_IDLE &&
             player.playbackState != Player.STATE_ENDED &&
             player.playerError == null &&
-            _state.value.error == null &&
+            snapshot.error == null &&
             (player.isPlaying || player.playWhenReady)
-        val playing = (_state.value.isPlaying && _state.value.error == null) ||
-            isPlayerActive ||
-            holdingUsb
-        if (playing) pause() else resume()
+
+        // Decide from the actual transport before considering a stalled
+        // recovery retry. Recovery can leave the presentation state buffering
+        // while an owned deck is still rendering; a Pause tap must never be
+        // interpreted as another Resume in that state.
+        when (
+            playbackToggleAction(
+                isCasting = isCasting,
+                stateIsPlaying = snapshot.isPlaying && snapshot.error == null,
+                stateIsBuffering = snapshot.isBuffering,
+                playRequestActive = playRequest?.isActive == true,
+                recoveryActive = playbackRecoveryJob?.isActive == true,
+                playerTransportActive = isPlayerActive,
+                usbTransportActive = holdingUsb,
+            )
+        ) {
+            PlaybackToggleAction.PAUSE -> pause()
+            PlaybackToggleAction.RESUME -> resume()
+            PlaybackToggleAction.RETRY_RECOVERY -> {
+                recoveryRetryNow = true
+                resume()
+            }
+        }
     }
 
     @MainThread
