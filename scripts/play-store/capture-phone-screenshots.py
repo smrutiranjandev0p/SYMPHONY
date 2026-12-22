@@ -425,7 +425,7 @@ def main() -> int:
     if not click_text("Home"):
         raise RuntimeError("Could not find the Home bottom-navigation control")
     ensure_app_foreground("Home navigation")
-    capture("02-home", "Recent", forbidden=("Loading your listening history",))
+    capture("02-home", "View genres", forbidden=("Loading your listening history",))
 
     if not click_text("Library"):
         raise RuntimeError("Could not find the Library bottom-navigation control")
@@ -450,7 +450,7 @@ def main() -> int:
         encoding="utf-8",
     )
     (OUT / "CAPTURE-NOTES.txt").write_text(
-        "SYMPHONY Play edition v3.0 (versionCode 49)\n"
+        "SYMPHONY Play edition v3.0 (versionCode 50)\n"
         "Captured on a clean Android 16 / API 36 Pixel 6 emulator.\n"
         "All four images were checked against the resumed SYMPHONY activity before and after capture.\n"
         "Each destination was checked through Android accessibility text before its PNG was saved.\n"
