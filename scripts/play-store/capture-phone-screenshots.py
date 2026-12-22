@@ -449,10 +449,11 @@ def main() -> int:
     adb("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS", check=False)
 
     launch_app_and_wait(timeout=180)
+    # launch_app_and_wait already confirms a responsive Android shell and a
+    # live SYMPHONY process. Do not run emulator recovery again here: on some
+    # Android 16 hosted runners the QEMU PID probe races process startup and
+    # can relaunch the AVD immediately after the app has opened.
     wait(18)
-    # The Android 16 AVD may need a full framework restart after its first
-    # post-install launch. Allow the same bounded recovery window as cold boot.
-    ensure_device_online(timeout=180)
     ensure_app_foreground("initial Flow launch")
     wait_for_text("Your music, in motion.", "Your music", timeout=45)
     import_demo_music_folder()
