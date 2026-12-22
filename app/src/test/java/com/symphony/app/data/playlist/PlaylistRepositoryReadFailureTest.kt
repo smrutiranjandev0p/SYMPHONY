@@ -6,9 +6,11 @@ import com.symphony.app.data.local.db.SavedPlaylistEntity
 import com.symphony.app.data.music.InnerTubeMusicApi
 import com.symphony.app.util.FileExportHelper
 import io.mockk.coEvery
+import io.mockk.coAnswers
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -20,6 +22,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Regression tests for the public-mirror fallback in
@@ -124,6 +127,45 @@ class PlaylistRepositoryReadFailureTest {
 
         assertTrue("save must not proceed without a trustworthy read", failure is IllegalStateException)
         coVerify(exactly = 0) { dao.upsert(any()) }
+    }
+
+    /** A mutation during the initial Room read must not be lost before the
+     *  flow subscribes to its change signal. The next emission must contain
+     *  the mutation, rather than leaving the UI on the stale first snapshot. */
+    @Test
+    fun playlistsFlowReplaysMutationThatArrivesDuringInitialRead() = runTest {
+        val initialReadStarted = CompletableDeferred<Unit>()
+        val releaseInitialRead = CompletableDeferred<Unit>()
+        val readCount = AtomicInteger(0)
+        val updatedEntity = playlistEntity.copy(isPinned = true)
+        coEvery { dao.getAll() } coAnswers {
+            if (readCount.getAndIncrement() == 0) {
+                initialReadStarted.complete(Unit)
+                releaseInitialRead.await()
+                listOf(playlistEntity)
+            } else {
+                listOf(updatedEntity)
+            }
+        }
+        coEvery { dao.getById(playlistEntity.id) } returns playlistEntity
+        coEvery { publicMirror.writeFromDatabase() } returns Result.success(Unit)
+
+        val emissions = mutableListOf<List<SavedPlaylist>>()
+        val collector = scope.launch { repository.playlists.collect { emissions += it } }
+
+        withTimeout(10_000) { initialReadStarted.await() }
+        // setPinned persists and emits a change while the first getAll() is
+        // suspended, before playlists starts collecting the SharedFlow.
+        repository.setPinned(playlistEntity.id, pinned = true)
+        releaseInitialRead.complete(Unit)
+
+        withTimeout(10_000) {
+            while (emissions.none { rows -> rows.any { it.id == playlistEntity.id && it.isPinned } }) {
+                kotlinx.coroutines.delay(10)
+            }
+        }
+        assertTrue("the updated database snapshot must reach the collector", emissions.size >= 2)
+        collector.cancel()
     }
 
     /** A failed re-read must not tear down the playlists flow (UI + the YT

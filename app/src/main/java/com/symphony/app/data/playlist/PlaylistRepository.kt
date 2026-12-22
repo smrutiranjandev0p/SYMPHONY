@@ -98,7 +98,11 @@ class PlaylistRepository @Inject constructor(
     private val innerTube: InnerTubeMusicApi,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
-    private val _changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    // Replay the latest invalidation to collectors that subscribe while an
+    // initial Room read is still running. Without replay, a write that lands
+    // between getAll() and changes.collect() can leave screens showing a stale
+    // snapshot (notably the Play Store local-only Flow after first folder import).
+    private val _changes = MutableSharedFlow<Unit>(replay = 1, extraBufferCapacity = 1)
     val changes = _changes.asSharedFlow()
     private val likedSongsMutex = Mutex()
     private val saveMutex = Mutex()
