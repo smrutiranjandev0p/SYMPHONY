@@ -28,7 +28,13 @@ def command(args: list[str], *, check: bool = True, text: bool = True, timeout: 
 
 
 def adb(*args: str, check: bool = True, timeout: float = 45.0):
-    return command([ADB, *args], check=check, timeout=timeout)
+    # Android 16 emulator shell sessions were intermittently returning empty
+    # output while the transport still reported "device". Disable PTY allocation
+    # for deterministic non-interactive commands (getprop, uiautomator, screencap).
+    command_args = [ADB, *args]
+    if args and args[0] == "shell" and (len(args) < 2 or args[1] != "-T"):
+        command_args = [ADB, "shell", "-T", *args[1:]]
+    return command(command_args, check=check, timeout=timeout)
 
 
 _EMULATOR_RECOVERY_ATTEMPTED = False
