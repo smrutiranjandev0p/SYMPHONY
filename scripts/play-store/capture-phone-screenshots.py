@@ -103,32 +103,35 @@ def _emulator_pid_alive() -> bool:
     return False
 
 
-def ensure_device_online(timeout: int = 90) -> None:
-    """Recover the ADB server, but never silently launch a replacement emulator."""
+def ensure_device_online(timeout: int = 180) -> None:
+    """Wait for Android shell readiness and recover an offline emulator transport safely."""
     deadline = time.time() + timeout
     started = time.time()
     last_state = "unknown"
     last_probe_error = ""
-    offline_reconnect_attempted = False
+    last_reconnect_at = 0.0
     adb_server_restart_attempted = False
     shell_probe_failures = 0
     adb("start-server", check=False, timeout=8)
 
     while time.time() < deadline:
+        now = time.time()
         state = adb("get-state", check=False, timeout=8)
         last_state = (state.stdout or state.stderr or "unknown").strip()
+        state_lower = last_state.casefold()
+        qemu_alive = _emulator_pid_alive()
 
         if state.returncode == 0 and last_state == "device":
             try:
-                boot = adb("shell", "getprop", "sys.boot_completed", check=False, timeout=15)
+                boot = adb("shell", "getprop", "sys.boot_completed", check=False, timeout=20)
                 if boot.returncode == 0 and (boot.stdout or "").strip() == "1":
-                    writable = adb("shell", "test", "-w", "/data/local/tmp", check=False, timeout=15)
+                    writable = adb("shell", "test", "-w", "/data/local/tmp", check=False, timeout=20)
                     if writable.returncode == 0:
                         global _EMULATOR_RECOVERY_SUCCEEDED, _EMULATOR_RECOVERY_APP_LAUNCHED
                         if _EMULATOR_RECOVERY_ATTEMPTED:
                             _EMULATOR_RECOVERY_SUCCEEDED = True
                             if not _EMULATOR_RECOVERY_APP_LAUNCHED:
-                                adb("shell", "monkey", "-p", PACKAGE, "1", check=False, timeout=15)
+                                adb("shell", "monkey", "-p", PACKAGE, "1", check=False, timeout=20)
                                 time.sleep(10)
                                 _EMULATOR_RECOVERY_APP_LAUNCHED = True
                         return
@@ -139,43 +142,57 @@ def ensure_device_online(timeout: int = 90) -> None:
                 last_probe_error = str(exc)
 
             shell_probe_failures += 1
-            if (
-                shell_probe_failures >= 3
-                and time.time() - started >= 8
-                and not adb_server_restart_attempted
-                and not _EMULATOR_RECOVERY_ATTEMPTED
-            ):
-                adb("kill-server", check=False, timeout=8)
-                adb("start-server", check=False, timeout=8)
-                adb_server_restart_attempted = True
-                print("ADB recovery: restarted host ADB server after repeated closed shell probes")
+            # If QEMU exited, relaunch the same AVD once. Do not kill the ADB
+            # server first: doing so during Android 16 boot can strand the new
+            # emulator in an offline transport state.
+            if not qemu_alive and not _EMULATOR_RECOVERY_ATTEMPTED:
+                _restart_emulator_once()
+                last_reconnect_at = 0.0
+            elif shell_probe_failures >= 6 and now - last_reconnect_at >= 8:
+                adb("reconnect", "offline", check=False, timeout=8)
+                last_reconnect_at = now
             time.sleep(2)
             continue
 
         shell_probe_failures = 0
-        if (
-            time.time() - started >= 3
-            and not _emulator_pid_alive()
-            and not _EMULATOR_RECOVERY_ATTEMPTED
-            and ("no devices" in last_state.casefold() or "unknown" in last_state.casefold())
-        ):
-            adb("start-server", check=False, timeout=8)
-            _restart_emulator_once()
+        if "offline" in state_lower:
+            # ADB may retain a stale transport after QEMU recovers. Retry the
+            # offline transport periodically instead of treating one reconnect
+            # attempt as final.
+            if not qemu_alive and not _EMULATOR_RECOVERY_ATTEMPTED and now - started >= 5:
+                _restart_emulator_once()
+                last_reconnect_at = 0.0
+            if now - last_reconnect_at >= 8:
+                adb("reconnect", "offline", check=False, timeout=8)
+                last_reconnect_at = now
+            time.sleep(2)
+            continue
 
-        if "offline" in last_state.casefold() and not offline_reconnect_attempted:
-            adb("reconnect", "offline", check=False, timeout=8)
-            offline_reconnect_attempted = True
+        if ("no devices" in state_lower or "unknown" in state_lower or state.returncode != 0):
+            if not qemu_alive and not _EMULATOR_RECOVERY_ATTEMPTED and now - started >= 5:
+                adb("start-server", check=False, timeout=8)
+                _restart_emulator_once()
+                last_reconnect_at = 0.0
+            elif now - last_reconnect_at >= 8:
+                adb("start-server", check=False, timeout=8)
+                last_reconnect_at = now
 
+        # A single delayed host-server restart is a last resort only when the
+        # emulator process is alive but no shell can be opened for a full minute.
+        # Immediately request reconnection afterwards.
         if (
-            time.time() - started >= 20
+            now - started >= 60
             and not adb_server_restart_attempted
             and not _EMULATOR_RECOVERY_ATTEMPTED
-            and ("offline" in last_state.casefold() or "no devices" in last_state.casefold())
+            and qemu_alive
+            and shell_probe_failures >= 10
         ):
             adb("kill-server", check=False, timeout=8)
             adb("start-server", check=False, timeout=8)
+            adb("reconnect", "offline", check=False, timeout=8)
             adb_server_restart_attempted = True
-            print("ADB recovery: restarted host ADB server for a stale emulator transport")
+            last_reconnect_at = now
+            print("ADB recovery: one delayed host-server restart after the emulator remained alive but shell-inaccessible")
 
         time.sleep(2)
 
@@ -185,7 +202,7 @@ def ensure_device_online(timeout: int = 90) -> None:
         f"last state={last_state!r}; qemu_alive={_emulator_pid_alive()}; "
         f"last shell probe={last_probe_error!r}; "
         f"ADB devices={(devices.stdout or devices.stderr).strip()}. "
-        "No replacement emulator was launched, so an emulator exit cannot be mistaken for a valid screenshot."
+        "The screenshot harness never accepts an unresponsive emulator as a valid device."
     )
 
 
