@@ -46,6 +46,32 @@ private val LONG_PREFERENCE_NAMES = setOf(
     "ytm_last_sync_at",
 )
 
+/**
+ * Reusable login credentials must never be written into a plain JSON backup.
+ * Keep both old and current preference names so even a backup made by a
+ * pre-migration build cannot reintroduce tokens when restored.
+ */
+private val SENSITIVE_CREDENTIAL_PREFERENCE_NAMES = setOf(
+    "ytm_cookies",
+    "ytm_on_behalf_of_user",
+    "ytm_page_id",
+    "spotify_sp_dc",
+    "spotify_personal_token",
+    "spotify_personal_token_expires",
+    "spotify_client_token",
+    "spotify_client_token_expires",
+    "lw_apikey",
+    "lw_apisecret",
+    "lw_sessionkey",
+    "lw_lb_token",
+    "lw_librefm_session",
+    "symphony_apikey",
+    "symphony_apisecret",
+    "symphony_sessionkey",
+    "symphony_lb_token",
+    "symphony_librefm_session",
+)
+
 @Serializable
 data class BackupPrefsSnapshot(
     val strings: Map<String, String> = emptyMap(),
@@ -133,8 +159,8 @@ class BackupRepository @Inject constructor(
     }
 
     suspend fun buildBackup(appVersionName: String): String = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        val prefsSnapshot = dataStore.data.first().toSnapshot()
-        val extraStores = extraStores().mapValues { (_, store) -> store.data.first().toSnapshot() }
+        val prefsSnapshot = dataStore.data.first().toSnapshot().withoutSensitiveCredentials()
+        val extraStores = extraStores().mapValues { (_, store) -> store.data.first().toSnapshot().withoutSensitiveCredentials() }
         val playlists = playlistDao.getAll().map {
             BackupPlaylistSnapshot(
                 id = it.id,
@@ -192,14 +218,22 @@ class BackupRepository @Inject constructor(
             emptyMap()
         }
 
-        val previousPrefsSnapshot = try { buildBackup("rollback") } catch (e: Exception) { null }
+        // Keep a private in-memory rollback snapshot with credentials intact.
+        // The user-exported JSON backup is redacted; a failed restore must not log
+        // the user out merely because its rollback snapshot was redacted too.
+        val previousPrefsSnapshot = currentPrefs.toSnapshot()
+        val previousExtraStores = try {
+            extraStores().mapValues { (_, store) -> store.data.first().toSnapshot() }
+        } catch (e: Exception) {
+            return RestoreResult.Failed(e.message ?: "Could not snapshot current audio settings")
+        }
         val previousPlaylists = try { playlistDao.getAll() } catch (e: Exception) { emptyList() }
         val previousExclusions = try { recommendationExclusionDao.getAll() } catch (e: Exception) { emptyList() }
 
         return try {
             dataStore.edit { mutablePrefs ->
                 mutablePrefs.clear()
-                mutablePrefs.applySnapshot(backup.prefs)
+                mutablePrefs.applySnapshot(backup.prefs.withoutSensitiveCredentials())
                 if (preserveSignedInSession) {
                     preservedAuthStrings.forEach { (name, value) ->
                         mutablePrefs[stringPreferencesKey(name)] = value
@@ -238,7 +272,11 @@ class BackupRepository @Inject constructor(
             RestoreResult.Success(backup.playlists.size, backup.recommendationExclusions.size)
         } catch (e: Exception) {
             try {
-                previousPrefsSnapshot?.let { rollback(it) }
+                dataStore.edit { mutablePrefs ->
+                    mutablePrefs.clear()
+                    mutablePrefs.applySnapshot(previousPrefsSnapshot, redactSensitiveCredentials = false)
+                }
+                restoreExtraStores(previousExtraStores, redactSensitiveCredentials = false)
                 playlistDao.replaceAll(previousPlaylists)
                 recommendationExclusionDao.clear()
                 recommendationExclusionDao.upsertAll(previousExclusions)
@@ -249,15 +287,6 @@ class BackupRepository @Inject constructor(
         }
     }
 
-    private suspend fun rollback(snapshotJson: String) {
-        val snapshot = json.decodeFromString<BackupFile>(snapshotJson)
-        dataStore.edit { mutablePrefs ->
-            mutablePrefs.clear()
-            mutablePrefs.applySnapshot(snapshot.prefs)
-        }
-        restoreExtraStores(snapshot.extraStores)
-    }
-
     private fun extraStores(): Map<String, DataStore<Preferences>> = mapOf(
         "autoeq_prefs" to context.autoEqDataStore,
         "loudness_prefs" to context.loudnessDataStore,
@@ -266,10 +295,16 @@ class BackupRepository @Inject constructor(
         "usb_exclusive_prefs" to context.usbExclusiveDataStore,
     )
 
-    private suspend fun restoreExtraStores(snapshots: Map<String, BackupPrefsSnapshot>) {
+    private suspend fun restoreExtraStores(
+        snapshots: Map<String, BackupPrefsSnapshot>,
+        redactSensitiveCredentials: Boolean = true,
+    ) {
         val stores = extraStores()
         snapshots.forEach { (name, snapshot) ->
-            stores[name]?.edit { it.clear(); it.applySnapshot(snapshot) }
+            stores[name]?.edit {
+                it.clear()
+                it.applySnapshot(snapshot, redactSensitiveCredentials)
+            }
         }
     }
 
@@ -317,16 +352,29 @@ class BackupRepository @Inject constructor(
         return normalized
     }
 
-    private fun MutablePreferences.applySnapshot(snapshot: BackupPrefsSnapshot) {
-        snapshot.strings.withCurrentPreferenceNames().forEach { (k, v) -> this[stringPreferencesKey(k)] = v }
-        snapshot.booleans.withCurrentPreferenceNames().forEach { (k, v) -> this[booleanPreferencesKey(k)] = v }
+    private fun BackupPrefsSnapshot.withoutSensitiveCredentials(): BackupPrefsSnapshot = copy(
+        strings = strings.filterKeys { it !in SENSITIVE_CREDENTIAL_PREFERENCE_NAMES },
+        booleans = booleans.filterKeys { it !in SENSITIVE_CREDENTIAL_PREFERENCE_NAMES },
+        integers = integers.filterKeys { it !in SENSITIVE_CREDENTIAL_PREFERENCE_NAMES },
+        longs = longs.filterKeys { it !in SENSITIVE_CREDENTIAL_PREFERENCE_NAMES },
+        floats = floats.filterKeys { it !in SENSITIVE_CREDENTIAL_PREFERENCE_NAMES },
+        stringSets = stringSets.filterKeys { it !in SENSITIVE_CREDENTIAL_PREFERENCE_NAMES },
+    )
+
+    private fun MutablePreferences.applySnapshot(
+        snapshot: BackupPrefsSnapshot,
+        redactSensitiveCredentials: Boolean = true,
+    ) {
+        val safeSnapshot = if (redactSensitiveCredentials) snapshot.withoutSensitiveCredentials() else snapshot
+        safeSnapshot.strings.withCurrentPreferenceNames().forEach { (k, v) -> this[stringPreferencesKey(k)] = v }
+        safeSnapshot.booleans.withCurrentPreferenceNames().forEach { (k, v) -> this[booleanPreferencesKey(k)] = v }
         // Repair v7-and-older backups that wrote Long preferences into the integer bucket.
-        snapshot.integers.withCurrentPreferenceNames().forEach { (k, v) ->
+        safeSnapshot.integers.withCurrentPreferenceNames().forEach { (k, v) ->
             if (k in LONG_PREFERENCE_NAMES) this[longPreferencesKey(k)] = 0L else this[intPreferencesKey(k)] = v
         }
-        snapshot.longs.withCurrentPreferenceNames().forEach { (k, v) -> this[longPreferencesKey(k)] = v }
-        snapshot.floats.withCurrentPreferenceNames().forEach { (k, v) -> this[floatPreferencesKey(k)] = v }
-        snapshot.stringSets.withCurrentPreferenceNames().forEach { (k, v) -> this[stringSetPreferencesKey(k)] = v }
+        safeSnapshot.longs.withCurrentPreferenceNames().forEach { (k, v) -> this[longPreferencesKey(k)] = v }
+        safeSnapshot.floats.withCurrentPreferenceNames().forEach { (k, v) -> this[floatPreferencesKey(k)] = v }
+        safeSnapshot.stringSets.withCurrentPreferenceNames().forEach { (k, v) -> this[stringSetPreferencesKey(k)] = v }
     }
 
     private companion object {
