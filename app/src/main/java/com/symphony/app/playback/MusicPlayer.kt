@@ -1871,14 +1871,26 @@ class MusicPlayer @Inject constructor(
                     eventListener,
                     out,
                 )
-                // Explicit software decoder fallback for MediaTek / ColorOS
-                if (FfmpegCompat.isUsable) try {
-                    // Direct dependency (io.put:media3-ffmpeg-decoder):
-                    // construct it typed instead of via reflection.
-                    out.add(
-                        androidx.media3.decoder.ffmpeg.FfmpegAudioRenderer(eventHandler, eventListener, audioSink),
-                    )
-                } catch (_: Throwable) {
+                // Explicit software decoder fallback for MediaTek / ColorOS.
+                // The decoder is optional on Android 7, so resolve it by name:
+                // modern builds package it; API 24/25 legacy builds do not.
+                if (FfmpegCompat.isUsable) {
+                    val ffmpegRenderer = runCatching {
+                        Class.forName("androidx.media3.decoder.ffmpeg.FfmpegAudioRenderer")
+                            .getConstructor(
+                                Handler::class.java,
+                                AudioRendererEventListener::class.java,
+                                AudioSink::class.java,
+                            )
+                            .newInstance(eventHandler, eventListener, audioSink) as Renderer
+                    }.onFailure {
+                        android.util.Log.w(
+                            "MusicPlayer",
+                            "Optional FFmpeg decoder unavailable; using platform codecs",
+                            it,
+                        )
+                    }.getOrNull()
+                    if (ffmpegRenderer != null) out.add(ffmpegRenderer)
                 }
             }
         }.apply {
