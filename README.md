@@ -81,6 +81,7 @@ Feature availability depends on Android version, device hardware, connected serv
 - Playback moves to Media3 1.11.1 and its matching FFmpeg decoder, plus updated InnerTubeX and NewPipe stream extraction.
 - FFmpeg remains available on supported 4 KB and 16 KB Android page sizes, with a safe platform-decoder fallback for unsupported sizes.
 - Regional retry handling preserves the requested chart market. Regression tests cover that behavior and decoder page-size gating.
+- Jam connection attempts now have handshake/room-response timeouts, actionable retryable errors and stale-callback protection; the Go Jam v0.1.1 beta backend and its validation workflow are included in the repository.
 
 See the complete [CHANGELOG](CHANGELOG.md).
 
