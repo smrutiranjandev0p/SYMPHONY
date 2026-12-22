@@ -37,98 +37,154 @@ class BackupScrobblerCredentialsTest {
     )
 
     @Test
-    fun backupExcludesReusableCredentialsAndRequiresReconnectAfterRestore() = runBlocking {
+    fun backupExcludesReusableCredentialsButKeepsNonSecretAccountMetadata() = runBlocking {
         val source = MemoryPreferences()
         val sourceAccounts = ExtraScrobblerPreferences(source)
         accounts.forEach { (service, account) -> sourceAccounts.save(service, account) }
-        val lastFm = mapOf(
-            "lw_apikey" to "lastfm-api-key",
-            "lw_apisecret" to "lastfm-api-secret",
-            "lw_sessionkey" to "lastfm-session",
-            "lw_username" to "lastfm-user",
+        val loginPreferences = mapOf(
+            "symphony_apikey" to "lastfm-api-key",
+            "symphony_apisecret" to "lastfm-api-secret",
+            "symphony_sessionkey" to "lastfm-session",
+            "symphony_username" to "lastfm-user",
+            "ytm_cookies" to "youtube-cookie",
+            "ytm_on_behalf_of_user" to "youtube-channel-delegation-token",
+            "ytm_page_id" to "youtube-page-id-token",
+            "spotify_sp_dc" to "spotify-cookie",
+            "spotify_personal_token" to "spotify-personal-token",
+            "spotify_client_token" to "spotify-client-token",
         )
-        source.edit { prefs ->
-            (lastFm + mapOf(
-                "ytm_cookies" to """{"SID":"sensitive-cookie"}""",
-                "spotify_sp_dc" to "sensitive-sp-dc",
-                "spotify_personal_token" to "sensitive-personal-token",
-                "spotify_client_token" to "sensitive-client-token",
-            )).forEach { (name, value) -> prefs[stringPreferencesKey(name)] = value }
-        }
+        source.edit { prefs -> loginPreferences.forEach { (name, value) -> prefs[stringPreferencesKey(name)] = value } }
 
         val content = repository(source).buildBackup("test")
         val backup = Json.decodeFromString<BackupFile>(content)
-        assertThat(backup.prefs.strings["lw_username"]).isEqualTo("lastfm-user")
-        assertThat(backup.prefs.strings["lw_lb_user"]).isEqualTo("lb-user")
-        assertThat(backup.prefs.strings["lw_librefm_user"]).isEqualTo("libre-user")
+        val expectedNonSecretProviderStrings = mapOf(
+            "symphony_lb_user" to "lb-user",
+            "symphony_lb_server" to "https://brainz.example/api",
+            "symphony_librefm_user" to "libre-user",
+            "symphony_librefm_server" to "https://libre.example",
+            "symphony_username" to "lastfm-user",
+        )
+        assertThat(backup.prefs.strings).containsExactlyEntriesIn(expectedNonSecretProviderStrings)
         listOf(
-            "lw_apikey", "lw_apisecret", "lw_sessionkey", "lw_lb_token",
-            "lw_librefm_session", "ytm_cookies", "spotify_sp_dc",
-            "spotify_personal_token", "spotify_client_token",
-        ).forEach { secret ->
-            assertThat(backup.prefs.strings).doesNotContainKey(secret)
-            assertThat(content).doesNotContain(secret)
+            "listenbrainz-token",
+            "librefm-session",
+            "lastfm-api-key",
+            "lastfm-api-secret",
+            "lastfm-session",
+            "youtube-cookie",
+            "youtube-channel-delegation-token",
+            "youtube-page-id-token",
+            "spotify-cookie",
+            "spotify-personal-token",
+            "spotify-client-token",
+        ).forEach { secret -> assertThat(content).doesNotContain(secret) }
+
+        // A standard restore clears prior sessions and never imports credentials
+        // from the file. Users reconnect integrations after restoring a backup.
+        val destination = MemoryPreferences()
+        destination.edit { prefs ->
+            prefs[stringPreferencesKey("symphony_apikey")] = "old-api-key"
+            prefs[stringPreferencesKey("symphony_apisecret")] = "old-api-secret"
+            prefs[stringPreferencesKey("symphony_sessionkey")] = "old-session"
+            prefs[stringPreferencesKey("symphony_lb_token")] = "old-lb-token"
+            prefs[stringPreferencesKey("symphony_librefm_session")] = "old-libre-session"
+        }
+        assertThat(repository(destination).restore(content)).isEqualTo(RestoreResult.Success(0, 0))
+        assertThat(destination.data.first()[stringPreferencesKey("symphony_apikey")]).isNull()
+        assertThat(destination.data.first()[stringPreferencesKey("symphony_apisecret")]).isNull()
+        assertThat(destination.data.first()[stringPreferencesKey("symphony_sessionkey")]).isNull()
+        accounts.keys.forEach { service ->
+            assertThat(ExtraScrobblerPreferences(destination).current(service).credential).isEmpty()
         }
 
-        for (preserveSignedInSession in listOf(false, true)) {
-            val destination = MemoryPreferences()
-            destination.edit { it[stringPreferencesKey("lw_sessionkey")] = "current-lastfm-session" }
-            assertThat(repository(destination).restore(content, preserveSignedInSession))
-                .isEqualTo(RestoreResult.Success(0, 0))
-            val restoredAccounts = ExtraScrobblerPreferences(destination)
-            accounts.forEach { (service, account) ->
-                val restored = restoredAccounts.current(service)
-                assertThat(restored.credential).isEmpty()
-                assertThat(restored.user).isEqualTo(account.user)
-                assertThat(restored.server).isEqualTo(account.server)
-            }
-            assertThat(destination.data.first()[stringPreferencesKey("lw_sessionkey")])
-                .isEqualTo(if (preserveSignedInSession) "current-lastfm-session" else null)
-            assertThat(destination.data.first()[stringPreferencesKey("lw_lb_token")]).isNull()
-            assertThat(destination.data.first()[stringPreferencesKey("lw_librefm_session")]).isNull()
+        // The explicit keep-current-session path may preserve credentials already
+        // on this device, but it still does not import credentials from the file.
+        val preserveCurrent = MemoryPreferences()
+        preserveCurrent.edit { prefs ->
+            prefs[stringPreferencesKey("symphony_apikey")] = "current-api-key"
+            prefs[stringPreferencesKey("symphony_apisecret")] = "current-api-secret"
+            prefs[stringPreferencesKey("symphony_sessionkey")] = "current-session"
+            prefs[stringPreferencesKey("symphony_username")] = "current-user"
+            prefs[stringPreferencesKey("symphony_lb_token")] = "current-lb-token"
         }
+        assertThat(repository(preserveCurrent).restore(content, preserveSignedInSession = true))
+            .isEqualTo(RestoreResult.Success(0, 0))
+        assertThat(preserveCurrent.data.first()[stringPreferencesKey("symphony_apikey")]).isEqualTo("current-api-key")
+        assertThat(preserveCurrent.data.first()[stringPreferencesKey("symphony_apisecret")]).isEqualTo("current-api-secret")
+        assertThat(preserveCurrent.data.first()[stringPreferencesKey("symphony_sessionkey")]).isEqualTo("current-session")
+        assertThat(preserveCurrent.data.first()[stringPreferencesKey("symphony_lb_token")]).isNull()
+
+        // Older backups may contain raw lw_* and provider credentials. Import
+        // must normalize ordinary settings but discard credentials before write.
+        val legacyPrefs = backup.prefs.copy(
+            strings = backup.prefs.strings.mapKeys { (name, _) ->
+                if (name.startsWith("symphony_")) "lw_${name.removePrefix("symphony_")}" else name
+            } + mapOf(
+                "lw_apikey" to "legacy-api-key",
+                "lw_apisecret" to "legacy-api-secret",
+                "lw_sessionkey" to "legacy-session",
+                "lw_lb_token" to "legacy-lb-token",
+                "lw_librefm_session" to "legacy-libre-session",
+                "ytm_cookies" to "legacy-youtube-cookie",
+                "spotify_sp_dc" to "legacy-spotify-cookie",
+            ),
+        )
+        val legacyContent = Json.encodeToString(backup.copy(prefs = legacyPrefs))
+        val legacyDestination = MemoryPreferences()
+        assertThat(repository(legacyDestination).restore(legacyContent))
+            .isEqualTo(RestoreResult.Success(0, 0))
+        assertThat(legacyDestination.data.first()[stringPreferencesKey("symphony_apikey")]).isNull()
+        assertThat(legacyDestination.data.first()[stringPreferencesKey("symphony_apisecret")]).isNull()
+        assertThat(legacyDestination.data.first()[stringPreferencesKey("symphony_sessionkey")]).isNull()
+        accounts.keys.forEach { service ->
+            assertThat(ExtraScrobblerPreferences(legacyDestination).current(service).credential).isEmpty()
+        }
+        assertThat(legacyDestination.data.first()[stringPreferencesKey("symphony_username")]).isEqualTo("lastfm-user")
     }
-
 
     @Test
-    fun restoreStripsCredentialsFromOlderPlaintextBackups() = runBlocking {
-        val destination = MemoryPreferences()
-        val legacyBackup = BackupFile(
-            createdAt = 1L,
-            appVersion = "2.5",
-            prefs = BackupPrefsSnapshot(
-                strings = mapOf(
-                    "ytm_cookies" to """{"SID":"old-cookie"}""",
-                    "spotify_sp_dc" to "old-sp-dc",
-                    "lw_apikey" to "old-api-key",
-                    "lw_apisecret" to "old-api-secret",
-                    "lw_sessionkey" to "old-session",
-                    "lw_lb_token" to "old-lb-token",
-                    "lw_librefm_session" to "old-libre-session",
-                    "lw_username" to "kept-user",
-                ),
-            ),
-            playlists = emptyList(),
-        )
-        val content = Json.encodeToString(BackupFile.serializer(), legacyBackup)
+    fun failedRestoreRollsBackCurrentCredentials() = runBlocking {
+        val source = MemoryPreferences()
+        source.edit { it[stringPreferencesKey("symphony_themeMode")] = "dark" }
+        val content = repository(source).buildBackup("test")
 
-        assertThat(repository(destination).restore(content)).isEqualTo(RestoreResult.Success(0, 0))
+        val destination = MemoryPreferences()
+        destination.edit { prefs ->
+            prefs[stringPreferencesKey("symphony_apikey")] = "keep-api-key"
+            prefs[stringPreferencesKey("symphony_apisecret")] = "keep-api-secret"
+            prefs[stringPreferencesKey("symphony_sessionkey")] = "keep-session"
+            prefs[stringPreferencesKey("symphony_lb_token")] = "keep-listenbrainz-token"
+            prefs[stringPreferencesKey("symphony_themeMode")] = "light"
+        }
+
+        val result = repository(destination, failAfterPreferences = true).restore(content)
+        assertThat(result).isInstanceOf(RestoreResult.Failed::class.java)
+
         val restored = destination.data.first()
-        listOf(
-            "ytm_cookies", "spotify_sp_dc", "lw_apikey", "lw_apisecret",
-            "lw_sessionkey", "lw_lb_token", "lw_librefm_session",
-        ).forEach { assertThat(restored[stringPreferencesKey(it)]).isNull() }
-        assertThat(restored[stringPreferencesKey("lw_username")]).isEqualTo("kept-user")
+        assertThat(restored[stringPreferencesKey("symphony_apikey")]).isEqualTo("keep-api-key")
+        assertThat(restored[stringPreferencesKey("symphony_apisecret")]).isEqualTo("keep-api-secret")
+        assertThat(restored[stringPreferencesKey("symphony_sessionkey")]).isEqualTo("keep-session")
+        assertThat(restored[stringPreferencesKey("symphony_lb_token")]).isEqualTo("keep-listenbrainz-token")
+        assertThat(restored[stringPreferencesKey("symphony_themeMode")]).isEqualTo("light")
     }
 
-    private fun repository(store: DataStore<Preferences>) = BackupRepository(
+    private fun repository(
+        store: DataStore<Preferences>,
+        failAfterPreferences: Boolean = false,
+    ) = BackupRepository(
         context = RuntimeEnvironment.getApplication(),
         dataStore = store,
         playlistDao = mockk<SavedPlaylistDao>(relaxUnitFun = true) { coEvery { getAll() } returns emptyList() },
         recommendationExclusionDao = mockk<RecommendationExclusionDao>(relaxUnitFun = true) {
             coEvery { getAll() } returns emptyList()
         },
-        playlistPublicMirror = mockk<PlaylistPublicMirror> { coEvery { writeFromDatabase() } returns Result.success(Unit) },
+        playlistPublicMirror = mockk<PlaylistPublicMirror> {
+            if (failAfterPreferences) {
+                coEvery { writeFromDatabase() } throws IllegalStateException("forced backup rollback test failure")
+            } else {
+                coEvery { writeFromDatabase() } returns Result.success(Unit)
+            }
+        },
     )
 
     private class MemoryPreferences : DataStore<Preferences> {

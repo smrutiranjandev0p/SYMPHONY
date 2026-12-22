@@ -1,0 +1,100 @@
+# SYMPHONY Google Play v3.0 readiness — 22 December 2026
+
+## Candidate identity
+
+- App: SYMPHONY — Music Player
+- Package: `com.symphony.app`
+- Play version: `3.0` / `versionCode 49`
+- Target SDK: 36; compile SDK: 37
+- Candidate branch: `play-store-v3.0-candidate`
+- Release-preparation PR: [#35 — SYMPHONY Play Store v3.0](https://github.com/smrutiranjandev0p/SYMPHONY/pull/35)
+- Public direct APK release: v3.0 / `versionCode 48`; separate from the Play build.
+
+## Play edition scope
+
+The Play-specific Flow route is `PlayStoreLocalFlowScreen`, not the direct APK's network-backed discovery screen. It now uses only imported local `GeneratedTrack` items and implements:
+- Vertical swipe between local tracks, with local queue playback and automatic page sync.
+- Full-screen local artwork with the selected border style and saved atmosphere effects.
+- Slow cinematic artwork motion from the selected Flow appearance settings.
+- Favourite toggle, play/pause, and a local-library management sheet.
+- Party Torch, driven by the current local playback audio session and foreground-page state.
+- An empty state that directs first-run users to choose a local folder instead of suggesting online catalogue search/account connection.
+
+The route keeps radio continuation disabled and does not use online catalogue APIs, YouTube extraction, Spotify streaming or cross-market charts.
+
+The Play edition carries the v3.0 Flow presentation (artwork-first vertical cards, selectable artwork borders, configurable atmosphere, favourite control and Party Torch UI) and the updated local playback/settings foundation. The Play edition intentionally does not advertise or bundle the direct APK's online extraction/streaming/download workflow, cross-market Flow chart aggregation, or Jam room/chat surfaces. The store listing remains a local-library music-player listing.
+
+Playback and compatibility work includes Media3 1.11.1, the Media3-matched LGPL FFmpeg decoder with API/page-size guards and platform-codec fallback, and updated loudness/stream alignment. Legacy `lw_*` preferences migrate into the `symphony_*` namespace.
+
+## Backup privacy correction
+
+The in-app Backup & Restore text says login credentials and session tokens are excluded. The v3.0 candidate briefly diverged from that promise by including them in plain JSON exports. The candidate has now been corrected:
+
+- JSON backup exports redact reusable Last.fm, ListenBrainz, Libre.fm, YouTube Music and Spotify credentials/cookies.
+- Restore also discards sensitive keys from older `lw_*` backups.
+- The optional keep-current-session path only retains credentials already on the device.
+- Failed restore rollback uses an in-memory snapshot, so restoring a file does not log the user out if rollback is needed.
+- Regression tests cover export redaction, normal import, legacy import and keep-current-session behavior.
+
+## CI and artifact state
+
+- Earlier corrected navigation-preference CI: [run #51018509527](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51018509527) passed its 1,257 Play unit tests, runtime dependency boundary, signed AAB build, bundletool validation, manifest, signature and DEX checks.
+- That run produced artifact `17531101095`, but it predates the backup privacy correction and is **superseded — do not upload it**.
+- Backup fix commit: `97a448246a72c1f01342f67dda6a6d56967dc1eb`.
+- Backup regression-test commits: `982c34c1278ecf9213a21efb021679079f61030d` and `22275d6b4751a0e60ae59829ac58049fcf212449`, plus `0f63ae823fedfb02eebe57977c85b64f95dd6310` for failed-restore rollback preserving existing credentials.
+- Backup-regression workflows [#51021478281](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51021478281) and [#51022569720](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51022569720) were automatically cancelled as further regression coverage was added.
+- Workflow [#51022961787](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51022961787), commit `0f63ae823fedfb02eebe57977c85b64f95dd6310`, passed the APK source compile and 1,257/1,258 unit tests. The new backup redaction and rollback tests passed; the sole failure was the non-YouTube range fallback test.
+- The range-transfer race was fixed in commit `f2cd1cca94d79e8ad61e0adfe272dd89021a7699`; regression tests for providers with and without range support were added in commit `6189960602159577c57204736d93dd0b13936387`.
+- Latest corrected-source workflow: [#51025362543](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51025362543), head commit `6189960602159577c57204736d93dd0b13936387`. It must pass the expanded Play unit test suite and all bundle/signature/manifest/DEX gates before merge or upload.
+
+## Corrected v3.0 AAB artifact — passed
+
+- Final corrected-source workflow [#51026201203](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51026201203) completed successfully on app source commit `a909b0e086daa3b4b762e4c856ee71018866ef3c`.
+- All gates passed: APK-source compilation, all Play unit tests, runtime dependency boundary, signed Play AAB build, pinned Google bundletool validation, merged manifest/updater flag, AAB signature/metadata and DEX scan.
+- GitHub Actions artifact: `SYMPHONY-v3.0-Play-Store-AAB`, artifact ID `17534236447`.
+- AAB filename: `SYMPHONY-v3.0-Play-Store.aab`; package `com.symphony.app`; versionName `3.0`; versionCode `49`; size `30,648,932` bytes.
+- AAB SHA-256: `b0737cda1127262e62e432d5f0a7a69ae8aa61a67343d8f0149f9cdb83e13950`.
+- Independent archive check passed; JAR signature verification passed. Upload-key signer SHA-256: `E0:19:03:AD:C2:15:8F:7B:23:A9:BA:EA:9B:6B:B3:4D:DC:FC:C7:84:8F:F1:5B:27:6F:F5:0C:0B:A5:8E:95:A8`, matching the existing public v2.6 APK certificate. This does not prove the Google-held Play App Signing certificate; inspect that separately in Play Console.
+
+## Genuine Play screenshot validation
+
+- The screenshot workflow runs on both `play-store-v3.0-candidate` and `play-store-release`.
+- It stages a synthetic demo MP3, imports `Music/SYMPHONY` through Android's real Storage Access Framework folder picker, waits for the demo track to appear in Flow, then captures genuine UI screenshots.
+- First capture attempt [#51026789902](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51026789902) successfully installed and validated the exact signed Play AAB, but the Android emulator/QEMU process exited immediately after the real SAF folder-picker button was tapped. No screenshot PNGs were produced; diagnostics artifact `17533303897` records `no devices/emulators found` and no QEMU process.
+- Recovery changes: commits `4d95315e1f34ea9dec72ff82b42372d9a0f753c6` and `269316106f475956a12c050401af368fcf15a85f` add one automatic relaunch of the existing AVD without wiping its app data, relaunch the app, retry the complete SAF import flow once, and avoid restarting the ADB server during QEMU recovery.
+- Latest screenshot retry: [#51029843501](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51029843501), currently running on candidate commit `269316106f475956a12c050401af368fcf15a85f`. Only validated PNGs from a successful run may be used in the Play listing.
+
+## Public privacy policy
+
+- The Party Torch disclosure was corrected in a separate, documentation-only PR [#36](https://github.com/smrutiranjandev0p/SYMPHONY/pull/36) and merged to `main` as `f7bf41444a657b09a7d7bf5278ef05c266d2b59d`.
+- GitHub Pages deployment workflow [#51023561674](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51023561674) completed successfully.
+- Public URL: https://smrutiranjandev0p.github.io/SYMPHONY/privacy-policy/
+- The public text now explains that `RECORD_AUDIO` is used for user-initiated recognition and to read the app's own playback waveform locally for Party Torch; it states that Party Torch does not record microphone audio or transmit waveform data.
+
+## Current Google Play policy gates (checked 22 December 2026)
+
+- New apps and app updates must target Android 16 / API 36 or higher as of 31 August 2026. The candidate is configured with `targetSdk 36` and `compileSdk 37`; the target-API threshold is met. Official policy: https://support.google.com/googleplay/android-developer/answer/11926878
+- For personal developer accounts created after 13 November 2023, production access requires a closed test with at least 12 testers opted in continuously for 14 days, then an application for production access. Internal testing remains available as an earlier testing track. Confirm whether the account already has production access or has completed this requirement. Official guidance: https://support.google.com/googleplay/android-developer/answer/14151465
+- Play App Signing uses separate upload and app-signing keys. The local AAB must be signed with the registered upload key; the Google-held app-signing certificate must be checked in Play Console separately. Do not infer the Google app-signing certificate from the local keystore. Official guidance: https://support.google.com/googleplay/android-developer/answer/9842756
+
+## Latest corrected v3.0 CI status
+
+- Candidate AAB workflow [#51026201203](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51026201203), app source commit `a909b0e086daa3b4b762e4c856ee71018866ef3c`, completed successfully. All 18 workflow steps passed: APK-source compilation, all Play unit tests, runtime dependency boundary, signed AAB build, pinned Google bundletool validation, merged manifest/updater flag, signer metadata and DEX exclusion scan.
+- AAB artifact: `SYMPHONY-v3.0-Play-Store-AAB`, GitHub artifact ID `17534236447`, 30,648,932 bytes.
+- AAB SHA-256: `b0737cda1127262e62e432d5f0a7a69ae8aa61a67343d8f0149f9cdb83e13950`.
+- Local archive/checksum verification succeeded; `jarsigner -verify` succeeded. Signer SHA-256 is `E0:19:03:AD:C2:15:8F:7B:23:A9:BA:EA:9B:6B:B3:4D:DC:FC:C7:84:8F:F1:5B:27:6F:F5:0C:0B:A5:8E:95:A8`, matching the documented existing public v2.6 APK certificate and verified code-46 baseline. The Google-held Play App Signing certificate still needs its separate Console check.
+- The only files changed between AAB source commit `a909b0e` and the then-current candidate HEAD are screenshot workflow/script and release documentation; no app source file changed after the passed build.
+- Screenshot workflow #51026789902 failed only in the emulator runtime after the SAF picker opened; no PNG artifact was produced. One-time QEMU restart/SAF retry fixes are being tested by [#51029843501](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51029843501).
+- PR #35 remains open and mergeable, not merged. No Play Console upload or rollout has been performed.
+
+## Google Play Console gates
+
+The last documented Console audit (3 December 2026) recorded the app record and basic listing fields as created, but Data Safety, content rating, target audience, real device screenshots and some contact/listing details still incomplete. Play App Signing enrollment was shown as “In use”, but the actual Classical app-signing fingerprint had not been copied and compared with the existing direct APK certificate.
+
+Before any AAB upload:
+1. Read the registered Play App Signing certificate in Play Console and compare it with the verified upload/build certificate and existing APK update path.
+2. Complete Data Safety, content rating, target audience, app access, permissions and other required declarations from the exact Play build and its data flows; do not guess.
+3. Upload genuine screenshots and complete the listing/support contact details.
+4. Review the exact replacement AAB in Play Console App Bundle Explorer and test it through Internal testing before any closed or production release.
+
+No Google Play AAB upload, testing-track rollout, production submission or publication is claimed by this status note.

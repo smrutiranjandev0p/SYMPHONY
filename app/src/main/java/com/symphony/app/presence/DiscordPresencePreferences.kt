@@ -40,7 +40,7 @@ import kotlinx.coroutines.flow.map
  * explicit OFF is stored durably and is never overwritten by anything else —
  * only [setEnabled] writes this key.
  *
- * The key name matches the desktop client's pref (`lw_discord_rich_presence`) so
+ * The key name matches the desktop client's pref (`symphony_discord_rich_presence`) so
  * the same human decision has the same identity in both apps.
  */
 @Singleton
@@ -48,7 +48,7 @@ class DiscordPresencePreferences @Inject constructor(
     private val dataStore: DataStore<Preferences>,
 ) {
     private object Keys {
-        val ENABLED = booleanPreferencesKey("lw_discord_rich_presence")
+        val ENABLED = booleanPreferencesKey("symphony_discord_rich_presence")
     }
 
     val enabled: Flow<Boolean> = dataStore.data

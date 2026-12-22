@@ -123,6 +123,21 @@ internal suspend fun TrackDownloadManager.downloadToTempFile(
             else -> null
         }
         if (knownLength != null && rangeSize != null) {
+            // Non-YouTube providers are allowed to ignore Range and return 200.
+            // Probe with one byte before launching concurrent workers; otherwise a
+            // failed first range can race a queued worker and leave range requests
+            // running while the single-stream fallback begins.
+            if (!isYouTubeMedia && !supportsByteRanges(url, requestHeaders, knownLength)) {
+                return downloadSingleStream(
+                    downloadKey = downloadKey,
+                    url = url,
+                    target = target,
+                    requestHeaders = requestHeaders,
+                    expectedContentLength = knownLength,
+                    onConnectionStateChanged = onConnectionStateChanged,
+                    onProgress = onProgress,
+                )
+            }
             try {
                 return downloadInRanges(
                     url = url,
@@ -137,8 +152,8 @@ internal suspend fun TrackDownloadManager.downloadToTempFile(
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (error: Exception) {
-                // An unbounded retry makes googlevideo reject even a playable URL.
-                // Let the caller refresh a refused URL instead of changing its range policy.
+                // YouTube range refusal must not degrade into an unbounded GET.
+                // For other providers, retain the defensive single-stream fallback.
                 if (isYouTubeMedia) throw error
                 android.util.Log.w(
                     "TrackDownloadManager",
@@ -221,6 +236,59 @@ internal suspend fun TrackDownloadManager.downloadInRanges(
             contentType = contentTypes.firstOrNull { it.isNotBlank() }.orEmpty(),
         )
     }
+
+/**
+ * Checks whether a non-YouTube provider honours a one-byte Range request.
+ * A 200 response means it ignored Range and must be downloaded as one stream.
+ */
+internal suspend fun TrackDownloadManager.supportsByteRanges(
+    url: String,
+    requestHeaders: Map<String, String>,
+    expectedTotal: Long,
+): Boolean = suspendCancellableCoroutine { continuation ->
+    val call = downloadClient.newCall(
+        buildDownloadRequest(url, requestHeaders, range = DownloadRange(0L, 0L)),
+    )
+    continuation.invokeOnCancellation { call.cancel() }
+    call.enqueue(object : Callback {
+        override fun onFailure(call: Call, error: IOException) {
+            if (continuation.isActive) continuation.resumeWithException(error)
+        }
+
+        override fun onResponse(call: Call, response: Response) {
+            try {
+                val supported = response.use { currentResponse ->
+                    when (currentResponse.code) {
+                        200 -> false
+                        206 -> {
+                            val contentRange = parseContentRange(currentResponse.header("Content-Range"))
+                                ?: throw DownloadProtocolException("Missing Content-Range for range-support probe")
+                            if (contentRange.start != 0L ||
+                                contentRange.endInclusive != 0L ||
+                                contentRange.total != expectedTotal
+                            ) {
+                                throw DownloadProtocolException(
+                                    "Invalid Content-Range for range-support probe: ${currentResponse.header("Content-Range")}",
+                                )
+                            }
+                            val body = currentResponse.body
+                                ?: throw DownloadProtocolException("Empty range-support probe response")
+                            val length = body.contentLength()
+                            if (length > 0L && length != 1L) {
+                                throw DownloadProtocolException("Range-support probe returned $length bytes instead of one")
+                            }
+                            true
+                        }
+                        else -> throw DownloadHttpException(currentResponse.code)
+                    }
+                }
+                if (continuation.isActive) continuation.resume(supported)
+            } catch (error: Exception) {
+                if (continuation.isActive) continuation.resumeWithException(error)
+            }
+        }
+    })
+}
 
 internal suspend fun TrackDownloadManager.downloadRange(
         url: String,
@@ -875,10 +943,9 @@ internal fun TrackDownloadManager.isAtmosCapableDevice(): Boolean = runCatching 
                     type.equals("audio/ac3", ignoreCase = true)
             }
         }
-        val ffmpeg = com.symphony.app.playback.FfmpegCompat.isUsable && runCatching {
-            androidx.media3.decoder.ffmpeg.FfmpegLibrary.isAvailable() &&
-                androidx.media3.decoder.ffmpeg.FfmpegLibrary.supportsFormat(androidx.media3.common.MimeTypes.AUDIO_E_AC3)
-        }.getOrDefault(false)
+        val ffmpeg = com.symphony.app.playback.FfmpegCompat.supportsFormat(
+            androidx.media3.common.MimeTypes.AUDIO_E_AC3,
+        )
         if (decoder || ffmpeg) return@runCatching true
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S_V2) {
             val am = context.getSystemService(AudioManager::class.java)

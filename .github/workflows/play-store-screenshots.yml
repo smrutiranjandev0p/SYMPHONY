@@ -4,7 +4,11 @@ on:
   push:
     branches:
       - play-store-release
+      - play-store-v3.0-candidate
     paths:
+      - "app/**"
+      - "audio/**"
+      - "gradle/**"
       - ".github/workflows/play-store-screenshots.yml"
       - "scripts/play-store/capture-phone-screenshots.py"
 

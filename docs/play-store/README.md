@@ -1,5 +1,10 @@
 # SYMPHONY — Google Play launch checklist
 
+> **Current candidate — 22 December 2026:** SYMPHONY v3.0 / `versionCode 49` on `play-store-v3.0-candidate`, tracked by [PR #35](https://github.com/smrutiranjandev0p/SYMPHONY/pull/35). The direct APK release is v3.0 / `versionCode 48`. The Play candidate includes the v3.0-compatible Flow presentation, playback/dependency work, preference migration and backup privacy correction. See [the current v3.0 status and release gates](PLAY_STORE_V3.0_STATUS_2026-12-22.md). The corrected-source CI run is [#51021478281](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51021478281); do not upload any earlier AAB artifact that predates the backup credential-redaction fix.
+>
+> The older v2.6.1 / `versionCode 47` details below are historical audit evidence, not the current upload candidate. No Play Console upload or publication is claimed.
+
+
 **Preparation branch:** `play-store-release`  
 **Public APK baseline:** v2.6 · `versionCode 46` · package `com.symphony.app`  
 **Play candidate:** v2.6.1 · `versionCode 47` · same package and release signing certificate  

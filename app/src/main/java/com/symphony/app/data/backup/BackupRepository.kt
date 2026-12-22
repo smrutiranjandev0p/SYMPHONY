@@ -35,9 +35,21 @@ private const val SCHEMA_VERSION = 9
 private const val BACKUP_TYPE = "symphony-backup"
 
 /**
- * Reusable third-party credentials must never leave the app in a plaintext
- * export. Account labels and non-secret preferences remain restorable; users
- * reconnect integrations after importing a backup.
+ * Preference keys whose on-disk type is Long. Backup schema <= 7 incorrectly
+ * narrowed every Long to Int and restored it with an Int key. Preferences keys
+ * are name-based, so reading one of those values through a Long key then throws
+ * ClassCastException. Keep the names here both to repair old backups and to
+ * normalise already-damaged preferences when they are backed up again.
+ */
+private val LONG_PREFERENCE_NAMES = setOf(
+    "ytm_connected_at",
+    "ytm_last_sync_at",
+)
+
+/**
+ * Reusable login credentials must never be written into a plain JSON backup.
+ * Keep both old and current preference names so even a backup made by a
+ * pre-migration build cannot reintroduce tokens when restored.
  */
 private val SENSITIVE_CREDENTIAL_PREFERENCE_NAMES = setOf(
     "ytm_cookies",
@@ -53,18 +65,11 @@ private val SENSITIVE_CREDENTIAL_PREFERENCE_NAMES = setOf(
     "lw_sessionkey",
     "lw_lb_token",
     "lw_librefm_session",
-)
-
-/**
- * Preference keys whose on-disk type is Long. Backup schema <= 7 incorrectly
- * narrowed every Long to Int and restored it with an Int key. Preferences keys
- * are name-based, so reading one of those values through a Long key then throws
- * ClassCastException. Keep the names here both to repair old backups and to
- * normalise already-damaged preferences when they are backed up again.
- */
-private val LONG_PREFERENCE_NAMES = setOf(
-    "ytm_connected_at",
-    "ytm_last_sync_at",
+    "symphony_apikey",
+    "symphony_apisecret",
+    "symphony_sessionkey",
+    "symphony_lb_token",
+    "symphony_librefm_session",
 )
 
 @Serializable
@@ -126,8 +131,9 @@ sealed interface BackupCheck {
 }
 
 /**
- * Faithful port of settings.js's Backup & Restore (§8.6): serializes non-secret DataStore preferences, saved playlists, and explicit
- * recommendation exclusions into one JSON file, and restores it with a
+ * Faithful port of settings.js's Backup & Restore (§8.6): serializes the
+ * entire local storage (all DataStore prefs, saved playlists, and explicit
+ * recommendation exclusions) into one JSON file, and restores it with a
  * pre-restore snapshot so any failure mid-apply rolls back automatically
  * rather than leaving a half-restored state.
  *
@@ -154,7 +160,7 @@ class BackupRepository @Inject constructor(
 
     suspend fun buildBackup(appVersionName: String): String = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val prefsSnapshot = dataStore.data.first().toSnapshot().withoutSensitiveCredentials()
-        val extraStores = extraStores().mapValues { (_, store) -> store.data.first().toSnapshot() }
+        val extraStores = extraStores().mapValues { (_, store) -> store.data.first().toSnapshot().withoutSensitiveCredentials() }
         val playlists = playlistDao.getAll().map {
             BackupPlaylistSnapshot(
                 id = it.id,
@@ -212,7 +218,15 @@ class BackupRepository @Inject constructor(
             emptyMap()
         }
 
-        val previousPrefsSnapshot = try { buildBackup("rollback") } catch (e: Exception) { null }
+        // Keep a private in-memory rollback snapshot with credentials intact.
+        // The user-exported JSON backup is redacted; a failed restore must not log
+        // the user out merely because its rollback snapshot was redacted too.
+        val previousPrefsSnapshot = currentPrefs.toSnapshot()
+        val previousExtraStores = try {
+            extraStores().mapValues { (_, store) -> store.data.first().toSnapshot() }
+        } catch (e: Exception) {
+            return RestoreResult.Failed(e.message ?: "Could not snapshot current audio settings")
+        }
         val previousPlaylists = try { playlistDao.getAll() } catch (e: Exception) { emptyList() }
         val previousExclusions = try { recommendationExclusionDao.getAll() } catch (e: Exception) { emptyList() }
 
@@ -258,7 +272,11 @@ class BackupRepository @Inject constructor(
             RestoreResult.Success(backup.playlists.size, backup.recommendationExclusions.size)
         } catch (e: Exception) {
             try {
-                previousPrefsSnapshot?.let { rollback(it) }
+                dataStore.edit { mutablePrefs ->
+                    mutablePrefs.clear()
+                    mutablePrefs.applySnapshot(previousPrefsSnapshot, redactSensitiveCredentials = false)
+                }
+                restoreExtraStores(previousExtraStores, redactSensitiveCredentials = false)
                 playlistDao.replaceAll(previousPlaylists)
                 recommendationExclusionDao.clear()
                 recommendationExclusionDao.upsertAll(previousExclusions)
@@ -269,15 +287,6 @@ class BackupRepository @Inject constructor(
         }
     }
 
-    private suspend fun rollback(snapshotJson: String) {
-        val snapshot = json.decodeFromString<BackupFile>(snapshotJson)
-        dataStore.edit { mutablePrefs ->
-            mutablePrefs.clear()
-            mutablePrefs.applySnapshot(snapshot.prefs)
-        }
-        restoreExtraStores(snapshot.extraStores)
-    }
-
     private fun extraStores(): Map<String, DataStore<Preferences>> = mapOf(
         "autoeq_prefs" to context.autoEqDataStore,
         "loudness_prefs" to context.loudnessDataStore,
@@ -286,10 +295,16 @@ class BackupRepository @Inject constructor(
         "usb_exclusive_prefs" to context.usbExclusiveDataStore,
     )
 
-    private suspend fun restoreExtraStores(snapshots: Map<String, BackupPrefsSnapshot>) {
+    private suspend fun restoreExtraStores(
+        snapshots: Map<String, BackupPrefsSnapshot>,
+        redactSensitiveCredentials: Boolean = true,
+    ) {
         val stores = extraStores()
         snapshots.forEach { (name, snapshot) ->
-            stores[name]?.edit { it.clear(); it.applySnapshot(snapshot) }
+            stores[name]?.edit {
+                it.clear()
+                it.applySnapshot(snapshot, redactSensitiveCredentials)
+            }
         }
     }
 
@@ -318,38 +333,57 @@ class BackupRepository @Inject constructor(
         return BackupPrefsSnapshot(strings, booleans, integers, longs, floats, stringSets)
     }
 
-    private fun MutablePreferences.applySnapshot(snapshot: BackupPrefsSnapshot) {
-        snapshot.strings.forEach { (k, v) -> this[stringPreferencesKey(k)] = v }
-        snapshot.booleans.forEach { (k, v) -> this[booleanPreferencesKey(k)] = v }
+    /**
+     * Backup files created before the SYMPHONY preference namespace used `lw_*`
+     * keys. Normalize those names on import so older backups restore into the
+     * current settings keys. When both forms exist, the current SYMPHONY key wins.
+     */
+    private fun <T> Map<String, T>.withCurrentPreferenceNames(): Map<String, T> {
+        val normalized = linkedMapOf<String, T>()
+        forEach { (name, value) ->
+            if (!name.startsWith("lw_")) normalized[name] = value
+        }
+        forEach { (name, value) ->
+            if (name.startsWith("lw_")) {
+                val currentName = "symphony_${name.removePrefix("lw_")}"
+                normalized.putIfAbsent(currentName, value)
+            }
+        }
+        return normalized
+    }
+
+    private fun BackupPrefsSnapshot.withoutSensitiveCredentials(): BackupPrefsSnapshot = copy(
+        strings = strings.filterKeys { it !in SENSITIVE_CREDENTIAL_PREFERENCE_NAMES },
+        booleans = booleans.filterKeys { it !in SENSITIVE_CREDENTIAL_PREFERENCE_NAMES },
+        integers = integers.filterKeys { it !in SENSITIVE_CREDENTIAL_PREFERENCE_NAMES },
+        longs = longs.filterKeys { it !in SENSITIVE_CREDENTIAL_PREFERENCE_NAMES },
+        floats = floats.filterKeys { it !in SENSITIVE_CREDENTIAL_PREFERENCE_NAMES },
+        stringSets = stringSets.filterKeys { it !in SENSITIVE_CREDENTIAL_PREFERENCE_NAMES },
+    )
+
+    private fun MutablePreferences.applySnapshot(
+        snapshot: BackupPrefsSnapshot,
+        redactSensitiveCredentials: Boolean = true,
+    ) {
+        val safeSnapshot = if (redactSensitiveCredentials) snapshot.withoutSensitiveCredentials() else snapshot
+        safeSnapshot.strings.withCurrentPreferenceNames().forEach { (k, v) -> this[stringPreferencesKey(k)] = v }
+        safeSnapshot.booleans.withCurrentPreferenceNames().forEach { (k, v) -> this[booleanPreferencesKey(k)] = v }
         // Repair v7-and-older backups that wrote Long preferences into the integer bucket.
-        snapshot.integers.forEach { (k, v) ->
+        safeSnapshot.integers.withCurrentPreferenceNames().forEach { (k, v) ->
             if (k in LONG_PREFERENCE_NAMES) this[longPreferencesKey(k)] = 0L else this[intPreferencesKey(k)] = v
         }
-        snapshot.longs.forEach { (k, v) -> this[longPreferencesKey(k)] = v }
-        snapshot.floats.forEach { (k, v) -> this[floatPreferencesKey(k)] = v }
-        snapshot.stringSets.forEach { (k, v) -> this[stringSetPreferencesKey(k)] = v }
+        safeSnapshot.longs.withCurrentPreferenceNames().forEach { (k, v) -> this[longPreferencesKey(k)] = v }
+        safeSnapshot.floats.withCurrentPreferenceNames().forEach { (k, v) -> this[floatPreferencesKey(k)] = v }
+        safeSnapshot.stringSets.withCurrentPreferenceNames().forEach { (k, v) -> this[stringSetPreferencesKey(k)] = v }
     }
 
     private companion object {
-        const val GUEST_MODE_PREFERENCE = "lw_guest_mode"
+        const val GUEST_MODE_PREFERENCE = "symphony_guest_mode"
         val AUTH_PREFERENCE_NAMES = listOf(
-            "lw_apikey",
-            "lw_apisecret",
-            "lw_sessionkey",
-            "lw_username",
-            "ytm_account_name",
-            "ytm_channel_handle",
-            "ytm_photo_url",
-            "ytm_on_behalf_of_user",
-            "ytm_page_id",
+            "symphony_apikey",
+            "symphony_apisecret",
+            "symphony_sessionkey",
+            "symphony_username",
         )
     }
 }
-
-
-/** Removes secrets from both current and legacy backup snapshots before export or restore. */
-private fun BackupPrefsSnapshot.withoutSensitiveCredentials(): BackupPrefsSnapshot =
-    copy(
-        strings = strings.filterKeys { it !in SENSITIVE_CREDENTIAL_PREFERENCE_NAMES },
-        longs = longs.filterKeys { it !in SENSITIVE_CREDENTIAL_PREFERENCE_NAMES },
-    )

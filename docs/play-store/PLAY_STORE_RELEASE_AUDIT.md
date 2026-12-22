@@ -1,5 +1,8 @@
 # SYMPHONY Play Store release audit
 
+> **Historical audit note:** The code-47 / v2.6.1 evidence below is retained for signing, policy and Play Console history. The active candidate is now **SYMPHONY v3.0 / versionCode 49** on `play-store-v3.0-candidate`, tracked by [PR #35](https://github.com/smrutiranjandev0p/SYMPHONY/pull/35). The current readiness ledger is [PLAY_STORE_V3.0_STATUS_2026-12-22.md](PLAY_STORE_V3.0_STATUS_2026-12-22.md). Do not upload earlier AAB artifacts that predate the backup credential-redaction fix. Latest CI for corrected app source: [#51022961787](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51022961787).
+
+
 **Branch:** `play-store-release`  
 **Base:** `main`  
 **Public APK baseline:** v2.6 / versionCode 46  

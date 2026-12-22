@@ -177,6 +177,22 @@ class TrackDownloadTransferTest {
         assertThat(target.readBytes()).isEqualTo(audio)
     }
 
+    @Test fun nonYouTubeServerWithRangeSupportUsesParallelRangesAfterProbe() = runBlocking {
+        val audio = audioBytes((MIN_PARALLEL_DOWNLOAD_BYTES + 123).toInt())
+        respond = { rangeResponse(it.request(), audio) }
+
+        download(audio.size.toLong(), "https://provider.example/audio.flac")
+
+        assertThat(requests.first().header("Range")).isEqualTo("bytes=0-0")
+        assertThat(requests).hasSize(5)
+        assertThat(target.readBytes()).isEqualTo(audio)
+        requests.drop(1).forEach { request ->
+            val (start, end) = range(request)
+            assertThat(end).isAtLeast(start)
+            assertThat(end).isLessThan(audio.size.toLong())
+        }
+    }
+
     @Test fun cancellingUnknownLengthProbeCancelsHttpCall() = runBlocking {
         val entered = CompletableDeferred<Call>()
         val release = CountDownLatch(1)

@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - play-store-release
+      - play-store-v3.0-candidate
     paths:
       - "app/**"
       - "audio/**"
@@ -58,8 +59,8 @@ jobs:
         shell: bash
         run: |
           grep -q 'targetSdk = 36' app/build.gradle.kts
-          grep -q 'versionCode = 47' app/build.gradle.kts
-          grep -q 'versionName = "2.6.1"' app/build.gradle.kts
+          grep -q 'versionCode = 49' app/build.gradle.kts
+          grep -q 'versionName = "3.0"' app/build.gradle.kts
           test -n "$SIGNING_KEY" || { echo "::error::SIGNING_KEY secret is required for a signed Play Store bundle"; exit 1; }
           test -n "$RELEASE_STORE_PASSWORD" || { echo "::error::Release keystore password secret is missing"; exit 1; }
 
@@ -131,15 +132,15 @@ jobs:
           test -n "$AAB" && test -s "$AAB" || { echo "::error::Expected Play Store AAB was not produced"; exit 1; }
           jarsigner -verify -verbose -certs "$AAB" >/tmp/aab-signature.txt
           grep -q "jar verified" /tmp/aab-signature.txt
-          # Keep Play App Signing compatible with installs from the public v2.6 APK.
+          # Keep Play App Signing compatible with installs from the current signed direct APK.
           EXPECTED_SIGNER_SHA256="E01903ADC2158F7B23A9BAEA9B6BB34DDCFC C7848FF15B276FF50C0BA58E95A8"
           EXPECTED_SIGNER_SHA256="${EXPECTED_SIGNER_SHA256// /}"
           ACTUAL_SIGNER_SHA256=$(keytool -printcert -jarfile "$AAB" | awk -F': ' '/SHA256:/ { gsub(":", "", $2); print toupper($2); exit }')
           if [ "$ACTUAL_SIGNER_SHA256" != "$EXPECTED_SIGNER_SHA256" ]; then
-            echo "::error::AAB signer $ACTUAL_SIGNER_SHA256 does not match the existing v2.6 APK signer $EXPECTED_SIGNER_SHA256"
+            echo "::error::AAB signer $ACTUAL_SIGNER_SHA256 does not match the current pinned upload certificate signer $EXPECTED_SIGNER_SHA256"
             exit 1
           fi
-          echo "AAB signer certificate matches the published v2.6 APK."
+          echo "AAB signer certificate matches the pinned prior-release fingerprint."
           mkdir -p play-store-output
           VERSION_NAME=$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)"/\1/p' app/build.gradle.kts | head -n1)
           test -n "$VERSION_NAME" || { echo "::error::Could not read versionName"; exit 1; }
@@ -165,7 +166,7 @@ jobs:
       - name: Upload Play Store AAB
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          name: SYMPHONY-Play-Store-AAB
+          name: SYMPHONY-v3.0-Play-Store-AAB
           path: play-store-output/*
           if-no-files-found: error
           retention-days: 30
