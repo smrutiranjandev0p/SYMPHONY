@@ -6,6 +6,12 @@
 - **Cross-market Flow recommendations:** Supplement the existing swipe catalogue with current YouTube Music chart tracks from India, the US, UK, Korea, Japan, Brazil, Indonesia and Mexico. The Flow layout, controls, queue and Home shelves remain unchanged.
 - **Market-safe retry:** Preserve an explicitly requested chart region when an InnerTube request retries with a clean context.
 
+### SYMPHONY Jam
+- **Connection reliability:** Bound WebSocket handshakes to 60 seconds and room acknowledgements to 15 seconds; cancel timers on success, rejection, close, failure or disconnect.
+- **Retryable failures:** Check room-request send results, show actionable server/timeout errors, restore Join/Create retry controls, and use connection-attempt generations so stale socket callbacks cannot overwrite a newer session.
+- **Backend v0.1.1:** Include the independently maintained Go Jam service, permanent INDIA/WORLD station behavior, station-admin handoff, room/listener limits, per-connection throttles, track/artwork validation, invite page and Go race tests.
+- **Beta limitation:** Jam room state remains in-memory. Backend persistence, edge-level per-IP abuse protection, monitoring and physical two-device Android acceptance remain outstanding; Jam is still beta.
+
 ### Playback and dependency updates
 - **Media3:** Align ExoPlayer, OkHttp data source, HLS and DASH at 1.11.1, including upstream fixes relevant to secondary-player prewarming and concurrent Opus decoding.
 - **FFmpeg:** Replace the previous decoder with Media3-matched `io.put:media3-ffmpeg-decoder:1.11.1+2`; enable it on supported 4 KB and 16 KB page-size devices and fail closed for unknown or unsupported sizes.
