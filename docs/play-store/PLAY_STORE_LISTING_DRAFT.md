@@ -1,6 +1,6 @@
 # Google Play Store listing — SYMPHONY
 
-> **Draft only — Play candidate v3.0 / versionCode 49.** This copy describes the Play-compatible local-music-player experience. Use it only after the exact corrected v3.0 AAB, merged manifest, optional integration routes and store declarations have been reviewed. Do not advertise online chart streaming, unofficial YouTube extraction, background YouTube audio, online downloads or Jam rooms in this Play edition.
+> **Draft only — Play candidate v3.0 / versionCode 51.** This copy describes the Play-compatible local-music-player experience. Use it only after the exact corrected v3.0 AAB, merged manifest, optional integration routes and store declarations have been reviewed. Do not advertise online chart streaming, unofficial YouTube extraction, background YouTube audio, online downloads or Jam rooms in this Play edition.
 
 ## Store identity
 
