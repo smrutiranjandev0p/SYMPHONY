@@ -137,6 +137,7 @@ def ensure_device_online(timeout: int = 90) -> None:
                 shell_probe_failures >= 3
                 and time.time() - started >= 8
                 and not adb_server_restart_attempted
+                and not _EMULATOR_RECOVERY_ATTEMPTED
             ):
                 adb("kill-server", check=False, timeout=8)
                 adb("start-server", check=False, timeout=8)
