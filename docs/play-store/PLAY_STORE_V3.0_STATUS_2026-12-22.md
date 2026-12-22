@@ -33,7 +33,9 @@ The in-app Backup & Restore text says login credentials and session tokens are e
 - Backup fix commit: `97a448246a72c1f01342f67dda6a6d56967dc1eb`.
 - Backup regression-test commits: `982c34c1278ecf9213a21efb021679079f61030d` and `22275d6b4751a0e60ae59829ac58049fcf212449`, plus `0f63ae823fedfb02eebe57977c85b64f95dd6310` for failed-restore rollback preserving existing credentials.
 - Backup-regression workflows [#51021478281](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51021478281) and [#51022569720](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51022569720) were automatically cancelled as further regression coverage was added.
-- Freshest corrected-source workflow: [run #51022961787](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51022961787), commit `0f63ae823fedfb02eebe57977c85b64f95dd6310`. It tests YouTube cookies, channel delegation/page-ID tokens, Spotify cookies/tokens, Last.fm, ListenBrainz and Libre.fm credentials, plus rollback preservation after a failed restore. Its final test/build status and replacement AAB must be checked before merge or upload.
+- Workflow [#51022961787](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51022961787), commit `0f63ae823fedfb02eebe57977c85b64f95dd6310`, passed the APK source compile and 1,257/1,258 unit tests. The new backup redaction and rollback tests passed; the sole failure was the non-YouTube range fallback test.
+- The range-transfer race was fixed in commit `f2cd1cca94d79e8ad61e0adfe272dd89021a7699`; regression tests for providers with and without range support were added in commit `6189960602159577c57204736d93dd0b13936387`.
+- Latest corrected-source workflow: [#51025362543](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51025362543), head commit `6189960602159577c57204736d93dd0b13936387`. It must pass the expanded Play unit test suite and all bundle/signature/manifest/DEX gates before merge or upload.
 
 ## Public privacy policy
 
