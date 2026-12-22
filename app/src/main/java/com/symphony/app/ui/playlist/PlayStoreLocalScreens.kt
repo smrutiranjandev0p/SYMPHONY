@@ -1,5 +1,6 @@
 package com.symphony.app.ui.playlist
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -112,7 +113,7 @@ class PlayStoreLocalLibraryViewModel @Inject constructor(
  * only audio files the listener has imported into the device library. No
  * online music catalogue or stream extraction is used by this edition.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun PlayStoreLocalFlowScreen(
     onOpenSettings: () -> Unit,
