@@ -216,6 +216,44 @@ def ensure_app_foreground(label: str) -> None:
         )
 
 
+def launch_app_and_wait(timeout: int = 120) -> None:
+    """Launch the declared app activity directly and retry if Android drops startup."""
+    deadline = time.time() + timeout
+    attempts = 0
+    last_launch = "not attempted"
+    component = f"{PACKAGE}/.MainShellActivity"
+    while time.time() < deadline:
+        ensure_device_online(timeout=min(60, max(20, int(deadline - time.time()))))
+        process = adb("shell", "pidof", PACKAGE, check=False, timeout=8)
+        if process.returncode == 0 and (process.stdout or "").strip():
+            return
+
+        attempts += 1
+        started = adb(
+            "shell", "am", "start", "-W", "-n", component,
+            check=False, timeout=35,
+        )
+        last_launch = (started.stdout or started.stderr or "empty activity-manager response").strip()
+        print(f"Explicit app launch attempt {attempts}: {last_launch[-700:]}")
+        attempt_deadline = min(deadline, time.time() + 25)
+        while time.time() < attempt_deadline:
+            process = adb("shell", "pidof", PACKAGE, check=False, timeout=8)
+            if process.returncode == 0 and (process.stdout or "").strip():
+                print(f"SYMPHONY process started: {(process.stdout or '').strip()}")
+                return
+            time.sleep(3)
+
+    logs = adb("logcat", "-d", "-v", "brief", "-t", "1200", check=False, timeout=25)
+    relevant = [
+        line for line in (logs.stdout or "").splitlines()
+        if "com.symphony" in line or "FATAL EXCEPTION" in line or "ActivityTaskManager" in line
+    ][-80:]
+    raise RuntimeError(
+        f"{PACKAGE} did not remain running after {attempts} explicit launch attempts; "
+        f"last activity response={last_launch!r}; recent launch/crash log={relevant!r}"
+    )
+
+
 def wait(seconds: float = 1.4) -> None:
     time.sleep(seconds)
 
@@ -410,7 +448,7 @@ def main() -> int:
     adb("shell", "pm", "grant", PACKAGE, "android.permission.READ_MEDIA_AUDIO", check=False)
     adb("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS", check=False)
 
-    adb("shell", "monkey", "-p", PACKAGE, "1")
+    launch_app_and_wait(timeout=180)
     wait(18)
     # The Android 16 AVD may need a full framework restart after its first
     # post-install launch. Allow the same bounded recovery window as cold boot.
