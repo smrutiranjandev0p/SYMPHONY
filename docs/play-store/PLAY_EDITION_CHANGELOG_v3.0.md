@@ -1,7 +1,7 @@
 # SYMPHONY 3.0 — Google Play edition
 
 **Package:** `com.symphony.app`  
-**Version:** `3.0` (`versionCode 49`)  
+**Version:** `3.0` (`versionCode 51`)  
 **Target SDK:** Android 16 / API 36
 
 ## Included in the Play edition
@@ -25,3 +25,9 @@ This separation is intentional: the Play bundle must not package the APK-only ex
 1. Confirm the AAB upload certificate matches the registered Play Console upload key and verify the Play App Signing certificate remains compatible with existing installs.
 2. Complete the Play Console declarations (Data Safety, content rating, target audience, app access, ads, permissions, developer contact).
 3. Upload to Internal testing, then complete the required closed test for this personal developer account before requesting production access.
+
+
+## Playback control correction — Build 51
+
+- Give a live playback transport priority over the background recovery retry when the user taps Pause.
+- Add regression coverage for buffering/recovery, USB playback, Cast and ordinary resume behavior.
