@@ -163,6 +163,42 @@ jobs:
           done
           echo "Play AAB has no NewPipe, InnerTubeX, Rhino or application extractor classes."
 
+      - name: Build signed universal APK for physical-device QA
+        shell: bash
+        env:
+          RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD || secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          AAB=$(find app/build/outputs/bundle -type f -path "*playStore*" -name "*.aab" | head -n1)
+          test -n "$AAB" && test -s "$AAB" || { echo "::error::Play Store AAB not found"; exit 1; }
+          BUNDLETOOL="/tmp/bundletool-all-1.18.3.jar"
+          test -s "$BUNDLETOOL" || { echo "::error::Pinned bundletool from AAB validation is missing"; exit 1; }
+          KS="app/build/signing/release.keystore"
+          test -s "$KS" || { echo "::error::Gradle did not materialize the release keystore"; exit 1; }
+          mkdir -p /tmp/symphony-physical-qa play-store-qa-apk
+          java -jar "$BUNDLETOOL" build-apks \\
+            --bundle="$AAB" \\
+            --output=/tmp/symphony-physical-qa/symphony.apks \\
+            --mode=universal \\
+            --ks="$KS" \\
+            --ks-pass="pass:${RELEASE_STORE_PASSWORD}" \\
+            --ks-key-alias="$RELEASE_KEY_ALIAS" \\
+            --key-pass="pass:${RELEASE_KEY_PASSWORD:-$RELEASE_STORE_PASSWORD}" \\
+            --overwrite
+          unzip -p /tmp/symphony-physical-qa/symphony.apks universal.apk > play-store-qa-apk/universal.apk
+          test -s play-store-qa-apk/universal.apk
+          sha256sum play-store-qa-apk/universal.apk > play-store-qa-apk/SHA256SUMS.txt
+          ls -lh play-store-qa-apk/
+
+      - name: Upload physical-device QA APK (not for Play Console upload)
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: SYMPHONY-v3.0-Physical-Device-QA-APK
+          path: play-store-qa-apk/*
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Upload Play Store AAB
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
