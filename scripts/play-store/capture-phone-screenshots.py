@@ -33,7 +33,53 @@ def adb(*args: str, check: bool = True, timeout: float = 45.0):
 
 _EMULATOR_RECOVERY_ATTEMPTED = False
 _EMULATOR_RECOVERY_PROCESS = None
+_EMULATOR_RECOVERY_SUCCEEDED = False
+_EMULATOR_RECOVERY_APP_LAUNCHED = False
 AVD_NAME = "SYMPHONY_Pixel_6_API_36"
+
+
+def _restart_emulator_once() -> bool:
+    """Recover from a QEMU process exit once without wiping the existing AVD data."""
+    global _EMULATOR_RECOVERY_ATTEMPTED, _EMULATOR_RECOVERY_PROCESS
+    if _EMULATOR_RECOVERY_ATTEMPTED:
+        return False
+    _EMULATOR_RECOVERY_ATTEMPTED = True
+
+    android_home = Path(os.environ.get("ANDROID_HOME", ""))
+    emulator_bin = android_home / "emulator" / "emulator"
+    if not emulator_bin.is_file():
+        print(f"Emulator recovery unavailable: binary missing at {emulator_bin}")
+        return False
+
+    log_path = Path("/tmp/symphony-emulator-recovery.log")
+    args = [
+        str(emulator_bin),
+        "-avd", AVD_NAME,
+        "-no-window", "-no-audio", "-no-boot-anim",
+        "-gpu", "swiftshader_indirect", "-accel", "on",
+        "-no-snapshot", "-no-metrics",
+        "-memory", "2048", "-cores", "2",
+        "-camera-back", "none", "-camera-front", "none",
+    ]
+    try:
+        with log_path.open("a", encoding="utf-8") as log:
+            _EMULATOR_RECOVERY_PROCESS = subprocess.Popen(
+                args,
+                stdin=subprocess.DEVNULL,
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                start_new_session=True,
+                close_fds=True,
+            )
+        os.environ["SYMPHONY_EMULATOR_PID"] = str(_EMULATOR_RECOVERY_PROCESS.pid)
+        print(
+            "Emulator recovery: relaunched the existing Pixel 6 AVD "
+            f"without wiping its app data (pid={_EMULATOR_RECOVERY_PROCESS.pid})"
+        )
+        return True
+    except OSError as exc:
+        print(f"Emulator recovery launch failed: {exc}")
+        return False
 
 
 def _emulator_pid_alive() -> bool:
@@ -72,6 +118,13 @@ def ensure_device_online(timeout: int = 90) -> None:
                 if boot.returncode == 0 and (boot.stdout or "").strip() == "1":
                     writable = adb("shell", "test", "-w", "/data/local/tmp", check=False, timeout=15)
                     if writable.returncode == 0:
+                        global _EMULATOR_RECOVERY_SUCCEEDED, _EMULATOR_RECOVERY_APP_LAUNCHED
+                        if _EMULATOR_RECOVERY_ATTEMPTED:
+                            _EMULATOR_RECOVERY_SUCCEEDED = True
+                            if not _EMULATOR_RECOVERY_APP_LAUNCHED:
+                                adb("shell", "monkey", "-p", PACKAGE, "1", check=False, timeout=15)
+                                time.sleep(10)
+                                _EMULATOR_RECOVERY_APP_LAUNCHED = True
                         return
                     last_probe_error = (writable.stderr or writable.stdout or "device temp directory is not writable").strip()
                 else:
@@ -93,6 +146,15 @@ def ensure_device_online(timeout: int = 90) -> None:
             continue
 
         shell_probe_failures = 0
+        if (
+            time.time() - started >= 3
+            and not _emulator_pid_alive()
+            and not _EMULATOR_RECOVERY_ATTEMPTED
+            and ("no devices" in last_state.casefold() or "unknown" in last_state.casefold())
+        ):
+            adb("start-server", check=False, timeout=8)
+            _restart_emulator_once()
+
         if "offline" in last_state.casefold() and not offline_reconnect_attempted:
             adb("reconnect", "offline", check=False, timeout=8)
             offline_reconnect_attempted = True
@@ -223,8 +285,7 @@ def click_text(*needles: str, timeout: int = 20) -> bool:
     return False
 
 
-def import_demo_music_folder() -> None:
-    """Use the real Android Storage Access Framework picker to import the staged demo folder."""
+def _import_demo_music_folder_once() -> None:
     if any(TRACK.casefold() in value.casefold() for value in visible_ui_text(ui_tree())):
         return
 
@@ -252,8 +313,22 @@ def import_demo_music_folder() -> None:
     if not click_text("Allow", timeout=12):
         raise RuntimeError(f"SAF folder access confirmation not visible: {visible_ui_text(ui_tree())[:60]!r}")
 
-    # The app scans/copies the chosen folder before publishing local tracks to Flow.
     wait_for_text(TRACK, timeout=120, forbidden=("Choose a folder",))
+
+
+def import_demo_music_folder() -> None:
+    """Import through the real SAF picker, retrying once after a QEMU process exit."""
+    global _EMULATOR_RECOVERY_SUCCEEDED
+    for attempt in range(2):
+        try:
+            _import_demo_music_folder_once()
+            return
+        except RuntimeError:
+            if attempt == 0 and _EMULATOR_RECOVERY_SUCCEEDED:
+                print("Retrying the complete SAF folder-import sequence after emulator recovery")
+                _EMULATOR_RECOVERY_SUCCEEDED = False
+                continue
+            raise
 
 
 def capture(name: str, *expected_text: str, forbidden: tuple[str, ...] = ()) -> None:
