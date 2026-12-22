@@ -1,6 +1,6 @@
 # Google Play Store listing — SYMPHONY
 
-> **Draft only — Play candidate v2.6.1 / versionCode 47.** This copy describes the conservative local-music-player experience. Use it only after the exact code-47 AAB, merged manifest, optional integration routes and store declarations have been reviewed. Do not advertise YouTube stream extraction, background YouTube audio, ad removal or YouTube downloads.
+> **Draft only — Play candidate v3.0 / versionCode 49.** This copy describes the Play-compatible local-music-player experience. Use it only after the exact corrected v3.0 AAB, merged manifest, optional integration routes and store declarations have been reviewed. Do not advertise online chart streaming, unofficial YouTube extraction, background YouTube audio, online downloads or Jam rooms in this Play edition.
 
 ## Store identity
 
@@ -9,25 +9,28 @@
 - **Short description (under 80 characters):** A personal music player for your library, playlists and audio controls.
 - **Developer display name:** Confirm in Play Console before submission.
 - **Support email:** Add a monitored public support address before submission.
-- **Privacy policy URL:** `https://smrutiranjandev0p.github.io/SYMPHONY/privacy-policy/` — GitHub Pages deployment completed successfully in workflow #46816104889. Still open it in a signed-out browser and mobile browser before submission.
+- **Privacy policy URL:** `https://smrutiranjandev0p.github.io/SYMPHONY/privacy-policy/` — latest Party Torch permission disclosure deployed successfully in workflow [#51023561674](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51023561674). Confirm it opens in a signed-out browser and mobile browser before submission.
 
 ## Full description — conservative draft
 
 SYMPHONY is a native Android music player designed to make your personal music library feel at home.
 
-Play audio files stored on your device, organise your collection, shape your queue and tune your listening experience with a clean, artwork-first interface.
+Play audio files stored on your device, organise your collection, shape your queue and tune your listening experience with a clean, artwork-first interface. This Google Play edition focuses on your local music library; it does not offer online catalogue streaming or unofficial music downloads.
 
 **YOUR MUSIC, YOUR WAY**
 - Browse and play supported local audio files.
+- Discover your collection in Flow, an artwork-first vertical player with selectable artwork borders and configurable visual atmosphere.
 - Organise favourites, playlists, queue and playback history.
 - Adjust sound with the built-in equalizer and supported audio effects.
+- Use Party Torch on supported devices: optional music-reactive flashlight pulses while your music plays.
+- Start music recognition when you choose to identify a song; a locally generated audio fingerprint is sent to the recognition provider, not the raw recording.
 - Use Android media notifications and compatible headset/Bluetooth controls.
 - Personalise the app with appearance themes and launcher icon styles.
 - Review listening statistics based on your activity in the app.
 - Add compatible home-screen music widgets.
 
 **PRIVACY & CONTROL**
-SYMPHONY does not require a SYMPHONY account for local music playback. You choose which files and Android permissions to use. Optional third-party integrations, if included in the final Play release, may connect to their respective providers and are subject to those providers' terms and privacy policies.
+SYMPHONY does not require a SYMPHONY account for local music playback. You choose which files and optional permissions to use. Music recognition, scrobbling, lyrics lookup and Cast can send the limited information needed for a feature you initiate to the selected provider or receiver. Party Torch reads the app's playback waveform locally and controls the camera flash; it does not record microphone audio or send waveform data. Review the privacy policy and each provider's terms before enabling optional integrations. Backup exports exclude reusable login credentials and session tokens.
 
 **PLEASE NOTE**
 Feature availability depends on your device, Android version, selected permissions, supported audio formats and compatible hardware. Use the app settings to manage optional audio and visual features.
@@ -53,7 +56,7 @@ Feature availability depends on your device, Android version, selected permissio
 
 ## Release gating
 
-The code-47 / v2.6.1 Play candidate has completed CI and passed the compile, 1,258 Play-variant unit tests, runtime-dependency, merged-manifest, signer and DEX gates. The actual AAB was independently checked for SHA-256, ZIP integrity, JAR signature, signing-certificate continuity and prohibited extractor strings. This is technical evidence only; the listing remains a draft until policy declarations, privacy, Play Console signing, bundletool/device checks and genuine screenshots are complete. Keep online catalogue, unofficial stream extraction, audio separation, YouTube downloads and YouTube background playback out of the Play product. The public GitHub APK remains a separate distribution line.
+The v3.0 / versionCode 49 candidate is being rebuilt after a backup-privacy correction. Earlier AAB artifacts are superseded and must not be uploaded. Use only the artifact from the final successful corrected-source workflow after Play unit tests, runtime-dependency, manifest, signer, bundletool and DEX gates pass. This is technical evidence only; the listing remains a draft until policy declarations, Play Console signing, App Bundle Explorer review, physical-device checks and genuine screenshots are complete. The public GitHub APK remains a separate distribution line with a different feature set.
 
 Google's official preview-asset requirements: https://support.google.com/googleplay/android-developer/answer/9866151  
 Google's app-review preparation guidance: https://support.google.com/googleplay/android-developer/answer/9859455
