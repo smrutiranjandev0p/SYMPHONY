@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - play-store-release
+      - play-store-v3.0-candidate
     paths:
       - "app/**"
       - "audio/**"
