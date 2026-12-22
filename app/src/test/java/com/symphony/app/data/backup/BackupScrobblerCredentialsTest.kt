@@ -142,14 +142,49 @@ class BackupScrobblerCredentialsTest {
         assertThat(legacyDestination.data.first()[stringPreferencesKey("symphony_username")]).isEqualTo("lastfm-user")
     }
 
-    private fun repository(store: DataStore<Preferences>) = BackupRepository(
+    @Test
+    fun failedRestoreRollsBackCurrentCredentials() = runBlocking {
+        val source = MemoryPreferences()
+        source.edit { it[stringPreferencesKey("symphony_themeMode")] = "dark" }
+        val content = repository(source).buildBackup("test")
+
+        val destination = MemoryPreferences()
+        destination.edit { prefs ->
+            prefs[stringPreferencesKey("symphony_apikey")] = "keep-api-key"
+            prefs[stringPreferencesKey("symphony_apisecret")] = "keep-api-secret"
+            prefs[stringPreferencesKey("symphony_sessionkey")] = "keep-session"
+            prefs[stringPreferencesKey("symphony_lb_token")] = "keep-listenbrainz-token"
+            prefs[stringPreferencesKey("symphony_themeMode")] = "light"
+        }
+
+        val result = repository(destination, failAfterPreferences = true).restore(content)
+        assertThat(result).isInstanceOf(RestoreResult.Failed::class.java)
+
+        val restored = destination.data.first()
+        assertThat(restored[stringPreferencesKey("symphony_apikey")]).isEqualTo("keep-api-key")
+        assertThat(restored[stringPreferencesKey("symphony_apisecret")]).isEqualTo("keep-api-secret")
+        assertThat(restored[stringPreferencesKey("symphony_sessionkey")]).isEqualTo("keep-session")
+        assertThat(restored[stringPreferencesKey("symphony_lb_token")]).isEqualTo("keep-listenbrainz-token")
+        assertThat(restored[stringPreferencesKey("symphony_themeMode")]).isEqualTo("light")
+    }
+
+    private fun repository(
+        store: DataStore<Preferences>,
+        failAfterPreferences: Boolean = false,
+    ) = BackupRepository(
         context = RuntimeEnvironment.getApplication(),
         dataStore = store,
         playlistDao = mockk<SavedPlaylistDao>(relaxUnitFun = true) { coEvery { getAll() } returns emptyList() },
         recommendationExclusionDao = mockk<RecommendationExclusionDao>(relaxUnitFun = true) {
             coEvery { getAll() } returns emptyList()
         },
-        playlistPublicMirror = mockk<PlaylistPublicMirror> { coEvery { writeFromDatabase() } returns Result.success(Unit) },
+        playlistPublicMirror = mockk<PlaylistPublicMirror> {
+            if (failAfterPreferences) {
+                coEvery { writeFromDatabase() } throws IllegalStateException("forced backup rollback test failure")
+            } else {
+                coEvery { writeFromDatabase() } returns Result.success(Unit)
+            }
+        },
     )
 
     private class MemoryPreferences : DataStore<Preferences> {
