@@ -100,9 +100,9 @@ internal class TappingAudioSink(
     sink: AudioSink,
     private val probe: SwapPcmProbe,
 ) : ForwardingAudioSink(sink) {
-    override fun configure(inputFormat: Format, specifiedBufferSize: Int, outputChannels: IntArray?) {
-        probe.configure(inputFormat)
-        super.configure(inputFormat, specifiedBufferSize, outputChannels)
+    override fun configure(audioSinkConfig: AudioSink.AudioSinkConfig) {
+        probe.configure(audioSinkConfig.format)
+        super.configure(audioSinkConfig)
     }
 
     override fun handleBuffer(

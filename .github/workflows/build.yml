@@ -70,6 +70,9 @@ jobs:
           --tests 'com.symphony.app.data.repository.ScrobbleRepositoryTest'
           --tests 'com.symphony.app.data.backup.BackupScrobblerCredentialsTest'
           --tests 'com.symphony.app.ui.settings.SettingsClearAllDataTest'
+          --tests 'com.symphony.app.data.music.GlobalChartMixerTest'
+          --tests 'com.symphony.app.data.music.InnerTubeMusicMarketOverrideTest'
+          --tests 'com.symphony.app.playback.FfmpegCompatTest'
           --stacktrace
 
       - name: Upload regression test results

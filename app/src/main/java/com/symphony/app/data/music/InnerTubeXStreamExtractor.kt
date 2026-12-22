@@ -61,15 +61,16 @@ class InnerTubeXStreamExtractor @Inject constructor(
 
             val hints = newInstance("com.metrolist.innertubex.extraction.ContentHints")
             val withCapabilities = hints.javaClass.methods.firstOrNull {
-                it.name == "withStreamCapabilities" && it.parameterCount == 4
+                it.name == "withStreamCapabilities" && it.parameterCount == 5
             } ?: return@withContext null
-            // (allowHls, allowSabr, allowBoundedRange, allowProgressive). The
-            // Media3 graph consumes HTTP/HLS audio URLs, not muxed A/V files,
-            // so progressive stays off and SABR stays off. Bounded ranges are
+            // (allowHls, allowSabr, allowBoundedRange, allowProgressive, allowWebmVideo).
+            // The Media3 graph consumes HTTP/HLS audio URLs, not muxed A/V files,
+            // so progressive, SABR and WebM video stay off. WebM audio remains eligible.
+            // Bounded ranges are
             // ON, as in Metrolist: ChunkedRangeDataSource fetches every
             // googlevideo URL in <=512 KB ranges, which is what token-free
             // ANDROID_VR clients need to play a whole song.
-            val constrainedHints = withCapabilities.invoke(hints, true, false, true, false)
+            val constrainedHints = withCapabilities.invoke(hints, true, false, true, false, false)
             // AUTO ranks Opus (webm) first, then the best of it; HIGH is a plain
             // max-by-listed-bitrate that kept landing on AAC 128 (itag 140) when
             // YouTube listed it a few kbps above Opus. HIGH only matters for

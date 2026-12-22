@@ -1873,7 +1873,7 @@ class MusicPlayer @Inject constructor(
                 )
                 // Explicit software decoder fallback for MediaTek / ColorOS
                 if (FfmpegCompat.isUsable) try {
-                    // Direct dependency (org.jellyfin.media3:media3-ffmpeg-decoder):
+                    // Direct dependency (io.put:media3-ffmpeg-decoder):
                     // construct it typed instead of via reflection.
                     out.add(
                         androidx.media3.decoder.ffmpeg.FfmpegAudioRenderer(eventHandler, eventListener, audioSink),
@@ -1883,7 +1883,7 @@ class MusicPlayer @Inject constructor(
             }
         }.apply {
             // FFmpeg-first decoding, the Poweramp/VLC model: every codec the
-            // bundled GPL build supports (FLAC 24/96-192, Opus, AAC, MP3,
+            // bundled LGPL build supports (FLAC 24/96-192, Opus, AAC, MP3,
             // Vorbis) decodes through the same battle-tested software path on
             // every device, eliminating per-OEM platform codec bugs that
             // surface as noise/distortion. setEnableDecoderFallback keeps the

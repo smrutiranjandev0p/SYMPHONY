@@ -1,5 +1,26 @@
 # SYMPHONY Changelog
 
+## [3.0] - 2026-12-22
+
+### Added
+- **Cross-market Flow recommendations:** Supplement the existing swipe catalogue with current YouTube Music chart tracks from India, the US, UK, Korea, Japan, Brazil, Indonesia and Mexico. The Flow layout, controls, queue and Home shelves remain unchanged.
+- **Market-safe retry:** Preserve an explicitly requested chart region when an InnerTube request retries with a clean context.
+
+### Playback and dependency updates
+- **Media3:** Align ExoPlayer, OkHttp data source, HLS and DASH at 1.11.1, including upstream fixes relevant to secondary-player prewarming and concurrent Opus decoding.
+- **FFmpeg:** Replace the previous decoder with Media3-matched `io.put:media3-ffmpeg-decoder:1.11.1+2`; enable it on supported 4 KB and 16 KB page-size devices and fail closed for unknown or unsupported sizes.
+- **Stream extraction:** Update InnerTubeX to 0.14.0 and NewPipe Extractor to 0.27.2; adapt to InnerTubeX's five-flag stream-capability API.
+- **Runtime/toolchain:** Update Ktor to 3.6.2, Coroutines to 1.11.0, Kotlin serialization to 1.13.0, and use Kotlin 2.4.21 with KSP 2.3.15.
+- **Security:** Pin Android Guava to 33.8.0-android, which includes the fix for CVE-2026-102554.
+- **Licensing:** Add third-party notices for the replacement FFmpeg decoder (Apache-2.0 Java/JNI wrapper and LGPL-2.1-or-later bundled FFmpeg).
+
+### Version and validation
+- **Android metadata:** `versionName 3.0`, `versionCode 48`, `targetSdk 36`, `compileSdk 37`.
+- **Automated checks:** The consolidated PR must pass its selected playback/download/scrobbler regression tests and release APK build before merge. CI results are linked from the workflow.
+- **Device validation:** CI does not replace real-device checks for long playback, Bluetooth/headset controls, crossfade, USB DAC routing, background playback, 16 KB-page hardware and in-place upgrade/data retention.
+- **Google Play:** The signed AAB workflow metadata is updated for v3.0. No Play Console upload or Google Play publication is performed by the GitHub APK release.
+
+---
 ## [2.7] - 2026-12-07
 
 ### Changed
