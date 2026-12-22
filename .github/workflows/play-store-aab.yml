@@ -177,15 +177,7 @@ jobs:
           KS="app/build/signing/release.keystore"
           test -s "$KS" || { echo "::error::Gradle did not materialize the release keystore"; exit 1; }
           mkdir -p /tmp/symphony-physical-qa play-store-qa-apk
-          java -jar "$BUNDLETOOL" build-apks \\
-            --bundle="$AAB" \\
-            --output=/tmp/symphony-physical-qa/symphony.apks \\
-            --mode=universal \\
-            --ks="$KS" \\
-            --ks-pass="pass:${RELEASE_STORE_PASSWORD}" \\
-            --ks-key-alias="$RELEASE_KEY_ALIAS" \\
-            --key-pass="pass:${RELEASE_KEY_PASSWORD:-$RELEASE_STORE_PASSWORD}" \\
-            --overwrite
+          java -jar "$BUNDLETOOL" build-apks --bundle="$AAB" --output=/tmp/symphony-physical-qa/symphony.apks --mode=universal --ks="$KS" --ks-pass="pass:${RELEASE_STORE_PASSWORD}" --ks-key-alias="$RELEASE_KEY_ALIAS" --key-pass="pass:${RELEASE_KEY_PASSWORD:-$RELEASE_STORE_PASSWORD}" --overwrite
           unzip -p /tmp/symphony-physical-qa/symphony.apks universal.apk > play-store-qa-apk/universal.apk
           test -s play-store-qa-apk/universal.apk
           sha256sum play-store-qa-apk/universal.apk > play-store-qa-apk/SHA256SUMS.txt
