@@ -99,6 +99,16 @@ The in-app Backup & Restore text says login credentials and session tokens are e
 - Fix commit `cbb5ec1c453d6c82a1c45eef18566699564efc7c` adds a guard against restarting ADB during the one allowed emulator recovery. Fresh release-branch screenshot run [#51033187070](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51033187070) is running with that fix. The prior release screenshot run [#51030287397](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51030287397) was superseded by the corrected push.
 - No screenshot assets have been accepted for the Play listing yet. No Google Play Console AAB upload, testing rollout or production submission has occurred.
 
+
+## Local Flow refresh correction — 22 December 2026
+
+- Android 16 screenshot run [#51033187070](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51033187070) kept the emulator alive and completed SAF folder selection, then displayed the import report `1 added • 0 updated • 0 unchanged`. However, Play Store Flow remained on its empty state and the harness timed out waiting for the imported track title. No PNG screenshots were produced.
+- Root cause addressed: `PlaylistRepository.playlists` first performed a Room read and only then subscribed to a no-replay `MutableSharedFlow`. A playlist update during the initial read could be lost, leaving the UI on a stale snapshot. The change stream now replays its most recent invalidation.
+- Regression test `playlistsFlowReplaysMutationThatArrivesDuringInitialRead` simulates an update while the first Room read is suspended and asserts the collector receives the refreshed snapshot.
+- Fix PR [#37](https://github.com/smrutiranjandev0p/SYMPHONY/pull/37) was squash-merged into `play-store-release` as `eace54ad16fd322a590725d85ed785cb637adb2b`. `main` and the public direct APK line remain unchanged.
+- Fresh Play AAB/test workflow [#51036154272](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51036154272) is queued; screenshot workflow [#51036154181](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51036154181) is running on the corrected release commit.
+- Treat screenshot assets as outstanding until a successful artifact is uploaded and its PNGs inspected. Google Play Console upload, testing rollout and production submission remain not performed.
+
 ## Google Play Console gates
 
 The last documented Console audit (3 December 2026) recorded the app record and basic listing fields as created, but Data Safety, content rating, target audience, real device screenshots and some contact/listing details still incomplete. Play App Signing enrollment was shown as “In use”, but the actual Classical app-signing fingerprint had not been copied and compared with the existing direct APK certificate.
