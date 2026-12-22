@@ -66,6 +66,12 @@ The in-app Backup & Restore text says login credentials and session tokens are e
 - For personal developer accounts created after 13 November 2023, production access requires a closed test with at least 12 testers opted in continuously for 14 days, then an application for production access. Internal testing remains available as an earlier testing track. Confirm whether the account already has production access or has completed this requirement. Official guidance: https://support.google.com/googleplay/android-developer/answer/14151465
 - Play App Signing uses separate upload and app-signing keys. The local AAB must be signed with the registered upload key; the Google-held app-signing certificate must be checked in Play Console separately. Do not infer the Google app-signing certificate from the local keystore. Official guidance: https://support.google.com/googleplay/android-developer/answer/9842756
 
+## Latest corrected v3.0 CI status
+
+- Candidate AAB workflow [#51026201203](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51026201203), app source commit `a909b0e086daa3b4b762e4c856ee71018866ef3c`, has passed APK-source compilation, the full Play unit-test suite, unit-test report upload and Play runtime dependency-boundary validation.
+- The signed Play AAB build step is now running, followed by pinned Google bundletool, merged manifest/updater, signer metadata and DEX checks. Do not use an older artifact.
+- Candidate screenshot workflow [#51026789902](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51026789902) has completed emulator setup and is building the exact signed Play variant before installation and SAF-backed screenshot capture.
+
 ## Google Play Console gates
 
 The last documented Console audit (3 December 2026) recorded the app record and basic listing fields as created, but Data Safety, content rating, target audience, real device screenshots and some contact/listing details still incomplete. Play App Signing enrollment was shown as “In use”, but the actual Classical app-signing fingerprint had not been copied and compared with the existing direct APK certificate.
