@@ -426,7 +426,7 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-        // Required by org.jellyfin.media3:media3-ffmpeg-decoder AAR metadata.
+        // Required by io.put:media3-ffmpeg-decoder AAR metadata.
         isCoreLibraryDesugaringEnabled = true
     }
 
@@ -548,7 +548,7 @@ dependencies {
     implementation("androidx.media3:media3-datasource-okhttp:1.11.1")
     implementation("androidx.media3:media3-exoplayer-hls:1.11.1")
     // Segmented provider-module path: DASH chunk source + CDM decryption.
-    // Pinned to the same 1.9.0 line as exoplayer/hls to avoid binary mismatch.
+    // Pinned to the same 1.11.1 line as exoplayer/hls to avoid binary mismatch.
     implementation("androidx.media3:media3-exoplayer-dash:1.11.1")
     // MediaBrowserServiceCompat/MediaSessionCompat bridge used by Android
     // Auto to browse the SYMPHONY library and control the same player.
