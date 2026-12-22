@@ -5,6 +5,9 @@ on:
     branches:
       - play-store-release
     paths:
+      - "app/**"
+      - "audio/**"
+      - "gradle/**"
       - ".github/workflows/play-store-screenshots.yml"
       - "scripts/play-store/capture-phone-screenshots.py"
 
