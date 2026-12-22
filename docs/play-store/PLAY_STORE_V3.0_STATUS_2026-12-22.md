@@ -47,6 +47,15 @@ The in-app Backup & Restore text says login credentials and session tokens are e
 - The range-transfer race was fixed in commit `f2cd1cca94d79e8ad61e0adfe272dd89021a7699`; regression tests for providers with and without range support were added in commit `6189960602159577c57204736d93dd0b13936387`.
 - Latest corrected-source workflow: [#51025362543](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51025362543), head commit `6189960602159577c57204736d93dd0b13936387`. It must pass the expanded Play unit test suite and all bundle/signature/manifest/DEX gates before merge or upload.
 
+## Corrected v3.0 AAB artifact — passed
+
+- Final corrected-source workflow [#51026201203](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51026201203) completed successfully on app source commit `a909b0e086daa3b4b762e4c856ee71018866ef3c`.
+- All gates passed: APK-source compilation, all Play unit tests, runtime dependency boundary, signed Play AAB build, pinned Google bundletool validation, merged manifest/updater flag, AAB signature/metadata and DEX scan.
+- GitHub Actions artifact: `SYMPHONY-v3.0-Play-Store-AAB`, artifact ID `17534236447`.
+- AAB filename: `SYMPHONY-v3.0-Play-Store.aab`; package `com.symphony.app`; versionName `3.0`; versionCode `49`; size `30,648,932` bytes.
+- AAB SHA-256: `b0737cda1127262e62e432d5f0a7a69ae8aa61a67343d8f0149f9cdb83e13950`.
+- Independent archive check passed; JAR signature verification passed. Upload-key signer SHA-256: `E0:19:03:AD:C2:15:8F:7B:23:A9:BA:EA:9B:6B:B3:4D:DC:FC:C7:84:8F:F1:5B:27:6F:F5:0C:0B:A5:8E:95:A8`, matching the existing public v2.6 APK certificate. This does not prove the Google-held Play App Signing certificate; inspect that separately in Play Console.
+
 ## Genuine Play screenshot validation
 
 - The screenshot workflow runs on both `play-store-v3.0-candidate` and `play-store-release`.
