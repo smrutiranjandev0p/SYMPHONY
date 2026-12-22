@@ -89,6 +89,16 @@ The in-app Backup & Restore text says login credentials and session tokens are e
 - Fresh release-branch AAB CI [#51030296199](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51030296199) is running on the merge commit. Fresh release-branch screenshot CI [#51030287397](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51030287397) is also running.
 - No AAB has been uploaded to Google Play and no testing-track or production rollout has been started.
 
+## Release-branch rerun and screenshot recovery — 22 December 2026
+
+- The merged release-branch AAB workflow [#51030296199](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51030296199), on merge commit `4a8696026870c74992c37ffc7fac4e5c8d5da205`, completed successfully with all 18 workflow steps passing.
+- Exact release-branch artifact: `SYMPHONY-v3.0-Play-Store-AAB`, GitHub artifact ID `17535387015`; AAB size `30,648,936` bytes. SHA-256: `e4a7a213254e3a4fdb3b2260243a8bf1ec9efaa357f29171f19d2d81d6810a68`.
+- Independently downloaded archive/checksum verification and `jarsigner -verify` succeeded. Upload-key signer SHA-256 remains `E0:19:03:AD:C2:15:8F:7B:23:A9:BA:EA:9B:6B:B3:4D:DC:FC:C7:84:8F:F1:5B:27:6F:F5:0C:0B:A5:8E:95:A8`, matching the prior public release signer.
+- The exact release-branch unit-test report artifact `17535217135` contains 188 XML suites and 1,259 tests: zero failures, zero errors and zero skipped.
+- Candidate screenshot retry [#51029843501](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51029843501) failed after the emulator/QEMU process exited during Android Storage Access Framework folder import; no screenshot PNGs were produced. Diagnostics showed the ADB recovery path could restart the ADB server while an emulator recovery was already underway.
+- Fix commit `cbb5ec1c453d6c82a1c45eef18566699564efc7c` adds a guard against restarting ADB during the one allowed emulator recovery. Fresh release-branch screenshot run [#51033187070](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51033187070) is running with that fix. The prior release screenshot run [#51030287397](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51030287397) was superseded by the corrected push.
+- No screenshot assets have been accepted for the Play listing yet. No Google Play Console AAB upload, testing rollout or production submission has occurred.
+
 ## Google Play Console gates
 
 The last documented Console audit (3 December 2026) recorded the app record and basic listing fields as created, but Data Safety, content rating, target audience, real device screenshots and some contact/listing details still incomplete. Play App Signing enrollment was shown as “In use”, but the actual Classical app-signing fingerprint had not been copied and compared with the existing direct APK certificate.
