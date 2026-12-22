@@ -35,6 +35,13 @@ The in-app Backup & Restore text says login credentials and session tokens are e
 - Backup-regression workflows [#51021478281](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51021478281) and [#51022569720](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51022569720) were automatically cancelled as further regression coverage was added.
 - Freshest corrected-source workflow: [run #51022961787](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51022961787), commit `0f63ae823fedfb02eebe57977c85b64f95dd6310`. It tests YouTube cookies, channel delegation/page-ID tokens, Spotify cookies/tokens, Last.fm, ListenBrainz and Libre.fm credentials, plus rollback preservation after a failed restore. Its final test/build status and replacement AAB must be checked before merge or upload.
 
+## Public privacy policy
+
+- The Party Torch disclosure was corrected in a separate, documentation-only PR [#36](https://github.com/smrutiranjandev0p/SYMPHONY/pull/36) and merged to `main` as `f7bf41444a657b09a7d7bf5278ef05c266d2b59d`.
+- GitHub Pages deployment workflow [#51023561674](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51023561674) completed successfully.
+- Public URL: https://smrutiranjandev0p.github.io/SYMPHONY/privacy-policy/
+- The public text now explains that `RECORD_AUDIO` is used for user-initiated recognition and to read the app's own playback waveform locally for Party Torch; it states that Party Torch does not record microphone audio or transmit waveform data.
+
 ## Google Play Console gates
 
 The last documented Console audit (3 December 2026) recorded the app record and basic listing fields as created, but Data Safety, content rating, target audience, real device screenshots and some contact/listing details still incomplete. Play App Signing enrollment was shown as “In use”, but the actual Classical app-signing fingerprint had not been copied and compared with the existing direct APK certificate.
