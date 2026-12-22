@@ -285,7 +285,7 @@ def main() -> int:
 
     # Capture the default Flow surface. All further navigation uses the
     # accessibility node bounds rather than guessed coordinates.
-    capture("01-flow", "Your music, in motion.", "Your music")
+    capture("01-flow", "Your music, in motion.", TRACK)
 
     if not click_text("Home"):
         raise RuntimeError("Could not find the Home bottom-navigation control")
