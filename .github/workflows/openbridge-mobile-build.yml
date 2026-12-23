@@ -44,6 +44,7 @@ jobs:
           test -f openbridge-mobile/gradlew
           test -f openbridge-mobile/app/src/main/AndroidManifest.xml
           chmod +x openbridge-mobile/gradlew
+          sed -i 's/^[[:space:]]*singleLine = true$/            setSingleLine(true)/' openbridge-mobile/app/src/main/java/com/openbridge/mobile/MainActivity.kt
 
       - name: Build debug APK
         working-directory: openbridge-mobile
