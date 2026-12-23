@@ -1,8 +1,8 @@
 # SYMPHONY Play Edition — Data Safety audit draft
 
-**App:** `com.symphony.app` · **Play build:** v3.0 / versionCode 49  
-**Source branch:** `play-store-v3.0-candidate` · **Audit date:** 22 December 2026  
-**Status:** Evidence draft only. No Data Safety answers have been entered or attested in Play Console.
+**App:** `com.symphony.app` · **Play build:** v3.0 / versionCode 52  
+**Source branch:** `play-store-v3.0-build52-remove-unused-projection` · **Audit date:** 23 December 2026  
+**Status:** Evidence draft only. No Data Safety answers have been entered or attested in Play Console. The Play v3.0 UI does not expose Music Recognition; Build 52 removes the unused MediaProjection service and permission from the Play merged manifest.
 
 Google defines collection as transmitting user data off-device, including transmissions directly to third-party SDKs/services. It also treats some transfers to another app on the device as sharing. On-device-only processing is not collected. Ephemeral processing still has to be disclosed in the form even if it is not displayed on the Play listing. See [Google's Data Safety guidance](https://support.google.com/googleplay/android-developer/answer/10787469).
 
@@ -12,7 +12,7 @@ Google defines collection as transmitting user data off-device, including transm
 - Local library references, local playlists, preferences, listening statistics, local diagnostics and backup files are stored on-device. The crash recorder writes local files; the policy says diagnostic/crash reports are not automatically uploaded.
 - The Play-specific source excludes unofficial YouTube/Spotify stream-extraction, online music catalogue charts, Jam room/chat and Last.fm Friends/friend-profile browsing. Play Flow keeps its artwork-first local playback UI and does not advertise cross-market online charts. The separate direct APK retains additional integrations.
 - No ad SDK or app-operated analytics collection service appears in the inspected Play source/dependency configuration. The Play Console Ads declaration was saved as “No, my app does not contain ads”.
-- Last.fm scrobbling, ListenBrainz, Libre.fm, lyrics/artwork lookups, user-initiated music recognition and Google Cast are present as optional integrations in the Play code path. They must not be described as absent.
+- Last.fm scrobbling, ListenBrainz, Libre.fm, lyrics/artwork lookups and Google Cast are present as optional integrations in the Play code path. The Music Recognition composable is not mounted by any Play screen and is not part of the Play v3.0 feature set.
 - There is no SYMPHONY account creation or sign-in requirement for core local playback. The App access declaration was saved as “No” (no restricted areas / no reviewer sign-in details required).
 
 ## Candidate data flows and Google Data Safety categories
@@ -69,7 +69,7 @@ Relevant source:
 
 - Reconcile Cast's local HTTP transfer with Google's collection/sharing and encryption definitions.
 - Decide the correct category for Shazam's derived audio fingerprint.
-- Verify exactly which optional providers and controls remain visible in the final Play AAB, including Shazam recognition, Cast, optional scrobbling, lyrics and Party Torch.
+- Verify exactly which optional providers and controls remain visible in the final Play AAB, including Cast, optional scrobbling, lyrics and Party Torch.
 - Confirm Party Torch's `CAMERA` and `RECORD_AUDIO` permission disclosures match the user-facing flow; the implementation uses audio-session visualizer data locally and only controls the physical flash.
 - Confirm the Shazam recognition feature is clearly user initiated and that the correct Google data type is selected for the derived fingerprint; do not claim the raw sample is sent.
 - Check whether ListenBrainz / Libre.fm custom servers are exposed to Play users and whether HTTP must be blocked.
