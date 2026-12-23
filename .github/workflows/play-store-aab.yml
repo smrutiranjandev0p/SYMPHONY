@@ -59,7 +59,7 @@ jobs:
         shell: bash
         run: |
           grep -q 'targetSdk = 36' app/build.gradle.kts
-          grep -q 'versionCode = 51' app/build.gradle.kts
+          grep -q 'versionCode = 52' app/build.gradle.kts
           grep -q 'versionName = "3.0"' app/build.gradle.kts
           test -n "$SIGNING_KEY" || { echo "::error::SIGNING_KEY secret is required for a signed Play Store bundle"; exit 1; }
           test -n "$RELEASE_STORE_PASSWORD" || { echo "::error::Release keystore password secret is missing"; exit 1; }
@@ -119,6 +119,14 @@ jobs:
           test -n "$MANIFEST" || { echo "::error::Merged Play Store manifest not found"; exit 1; }
           if grep -q 'android.permission.REQUEST_INSTALL_PACKAGES' "$MANIFEST"; then
             echo "::error::Play Store manifest still requests REQUEST_INSTALL_PACKAGES"
+            exit 1
+          fi
+          if grep -q 'android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION' "$MANIFEST"; then
+            echo "::error::Play Store manifest still declares unused MediaProjection foreground service"
+            exit 1
+          fi
+          if grep -q 'AudioPlaybackCaptureService' "$MANIFEST"; then
+            echo "::error::Play Store manifest still contains AudioPlaybackCaptureService"
             exit 1
           fi
           grep -R -q 'PLAY_STORE_DISTRIBUTION = true' app/build/generated/source/buildConfig/playStore || {
