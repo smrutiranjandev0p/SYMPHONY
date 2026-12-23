@@ -1,0 +1,64 @@
+name: OpenBridge Mobile Android APK
+
+on:
+  push:
+    branches:
+      - openbridge-mobile-build
+    paths:
+      - "openbridge-mobile-source/**"
+      - ".github/workflows/openbridge-mobile-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout isolated build branch
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 36 packages
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Reassemble source archive
+        run: |
+          cat openbridge-mobile-source/part*.b64 | base64 --decode > openbridge-mobile-source.zip
+          unzip -tq openbridge-mobile-source.zip
+          unzip -q openbridge-mobile-source.zip -d .
+          test -f openbridge-mobile/gradlew
+          test -f openbridge-mobile/app/src/main/AndroidManifest.xml
+          chmod +x openbridge-mobile/gradlew
+
+      - name: Build debug APK
+        working-directory: openbridge-mobile
+        run: ./gradlew --no-daemon --stacktrace assembleDebug
+
+      - name: Verify APK
+        run: |
+          APK="openbridge-mobile/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | head -n 3
+          sha256sum "$APK"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenBridge-Mobile-0.1.0-debug-APK
+          path: openbridge-mobile/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
