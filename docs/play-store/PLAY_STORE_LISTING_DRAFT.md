@@ -1,6 +1,6 @@
 # Google Play Store listing — SYMPHONY
 
-> **Draft only — Play candidate v3.0 / versionCode 51.** This copy describes the Play-compatible local-music-player experience. Use it only after the exact corrected v3.0 AAB, merged manifest, optional integration routes and store declarations have been reviewed. Do not advertise online chart streaming, unofficial YouTube extraction, background YouTube audio, online downloads or Jam rooms in this Play edition.
+> **Draft only — Play candidate v3.0 / versionCode 52.** This copy describes the Play-compatible local-music-player experience. Use it only after the exact corrected v3.0 AAB, merged manifest, optional integration routes and store declarations have been reviewed. Do not advertise online chart streaming, unofficial YouTube extraction, background YouTube audio, online downloads or Jam rooms in this Play edition.
 
 ## Store identity
 
@@ -23,14 +23,13 @@ Play audio files stored on your device, organise your collection, shape your que
 - Organise favourites, playlists, queue and playback history.
 - Adjust sound with the built-in equalizer and supported audio effects.
 - Use Party Torch on supported devices: optional music-reactive flashlight pulses while your music plays.
-- Start music recognition when you choose to identify a song; a locally generated audio fingerprint is sent to the recognition provider, not the raw recording.
 - Use Android media notifications and compatible headset/Bluetooth controls.
 - Personalise the app with appearance themes and launcher icon styles.
 - Review listening statistics based on your activity in the app.
 - Add compatible home-screen music widgets.
 
 **PRIVACY & CONTROL**
-SYMPHONY does not require a SYMPHONY account for local music playback. You choose which files and optional permissions to use. Music recognition, scrobbling, lyrics lookup and Cast can send the limited information needed for a feature you initiate to the selected provider or receiver. Party Torch reads the app's playback waveform locally and controls the camera flash; it does not record microphone audio or send waveform data. Review the privacy policy and each provider's terms before enabling optional integrations. Backup exports exclude reusable login credentials and session tokens.
+SYMPHONY does not require a SYMPHONY account for local music playback. You choose which files and optional permissions to use. Scrobbling, lyrics lookup and Cast can send the limited information needed for a feature you initiate to the selected provider or receiver. Party Torch reads the app's playback waveform locally and controls the camera flash; it does not record microphone audio or send waveform data. Review the privacy policy and each provider's terms before enabling optional integrations. Backup exports exclude reusable login credentials and session tokens.
 
 **PLEASE NOTE**
 Feature availability depends on your device, Android version, selected permissions, supported audio formats and compatible hardware. Use the app settings to manage optional audio and visual features.
@@ -48,11 +47,11 @@ Feature availability depends on your device, Android version, selected permissio
 
 - **App access:** Core local playback should be accessible without a SYMPHONY account; verify this against the final build. Document any gated integration for reviewers.
 - **Ads:** Confirm from the final merged dependency graph and app behaviour; do not select an answer based on the APK edition.
-- **Data safety:** Complete only after auditing the final Play variant's network calls, SDKs, permissions, identifiers, audio recognition, crash/diagnostic and backup behaviour.
+- **Data safety:** Complete only after auditing the final Play variant's network calls, SDKs, permissions, identifiers, crash/diagnostic and backup behaviour.
 - **Content rating:** Complete the official questionnaire based on actual features and content.
 - **Target audience:** Select the real intended audience; do not target children unless the app is designed for them and all applicable requirements are met.
 - **Account deletion:** Determine whether the submitted build allows creation of any account and implement the required deletion route if applicable.
-- **Permissions and foreground services:** Explain each permission only where necessary and accurately describe media playback, microphone/audio recognition, camera/flash and media-library use.
+- **Permissions and foreground services:** Explain each permission only where necessary and accurately describe media playback, camera/flash and media-library use.
 
 ## Release gating
 
