@@ -13,6 +13,7 @@
 - **Beta limitation:** Jam room state remains in-memory. Backend persistence, edge-level per-IP abuse protection, monitoring and physical two-device Android acceptance remain outstanding; Jam is still beta.
 
 ### Playback and dependency updates
+- **Stop on Recents removal:** New installs stop active playback and tear down the media foreground service when SYMPHONY is swiped away; the existing setting remains available to opt into continued background playback.
 - **Media3:** Align ExoPlayer, OkHttp data source, HLS and DASH at 1.11.1, including upstream fixes relevant to secondary-player prewarming and concurrent Opus decoding.
 - **FFmpeg:** Replace the previous decoder with Media3-matched `io.put:media3-ffmpeg-decoder:1.11.1+2`; enable it on supported 4 KB and 16 KB page-size devices and fail closed for unknown or unsupported sizes.
 - **Stream extraction:** Update InnerTubeX to 0.14.0 and NewPipe Extractor to 0.27.2; adapt to InnerTubeX's five-flag stream-capability API.
