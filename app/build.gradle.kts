@@ -266,7 +266,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resValue("string", "facebook_app_id", facebookAppId)
         resValue("string", "facebook_client_token", facebookClientToken)
-        resValue("string", "facebook_login_protocol_scheme", "fb$facebookAppId")
+        resValue("string", "fb_login_protocol_scheme", "fb$facebookAppId")
 
         (project.findProperty("targetAbis") as? String)?.let { prop ->
             ndk {
