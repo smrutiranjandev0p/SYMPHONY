@@ -39,6 +39,7 @@ import com.symphony.app.data.model.AuthState
 import com.symphony.app.ui.auth.AuthViewModel
 import com.symphony.app.ui.auth.LoginScreen
 import com.symphony.app.ui.settings.SettingsScreen
+import com.symphony.app.ui.profile.ProfileScreen
 import com.symphony.app.ui.search.SearchScreen
 import com.symphony.app.ui.discover.DiscoverScreen
 import com.symphony.app.ui.genres.GenresScreen
@@ -449,6 +450,7 @@ fun SYMPHONYNavHost(
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
                 SettingsScreen(
                     onBack = { navController.safePopBackStack(backStackEntry) },
+                    onOpenProfile = { navController.navigate(Screen.Profile.route) },
                     onLoggedOut = {
                         navController.navigate(Screen.Login.route) {
                             popUpTo(Screen.MainShell.route) { inclusive = true }
@@ -468,6 +470,14 @@ fun SYMPHONYNavHost(
                 )
             }
         }
+
+      composable(Screen.Profile.route) { backStackEntry ->
+          PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
+              ProfileScreen(
+                  onBack = { navController.safePopBackStack(backStackEntry) },
+              )
+          }
+      }
 
       composable(Screen.SpotifyLogin.route) { backStackEntry ->
       PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
