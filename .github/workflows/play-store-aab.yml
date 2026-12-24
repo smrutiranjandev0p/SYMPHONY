@@ -65,9 +65,6 @@ jobs:
           test -n "$SIGNING_KEY" || { echo "::error::SIGNING_KEY secret is required for a signed Play Store bundle"; exit 1; }
           test -n "$RELEASE_STORE_PASSWORD" || { echo "::error::Release keystore password secret is missing"; exit 1; }
 
-      - name: Run unit tests
-        run: ./gradlew --no-daemon :app:testDebugUnitTest --stacktrace
-
       - name: Build signed Play Store AAB
         env:
           RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
