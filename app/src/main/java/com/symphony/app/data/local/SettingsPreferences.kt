@@ -52,6 +52,13 @@ data class CacheClearHistory(
     val freedBytes: Long = 0L,
 )
 
+/** Personal details for the on-device SYMPHONY profile. This is not an authenticated cloud account. */
+data class SymphonyAccountProfile(
+    val displayName: String = "",
+    val email: String = "",
+    val avatarUri: String = "",
+)
+
 
 /** Preferred lyrics source. Apple Music (syllable-synced) is the default:
  *  it is tried first and the app falls through to the rest automatically
@@ -454,6 +461,9 @@ class SettingsPreferences @Inject constructor(
         val USE_BOLD_FONT = booleanPreferencesKey("symphony_use_bold_font")
         val COLLAPSING_NAV_BAR = booleanPreferencesKey("symphony_collapsing_nav_bar")
         val PINNED_FRIENDS = stringSetPreferencesKey("symphony_pinned_friends")
+        val PROFILE_DISPLAY_NAME = stringPreferencesKey("symphony_profile_display_name")
+        val PROFILE_EMAIL = stringPreferencesKey("symphony_profile_email")
+        val PROFILE_AVATAR_URI = stringPreferencesKey("symphony_profile_avatar_uri")
         val PREFER_LOSSLESS_STREAMING = booleanPreferencesKey("symphony_prefer_lossless_streaming")
         /** Legacy on/off toggle; read once to seed [HI_RES_START]. */
         val AUTO_UPGRADE_HI_RES = booleanPreferencesKey("symphony_auto_upgrade_hi_res")
@@ -534,6 +544,29 @@ class SettingsPreferences @Inject constructor(
         val MUSIC_HAPTICS_BATTERY_SAVER = booleanPreferencesKey("symphony_music_haptics_battery_saver")
         val USE_LEGACY_TRACK_MENU = booleanPreferencesKey("symphony_use_legacy_track_menu")
         val USE_MENU_BLUR = booleanPreferencesKey("symphony_use_menu_blur")
+    }
+
+    /** Device-local profile details; deliberately separate from provider sign-in sessions. */
+    val accountProfile: Flow<SymphonyAccountProfile> = dataStore.data
+        .recoverPreferences("SettingsPreferences")
+        .map { p ->
+            SymphonyAccountProfile(
+                displayName = p.readSafely(Keys.PROFILE_DISPLAY_NAME).orEmpty(),
+                email = p.readSafely(Keys.PROFILE_EMAIL).orEmpty(),
+                avatarUri = p.readSafely(Keys.PROFILE_AVATAR_URI).orEmpty(),
+            )
+        }
+        .distinctUntilChanged()
+
+    suspend fun saveAccountProfile(profile: SymphonyAccountProfile) {
+        dataStore.edit { p ->
+            val name = profile.displayName.trim()
+            val email = profile.email.trim()
+            val avatar = profile.avatarUri.trim()
+            if (name.isBlank()) p.remove(Keys.PROFILE_DISPLAY_NAME) else p[Keys.PROFILE_DISPLAY_NAME] = name
+            if (email.isBlank()) p.remove(Keys.PROFILE_EMAIL) else p[Keys.PROFILE_EMAIL] = email
+            if (avatar.isBlank()) p.remove(Keys.PROFILE_AVATAR_URI) else p[Keys.PROFILE_AVATAR_URI] = avatar
+        }
     }
 
     val settings: Flow<MiscSettings> = dataStore.data
