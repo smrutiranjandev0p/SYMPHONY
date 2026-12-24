@@ -252,7 +252,7 @@ fun SYMPHONYNavHost(
             val gateTarget by gateViewModel.gateTarget.collectAsStateWithLifecycle()
             val webAuthState by authViewModel.webAuthState.collectAsStateWithLifecycle()
 
-            // YouTube sign-in pops back here before forwarding to MainShell.
+            // Account, guest and restored sessions enter the main shell when ready.
             LaunchedEffect(gateTarget, webAuthState) {
                 if (gateTarget == LaunchGateViewModel.GateTarget.MainShell &&
                     webAuthState == com.symphony.app.ui.auth.WebAuthState.Idle
@@ -266,9 +266,6 @@ fun SYMPHONYNavHost(
             val restoreError = (webAuthState as? com.symphony.app.ui.auth.WebAuthState.Error)?.message
             val restoring = webAuthState == com.symphony.app.ui.auth.WebAuthState.RestoringBackup
             LoginScreen(
-                onLoginWithYouTube = {
-                    navController.navigate(Screen.YouTubeLogin.route)
-                },
                 onContinueAsGuest = {
                     authViewModel.continueAsGuest()
                 },
