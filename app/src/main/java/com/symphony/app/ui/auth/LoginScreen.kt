@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContracts
 import com.facebook.CallbackManager
 import com.facebook.FacebookSdk
@@ -52,7 +53,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -76,7 +76,6 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.symphony.app.R
-import com.symphony.app.FacebookLoginCallbackHost
 import com.symphony.app.data.auth.SymphonyAccountState
 import com.symphony.app.ui.common.adaptiveContentWidth
 import com.symphony.app.ui.theme.ExpressivePillShape
@@ -127,14 +126,6 @@ fun LoginScreen(
     }
 
     val facebookCallbackManager = remember { CallbackManager.Factory.create() }
-    DisposableEffect(activity, facebookCallbackManager) {
-        val callbackHost = activity as? FacebookLoginCallbackHost
-        callbackHost?.setFacebookLoginCallbackManager(facebookCallbackManager)
-        onDispose {
-            callbackHost?.setFacebookLoginCallbackManager(null)
-        }
-    }
-
     LaunchedEffect(facebookCallbackManager) {
         LoginManager.getInstance().registerCallback(
             facebookCallbackManager,
@@ -427,14 +418,14 @@ fun LoginScreen(
                         }
                         OutlinedButton(
                             onClick = {
-                                val hostActivity = activity
+                                val resultOwner = activity as? ActivityResultRegistryOwner
                                 val facebookAppId = context.getString(R.string.facebook_app_id)
                                 val facebookClientToken = context.getString(R.string.facebook_client_token)
                                 if (facebookAppId.isBlank() || facebookAppId == "0" ||
                                     facebookClientToken.isBlank() || facebookClientToken == "0"
                                 ) {
                                     accountViewModel.showError("Add the SYMPHONY Facebook App ID and Client Token, then enable Facebook Login in Firebase before using this option.")
-                                } else if (hostActivity == null) {
+                                } else if (resultOwner == null) {
                                     accountViewModel.showError("Facebook sign-in could not open from this screen.")
                                 } else {
                                     runCatching {
@@ -445,7 +436,7 @@ fun LoginScreen(
                                             FacebookSdk.sdkInitialize(context.applicationContext)
                                         }
                                         LoginManager.getInstance().logInWithReadPermissions(
-                                            hostActivity,
+                                            resultOwner,
                                             facebookCallbackManager,
                                             listOf("email", "public_profile"),
                                         )
