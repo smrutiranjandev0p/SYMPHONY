@@ -152,8 +152,8 @@ fun LoginScreen(
     }
 
     var email by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
-    var confirmPassword by rememberSaveable { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
     var createAccountMode by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
