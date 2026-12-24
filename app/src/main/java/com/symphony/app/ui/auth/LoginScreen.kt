@@ -124,10 +124,6 @@ fun LoginScreen(
         }
     }
 
-    // Facebook auto-initialization is deliberately disabled in the manifest.
-    // Keep the callback manager inert until the user explicitly taps Facebook;
-    // LoginManager.getInstance() throws before FacebookSdk has been initialized.
-    val facebookCallbackManager = remember { CallbackManager.Factory.create() }
 
     var email by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -421,6 +417,9 @@ fun LoginScreen(
                                             @Suppress("DEPRECATION")
                                             FacebookSdk.sdkInitialize(context.applicationContext)
                                         }
+                                        // Create all Facebook SDK objects only after explicit init.
+                                        // The launch screen must not touch Facebook SDK at composition time.
+                                        val facebookCallbackManager = CallbackManager.Factory.create()
                                         val loginManager = LoginManager.getInstance()
                                         loginManager.registerCallback(
                                             facebookCallbackManager,
