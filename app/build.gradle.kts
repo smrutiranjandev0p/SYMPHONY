@@ -242,8 +242,8 @@ android {
         return ""
     }
 
-    val facebookAppId = resolveSecret("FACEBOOK_APP_ID").ifBlank { "0" }
-    val facebookClientToken = resolveSecret("FACEBOOK_CLIENT_TOKEN").ifBlank { "0" }
+    val facebookAppId = resolveSecret("FACEBOOK_APP_ID")
+    val facebookClientToken = resolveSecret("FACEBOOK_CLIENT_TOKEN")
 
     // vivo Origin Island / music widget build: `-PvivoOrigin=true`.
     // OriginOS only follows apps whose package name is on vivo's own
