@@ -1,8 +1,5 @@
 package com.symphony.app.data.local
 
-/** New installs stop active playback when the user removes SYMPHONY from Recents. */
-const val DEFAULT_STOP_PLAYBACK_ON_TASK_REMOVED = true
-
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -37,6 +34,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
+
+/** New installs stop active playback when the user removes SYMPHONY from Recents. */
+const val DEFAULT_STOP_PLAYBACK_ON_TASK_REMOVED = true
+
 
 @Serializable
 data class HttpAddonConfig(
