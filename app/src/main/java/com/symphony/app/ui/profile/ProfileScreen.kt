@@ -284,7 +284,7 @@ fun ProfileScreen(
                         viewModel.save(displayName, email, avatarUri)
                         hasEdited = false
                     },
-                    enabled = !isSaving && (displayName.isNotBlank() || email.isNotBlank() || avatarUri.isNotBlank()),
+                    enabled = !isSaving,
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(18.dp),
                 ) {
