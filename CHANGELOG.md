@@ -2,6 +2,10 @@
 
 ## [3.0] - 2026-12-22
 
+### Playback fixes
+- **Reliable Flow play/pause:** Match the selected local track to the active player using normalized local URI identity with guarded metadata fallback, so the central control pauses/resumes the current item instead of restarting its queue when URI forms differ.
+- **Stop on Recents removal:** New installs stop active playback when the app task is swiped away; the existing setting remains available for users who explicitly prefer continued background listening.
+
 ### Reliability and Google Play edition
 - **Jam connection reliability:** Ported bounded WebSocket connection handling from the main release: 60-second cold-start handshake timeout, 15-second room-confirmation timeout, checked room-request sends, stale socket callback protection, and actionable retry errors.
 - **Play distribution boundary:** The Google Play variant remains focused on user-owned local audio. Online YouTube Music chart aggregation and third-party stream extraction are not enabled in this build; the direct APK distribution remains a separate product path.
