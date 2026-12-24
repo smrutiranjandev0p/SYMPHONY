@@ -194,11 +194,13 @@ fun PlayStoreLocalFlowScreen(
 
     val pagerState = rememberPagerState(pageCount = { tracks.size })
     var autoAdvanceTarget by remember { mutableStateOf<Int?>(null) }
-    val currentPlaybackUrl by rememberUpdatedState(playback.current?.playbackUrl)
+    val currentPlayback by rememberUpdatedState(playback.current)
 
-    LaunchedEffect(tracks, playback.current?.playbackUrl) {
-        val activeUrl = playback.current?.playbackUrl ?: return@LaunchedEffect
-        val index = tracks.indexOfFirst { it.url == activeUrl }
+    LaunchedEffect(tracks, playback.current) {
+        val active = playback.current ?: return@LaunchedEffect
+        val index = tracks.indexOfFirst { track ->
+            sameFlowPlaybackItem(active, track.toPlayableTrack())
+        }
         if (index >= 0 && index != pagerState.currentPage) {
             autoAdvanceTarget = index
             pagerState.animateScrollToPage(index)
@@ -214,7 +216,7 @@ fun PlayStoreLocalFlowScreen(
                     autoAdvanceTarget = null
                 } else {
                     val track = tracks.getOrNull(page) ?: return@collect
-                    if (track.url != currentPlaybackUrl) {
+                    if (!sameFlowPlaybackItem(currentPlayback, track.toPlayableTrack())) {
                         musicPlayer.playQueue(
                             tracks = tracks.map(GeneratedTrack::toPlayableTrack),
                             startIndex = page,
@@ -230,8 +232,9 @@ fun PlayStoreLocalFlowScreen(
         VerticalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
             val track = tracks[page]
             val isCurrentPage = page == pagerState.currentPage
-            val isPlaying = playback.current?.playbackUrl == track.url && playback.isPlaying
             val playable = track.toPlayableTrack()
+            val isCurrentTrack = sameFlowPlaybackItem(playback.current, playable)
+            val isPlaying = isCurrentTrack && (playback.isPlaying || playback.isBuffering)
             val isLiked = track.isLikedIn(likedKeys)
 
             Box(Modifier.fillMaxSize()) {
@@ -375,7 +378,7 @@ fun PlayStoreLocalFlowScreen(
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.96f),
                     shadowElevation = 20.dp,
                     onClick = {
-                        if (playback.current?.playbackUrl == track.url) {
+                        if (isCurrentTrack) {
                             musicPlayer.togglePlayPause()
                         } else {
                             musicPlayer.playQueue(
