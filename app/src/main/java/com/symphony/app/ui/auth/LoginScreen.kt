@@ -428,8 +428,11 @@ fun LoginScreen(
                             onClick = {
                                 val hostActivity = activity
                                 val facebookAppId = context.getString(R.string.facebook_app_id)
-                                if (facebookAppId.isBlank() || facebookAppId == "0") {
-                                    accountViewModel.showError("Add the SYMPHONY Facebook App ID and enable Facebook Login in Firebase before using this option.")
+                                val facebookClientToken = context.getString(R.string.facebook_client_token)
+                                if (facebookAppId.isBlank() || facebookAppId == "0" ||
+                                    facebookClientToken.isBlank() || facebookClientToken == "0"
+                                ) {
+                                    accountViewModel.showError("Add the SYMPHONY Facebook App ID and Client Token, then enable Facebook Login in Firebase before using this option.")
                                 } else if (hostActivity == null) {
                                     accountViewModel.showError("Facebook sign-in could not open from this screen.")
                                 } else {
