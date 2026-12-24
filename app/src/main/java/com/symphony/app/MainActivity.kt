@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import com.facebook.CallbackManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -37,25 +36,9 @@ import com.symphony.app.ui.theme.ThemeViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
-// Last.fm and Facebook provider callbacks return to this singleTask Activity.
-interface FacebookLoginCallbackHost {
-    fun setFacebookLoginCallbackManager(manager: CallbackManager?)
-}
-
+// Last.fm redirects its Custom Tab to this Activity after approval.
 @AndroidEntryPoint
-open class MainShellActivity : androidx.fragment.app.FragmentActivity(), FacebookLoginCallbackHost {
-    @Volatile
-    private var facebookCallbackManager: CallbackManager? = null
-
-    override fun setFacebookLoginCallbackManager(manager: CallbackManager?) {
-        facebookCallbackManager = manager
-    }
-
-    @Deprecated("Facebook SDK uses this callback bridge for its login Activity result.")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        facebookCallbackManager?.onActivityResult(requestCode, resultCode, data)
-    }
+open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
 
 
     @Inject
