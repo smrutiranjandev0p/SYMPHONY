@@ -482,6 +482,12 @@ fun SYMPHONYNavHost(
           PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
               ProfileScreen(
                   onBack = { navController.safePopBackStack(backStackEntry) },
+                  onSignedOut = {
+                      navController.navigate(Screen.Login.route) {
+                          popUpTo(Screen.MainShell.route) { inclusive = true }
+                          launchSingleTop = true
+                      }
+                  },
               )
           }
       }
