@@ -53,6 +53,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.symphony.app.R
 import com.symphony.app.ui.common.adaptiveContentWidth
 import com.symphony.app.ui.theme.ExpressivePillShape
@@ -145,7 +146,7 @@ fun LoginScreen(
                         modifier = Modifier.padding(start = 10.dp),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 2.2.dp,
+                        letterSpacing = 2.2.sp,
                     )
                 }
 
@@ -159,7 +160,7 @@ fun LoginScreen(
                         modifier = Modifier
                             .size(width = 190.dp, height = 92.dp)
                             .rotate(28f)
-                            .border(1.dp, colors.primary.copy(alpha = 0.42f), RoundedCornerShape(50)),
+                            .border(1.dp, colors.primary.copy(alpha = 0.42f), RoundedCornerShape(percent = 50)),
                     )
                     Box(
                         modifier = Modifier
@@ -189,7 +190,7 @@ fun LoginScreen(
                     style = MaterialTheme.typography.labelLarge,
                     color = colors.primary,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 2.dp,
+                    letterSpacing = 2.sp,
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
