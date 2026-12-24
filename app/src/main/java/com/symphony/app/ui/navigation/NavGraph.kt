@@ -102,23 +102,25 @@ class LaunchGateViewModel @Inject constructor(
         data object MainShell : GateTarget
     }
 
-    private val hasAuthenticatedAccount =
+    private val accountLaunchState =
         combine(authRepository.authState, accountRepository.state) { legacyAuth, account ->
-            legacyAuth is AuthState.SignedIn ||
-                account is com.symphony.app.data.auth.SymphonyAccountState.SignedIn
+            (legacyAuth !is AuthState.Unknown) to (
+                legacyAuth is AuthState.SignedIn ||
+                    account is com.symphony.app.data.auth.SymphonyAccountState.SignedIn
+                )
         }
 
     val gateTarget: kotlinx.coroutines.flow.StateFlow<GateTarget> =
         combine(
-            hasAuthenticatedAccount,
+            accountLaunchState,
             sessionPreferences.session,
             sessionPreferences.guestMode,
             ytAuthManager.connection,
             settingsPreferences.settings.map { it.enabledHttpAddons.isNotEmpty() }.distinctUntilChanged(),
-        ) { hasAuthenticatedAccount, session, guestMode, ytConnection, hasAddon ->
+        ) { accountLaunchState, session, guestMode, ytConnection, hasAddon ->
             when {
-                !session.isLoaded -> GateTarget.Loading
-                hasAuthenticatedAccount || guestMode || ytConnection.isConnected || hasAddon -> GateTarget.MainShell
+                !session.isLoaded || !accountLaunchState.first -> GateTarget.Loading
+                accountLaunchState.second || guestMode || ytConnection.isConnected || hasAddon -> GateTarget.MainShell
                 else -> GateTarget.Login
             }
         }.stateIn(
