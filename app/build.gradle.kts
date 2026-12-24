@@ -418,6 +418,7 @@ android {
         compose = true
         buildConfig = true
         prefab = true
+        resValues = true
     }
     externalNativeBuild {
         cmake {
