@@ -133,6 +133,7 @@ class ProfileViewModel @Inject constructor(
 @Composable
 fun ProfileScreen(
     onBack: () -> Unit,
+    onSignedOut: () -> Unit,
     viewModel: ProfileViewModel = hiltViewModel(),
     accountViewModel: AccountAuthViewModel = hiltViewModel(),
 ) {
@@ -361,7 +362,10 @@ fun ProfileScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             androidx.compose.material3.OutlinedButton(
-                                onClick = accountViewModel::signOut,
+                                onClick = {
+                                    accountViewModel.signOut()
+                                    onSignedOut()
+                                },
                                 enabled = !accountBusy,
                                 modifier = Modifier.fillMaxWidth().height(48.dp),
                                 shape = RoundedCornerShape(16.dp),
