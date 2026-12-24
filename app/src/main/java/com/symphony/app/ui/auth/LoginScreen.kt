@@ -6,6 +6,7 @@ import android.content.ContextWrapper
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.facebook.CallbackManager
+import com.facebook.FacebookSdk
 import com.facebook.FacebookCallback
 import com.facebook.FacebookException
 import com.facebook.login.LoginManager
@@ -437,6 +438,12 @@ fun LoginScreen(
                                     accountViewModel.showError("Facebook sign-in could not open from this screen.")
                                 } else {
                                     runCatching {
+                                        if (!FacebookSdk.isInitialized()) {
+                                            FacebookSdk.setApplicationId(facebookAppId)
+                                            FacebookSdk.setClientToken(facebookClientToken)
+                                            @Suppress("DEPRECATION")
+                                            FacebookSdk.sdkInitialize(context.applicationContext)
+                                        }
                                         LoginManager.getInstance().logInWithReadPermissions(
                                             hostActivity,
                                             facebookCallbackManager,
