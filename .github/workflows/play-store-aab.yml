@@ -81,9 +81,16 @@ jobs:
           test -s "$AAB" || { echo "::error::Expected AAB was not produced"; exit 1; }
           jarsigner -verify -verbose -certs "$AAB" >/tmp/aab-signature.txt
           grep -q "jar verified" /tmp/aab-signature.txt
+          EXPECTED_SIGNER_SHA256="E01903ADC2158F7B23A9BAEA9B6BB34DDCFC C7848FF15B276FF50C0BA58E95A8"
+          EXPECTED_SIGNER_SHA256="${EXPECTED_SIGNER_SHA256// /}"
+          ACTUAL_SIGNER_SHA256=$(keytool -printcert -jarfile "$AAB" | awk -F': ' '/SHA256:/ { gsub(":", "", $2); print toupper($2); exit }')
+          if [ "$ACTUAL_SIGNER_SHA256" != "$EXPECTED_SIGNER_SHA256" ]; then
+            echo "::error::AAB signer does not match the existing Play upload certificate"
+            exit 1
+          fi
           mkdir -p play-store-output
           cp "$AAB" play-store-output/SYMPHONY-v3.0-main-online.aab
-          sha256sum play-store-output/SYMPHONY-v3.0-release.aab > play-store-output/SHA256SUMS.txt
+          sha256sum play-store-output/SYMPHONY-v3.0-main-online.aab > play-store-output/SHA256SUMS.txt
           ls -lh play-store-output/
 
       - name: Upload Play Store AAB
