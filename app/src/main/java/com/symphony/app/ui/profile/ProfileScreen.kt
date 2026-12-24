@@ -23,6 +23,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Person
@@ -65,8 +67,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.symphony.app.data.auth.SymphonyAccountState
 import com.symphony.app.data.local.SettingsPreferences
 import com.symphony.app.data.local.SymphonyAccountProfile
+import com.symphony.app.ui.auth.AccountAuthViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -130,9 +134,13 @@ class ProfileViewModel @Inject constructor(
 fun ProfileScreen(
     onBack: () -> Unit,
     viewModel: ProfileViewModel = hiltViewModel(),
+    accountViewModel: AccountAuthViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val profile by viewModel.profile.collectAsStateWithLifecycle()
+    val accountState by accountViewModel.accountState.collectAsStateWithLifecycle()
+    val accountBusy by accountViewModel.isBusy.collectAsStateWithLifecycle()
+    val accountFeedback by accountViewModel.feedback.collectAsStateWithLifecycle()
     val isSaving by viewModel.isSaving.collectAsStateWithLifecycle()
     val saved by viewModel.saved.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
@@ -147,6 +155,15 @@ fun ProfileScreen(
             displayName = profile.displayName
             email = profile.email
             avatarUri = profile.avatarUri
+        }
+    }
+
+    LaunchedEffect(accountState) {
+        val identity = accountState as? SymphonyAccountState.SignedIn
+        if (identity != null && !hasEdited) {
+            if (displayName.isBlank()) displayName = identity.displayName.orEmpty()
+            if (email.isBlank()) email = identity.email.orEmpty()
+            if (avatarUri.isBlank()) avatarUri = identity.photoUrl.orEmpty()
         }
     }
 
@@ -266,7 +283,7 @@ fun ProfileScreen(
                         viewModel.clearSaveFeedback()
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Email (optional)") },
+                    label = { Text("Profile email (optional)") },
                     singleLine = true,
                     shape = RoundedCornerShape(18.dp),
                     keyboardOptions = KeyboardOptions(
@@ -275,16 +292,19 @@ fun ProfileScreen(
                     ),
                 )
                 Text(
-                    "Email is saved as profile information only. It is not used to sign in, recover an account or process payments.",
+                    "This is a profile contact field. Your verified sign-in email is managed by your account provider.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Button(
                     onClick = {
                         viewModel.save(displayName, email, avatarUri)
+                        if (accountState is SymphonyAccountState.SignedIn && displayName.isNotBlank()) {
+                            accountViewModel.updateDisplayName(displayName)
+                        }
                         hasEdited = false
                     },
-                    enabled = !isSaving,
+                    enabled = !isSaving && !accountBusy,
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(18.dp),
                 ) {
@@ -321,18 +341,67 @@ fun ProfileScreen(
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    RowIconTitle(
-                        icon = Icons.Filled.CloudOff,
-                        title = "Device profile",
-                        subtitle = "Not linked to a SYMPHONY cloud account",
-                    )
-                    Text(
-                        "Your name, email and photo stay on this device for now. They are not synced across devices.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    when (val account = accountState) {
+                        is SymphonyAccountState.SignedIn -> {
+                            RowIconTitle(
+                                icon = Icons.Filled.CloudDone,
+                                title = "SYMPHONY account connected",
+                                subtitle = account.email ?: account.displayName ?: "Signed in",
+                            )
+                            Text(
+                                if (account.emailVerified) "Email verified" else "Provider identity connected",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Text(
+                                "Connected methods: " + account.providers.joinToString().ifBlank { "Account" },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            androidx.compose.material3.OutlinedButton(
+                                onClick = accountViewModel::signOut,
+                                enabled = !accountBusy,
+                                modifier = Modifier.fillMaxWidth().height(48.dp),
+                                shape = RoundedCornerShape(16.dp),
+                            ) {
+                                Icon(Icons.Filled.Logout, contentDescription = null)
+                                Text("  Sign out")
+                            }
+                        }
+                        SymphonyAccountState.SignedOut -> {
+                            RowIconTitle(
+                                icon = Icons.Filled.CloudOff,
+                                title = "No SYMPHONY account connected",
+                                subtitle = "This device is currently signed out",
+                            )
+                            Text(
+                                "Your local profile details remain on this device. Sign in from the welcome screen to connect them with your account.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        SymphonyAccountState.NotConfigured -> {
+                            RowIconTitle(
+                                icon = Icons.Filled.CloudOff,
+                                title = "Account service setup pending",
+                                subtitle = "Firebase project configuration is missing",
+                            )
+                            Text(
+                                "The app is ready for Firebase Authentication, but cloud sign-in will activate after the SYMPHONY Firebase project is connected.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    accountFeedback?.let {
+                        Text(
+                            it.message,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (it.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
             }
 
@@ -350,7 +419,7 @@ fun ProfileScreen(
                         subtitle = "Prepared for a future SYMPHONY membership",
                     )
                     Text(
-                        "Subscription plans will be connected after SYMPHONY account sign-in and Google Play Billing are implemented.",
+                        "Subscription plans will be connected to the signed-in account after Google Play Billing and server-side entitlement verification are configured.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
