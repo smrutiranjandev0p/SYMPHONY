@@ -17,6 +17,7 @@ import com.google.firebase.auth.UserProfileChangeRequest
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -60,7 +61,16 @@ class SymphonyAccountRepository @Inject constructor(
     val state: StateFlow<SymphonyAccountState> = _state.asStateFlow()
 
     private val authListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
-        _state.value = firebaseAuth.currentUser?.toAccountState() ?: SymphonyAccountState.SignedOut
+        val user = firebaseAuth.currentUser
+        val emailAccountPendingVerification = user != null &&
+            user.providerData.any { it.providerId == "password" } &&
+            !user.isEmailVerified
+        if (emailAccountPendingVerification) {
+            // Unverified email registrations must not pass the launch gate.
+            firebaseAuth.signOut()
+        } else {
+            _state.value = user?.toAccountState() ?: SymphonyAccountState.SignedOut
+        }
     }
 
     init {
@@ -81,8 +91,10 @@ class SymphonyAccountRepository @Inject constructor(
 
     suspend fun signInWithEmail(email: String, password: String): Result<String> = authResult {
         val firebaseAuth = requireAuth()
-        val user = firebaseAuth.signInWithEmailAndPassword(email.trim(), password).await().user
+        val signedInUser = firebaseAuth.signInWithEmailAndPassword(email.trim(), password).await().user
             ?: error("SYMPHONY sign-in did not return an account.")
+        signedInUser.reload().await()
+        val user = firebaseAuth.currentUser ?: signedInUser
         if (!user.isEmailVerified) {
             runCatching { user.sendEmailVerification().await() }
             firebaseAuth.signOut()
@@ -158,10 +170,12 @@ class SymphonyAccountRepository @Inject constructor(
             "SYMPHONY account services are not connected yet. Add app/google-services.json from the SYMPHONY Firebase project.",
         )
 
-    private suspend fun authResult(action: suspend () -> String): Result<String> = runCatching {
-        action()
-    }.recoverCatching { error ->
-        throw IllegalStateException(friendlyMessage(error), error)
+    private suspend fun authResult(action: suspend () -> String): Result<String> = try {
+        Result.success(action())
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        Result.failure(IllegalStateException(friendlyMessage(error), error))
     }
 
     private fun friendlyMessage(error: Throwable): String {
@@ -170,7 +184,7 @@ class SymphonyAccountRepository @Inject constructor(
             "ERROR_INVALID_EMAIL" -> "That email address is not valid."
             "ERROR_EMAIL_ALREADY_IN_USE" -> "An account already exists with this email. Try signing in."
             "ERROR_WEAK_PASSWORD" -> "Choose a stronger password with at least 6 characters."
-            "ERROR_USER_NOT_FOUND", "ERROR_INVALID_LOGIN_CREDENTIALS" -> "No matching account was found. Check your details."
+            "ERROR_USER_NOT_FOUND", "ERROR_INVALID_LOGIN_CREDENTIALS", "ERROR_INVALID_CREDENTIAL" -> "No matching account was found. Check your details."
             "ERROR_WRONG_PASSWORD" -> "That password is incorrect."
             "ERROR_USER_DISABLED" -> "This SYMPHONY account has been disabled."
             "ERROR_OPERATION_NOT_ALLOWED" -> "This sign-in provider is not enabled in Firebase Authentication yet."
