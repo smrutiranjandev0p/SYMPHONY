@@ -51,6 +51,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -74,6 +75,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.symphony.app.R
+import com.symphony.app.FacebookLoginCallbackHost
 import com.symphony.app.data.auth.SymphonyAccountState
 import com.symphony.app.ui.common.adaptiveContentWidth
 import com.symphony.app.ui.theme.ExpressivePillShape
@@ -124,6 +126,14 @@ fun LoginScreen(
     }
 
     val facebookCallbackManager = remember { CallbackManager.Factory.create() }
+    DisposableEffect(activity, facebookCallbackManager) {
+        val callbackHost = activity as? FacebookLoginCallbackHost
+        callbackHost?.setFacebookLoginCallbackManager(facebookCallbackManager)
+        onDispose {
+            callbackHost?.setFacebookLoginCallbackManager(null)
+        }
+    }
+
     LaunchedEffect(facebookCallbackManager) {
         LoginManager.getInstance().registerCallback(
             facebookCallbackManager,
