@@ -82,6 +82,7 @@ class LaunchGateViewModel @Inject constructor(
     ytAuthManager: com.symphony.app.data.ytmusic.YtMusicAuthManager,
     settingsPreferences: SettingsPreferences,
     themePreferences: ThemePreferences,
+    accountRepository: com.symphony.app.data.auth.SymphonyAccountRepository,
 ) : ViewModel() {
     /** Null until DataStore emits the persisted choice, preventing a DEFAULT
      *  logo flash when a different launcher icon was selected previously. */
@@ -107,10 +108,12 @@ class LaunchGateViewModel @Inject constructor(
             sessionPreferences.guestMode,
             ytAuthManager.connection,
             settingsPreferences.settings.map { it.enabledHttpAddons.isNotEmpty() }.distinctUntilChanged(),
-        ) { authState, session, guestMode, ytConnection, hasAddon ->
+            accountRepository.state,
+        ) { authState, session, guestMode, ytConnection, hasAddon, accountState ->
             when {
                 !session.isLoaded || authState is AuthState.Unknown -> GateTarget.Loading
-                authState is AuthState.SignedIn || guestMode || ytConnection.isConnected || hasAddon -> GateTarget.MainShell
+                accountState is com.symphony.app.data.auth.SymphonyAccountState.SignedIn ||
+                    authState is AuthState.SignedIn || guestMode || ytConnection.isConnected || hasAddon -> GateTarget.MainShell
                 else -> GateTarget.Login
             }
         }.stateIn(
