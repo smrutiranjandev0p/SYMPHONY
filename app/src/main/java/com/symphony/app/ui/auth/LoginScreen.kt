@@ -1,7 +1,15 @@
 package com.symphony.app.ui.auth
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import com.facebook.CallbackManager
+import com.facebook.FacebookCallback
+import com.facebook.FacebookException
+import com.facebook.login.LoginManager
+import com.facebook.login.LoginResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -29,10 +37,10 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PersonOutline
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -43,6 +51,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,17 +71,19 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.symphony.app.R
+import com.symphony.app.data.auth.SymphonyAccountState
 import com.symphony.app.ui.common.adaptiveContentWidth
 import com.symphony.app.ui.theme.ExpressivePillShape
 
 /**
  * SYMPHONY account entry.
  *
- * The first-party account provider is not connected yet. Email, Google and
- * Facebook options are presented as the planned sign-in methods, but tapping
- * them reports that account services must be configured instead of faking
- * authentication. YouTube Music remains available from Settings → YouTube.
+ * Email/password, Google and Facebook authenticate against the SYMPHONY
+ * Firebase Authentication project. YouTube Music remains independently
+ * available under Settings → YouTube.
  */
 @Composable
 fun LoginScreen(
@@ -82,8 +93,14 @@ fun LoginScreen(
     errorMessage: String? = null,
     isBusy: Boolean = false,
     onOpenDownloads: (() -> Unit)? = null,
+    accountViewModel: AccountAuthViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val activity = remember(context) { context.findActivity() }
+    val accountState by accountViewModel.accountState.collectAsStateWithLifecycle()
+    val authBusy by accountViewModel.isBusy.collectAsStateWithLifecycle()
+    val authFeedback by accountViewModel.feedback.collectAsStateWithLifecycle()
+
     var restoreReadError by remember {
         mutableStateOf(
             if (com.symphony.app.di.DataStoreModule.consumePrefsReset()) context.getString(R.string.login_prefs_reset) else null,
@@ -106,11 +123,31 @@ fun LoginScreen(
         }
     }
 
+    val facebookCallbackManager = remember { CallbackManager.Factory.create() }
+    LaunchedEffect(facebookCallbackManager) {
+        LoginManager.getInstance().registerCallback(
+            facebookCallbackManager,
+            object : FacebookCallback<LoginResult> {
+                override fun onSuccess(result: LoginResult) {
+                    accountViewModel.signInWithFacebook(result.accessToken.token)
+                }
+
+                override fun onCancel() = Unit
+
+                override fun onError(error: FacebookException) {
+                    accountViewModel.showError(error.localizedMessage ?: "Facebook sign-in failed.")
+                }
+            },
+        )
+    }
+
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
+    var confirmPassword by rememberSaveable { mutableStateOf("") }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
-    var accountNotice by rememberSaveable { mutableStateOf<String?>(null) }
+    var createAccountMode by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
+    val busy = authBusy || isBusy
 
     Scaffold(containerColor = colors.surface) { padding ->
         Box(
@@ -201,7 +238,7 @@ fun LoginScreen(
                 )
                 Spacer(Modifier.height(7.dp))
                 Text(
-                    "Welcome back",
+                    if (createAccountMode) "Create your account" else "Welcome back",
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
@@ -227,19 +264,30 @@ fun LoginScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Text(
-                            "Sign in to SYMPHONY",
+                            if (createAccountMode) "Join SYMPHONY" else "Sign in to SYMPHONY",
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
-                            "Use your SYMPHONY account to continue.",
+                            "One account for your listening profile and membership.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.onSurfaceVariant,
                         )
 
+                        if (accountState == SymphonyAccountState.NotConfigured) {
+                            Text(
+                                "Firebase project setup is still required before account sign-in can connect.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.tertiary,
+                            )
+                        }
+
                         OutlinedTextField(
                             value = email,
-                            onValueChange = { email = it },
+                            onValueChange = {
+                                email = it
+                                accountViewModel.dismissFeedback()
+                            },
                             modifier = Modifier.fillMaxWidth(),
                             label = { Text("Email address") },
                             singleLine = true,
@@ -251,7 +299,10 @@ fun LoginScreen(
                         )
                         OutlinedTextField(
                             value = password,
-                            onValueChange = { password = it },
+                            onValueChange = {
+                                password = it
+                                accountViewModel.dismissFeedback()
+                            },
                             modifier = Modifier.fillMaxWidth(),
                             label = { Text("Password") },
                             singleLine = true,
@@ -268,31 +319,73 @@ fun LoginScreen(
                             },
                             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                                 keyboardType = KeyboardType.Password,
-                                imeAction = ImeAction.Done,
+                                imeAction = if (createAccountMode) ImeAction.Next else ImeAction.Done,
                             ),
                         )
+                        if (createAccountMode) {
+                            OutlinedTextField(
+                                value = confirmPassword,
+                                onValueChange = {
+                                    confirmPassword = it
+                                    accountViewModel.dismissFeedback()
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text("Confirm password") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(16.dp),
+                                visualTransformation = PasswordVisualTransformation(),
+                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                                    keyboardType = KeyboardType.Password,
+                                    imeAction = ImeAction.Done,
+                                ),
+                            )
+                        }
 
                         Button(
                             onClick = {
-                                accountNotice = if (email.isBlank() || password.isBlank()) {
-                                    "Enter your email and password."
+                                val normalizedEmail = email.trim()
+                                if (!android.util.Patterns.EMAIL_ADDRESS.matcher(normalizedEmail).matches()) {
+                                    accountViewModel.showError("Enter a valid email address.")
+                                } else if (password.length < 6) {
+                                    accountViewModel.showError("Your password must be at least 6 characters.")
+                                } else if (createAccountMode && password != confirmPassword) {
+                                    accountViewModel.showError("The passwords do not match.")
+                                } else if (createAccountMode) {
+                                    accountViewModel.createEmailAccount(normalizedEmail, password)
                                 } else {
-                                    "SYMPHONY email sign-in is not connected yet. Your details have not been sent or saved."
+                                    accountViewModel.signInWithEmail(normalizedEmail, password)
                                 }
                             },
-                            enabled = !isBusy,
+                            enabled = !busy,
                             shape = ExpressivePillShape,
                             modifier = Modifier.fillMaxWidth().height(52.dp),
                         ) {
-                            Text("Sign in")
+                            if (authBusy) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    color = colors.onPrimary,
+                                    strokeWidth = 2.dp,
+                                )
+                                Text("  Please wait")
+                            } else {
+                                Text(if (createAccountMode) "Create account" else "Sign in")
+                            }
                         }
-                        TextButton(
-                            onClick = {
-                                accountNotice = "Password recovery will be available when SYMPHONY account services are connected."
-                            },
-                            modifier = Modifier.align(Alignment.End),
-                        ) {
-                            Text("Forgot password?")
+                        if (!createAccountMode) {
+                            TextButton(
+                                onClick = {
+                                    val normalizedEmail = email.trim()
+                                    if (!android.util.Patterns.EMAIL_ADDRESS.matcher(normalizedEmail).matches()) {
+                                        accountViewModel.showError("Enter your email address first.")
+                                    } else {
+                                        accountViewModel.sendPasswordReset(normalizedEmail)
+                                    }
+                                },
+                                enabled = !busy,
+                                modifier = Modifier.align(Alignment.End),
+                            ) {
+                                Text("Forgot password?")
+                            }
                         }
 
                         Row(
@@ -307,9 +400,14 @@ fun LoginScreen(
 
                         OutlinedButton(
                             onClick = {
-                                accountNotice = "Google sign-in is not connected yet. No Google account data has been accessed."
+                                val hostActivity = activity
+                                if (hostActivity == null) {
+                                    accountViewModel.showError("Google sign-in could not open from this screen.")
+                                } else {
+                                    accountViewModel.signInWithGoogle(hostActivity)
+                                }
                             },
-                            enabled = !isBusy,
+                            enabled = !busy,
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier.fillMaxWidth().height(50.dp),
                         ) {
@@ -318,9 +416,25 @@ fun LoginScreen(
                         }
                         OutlinedButton(
                             onClick = {
-                                accountNotice = "Facebook sign-in is not connected yet. No Facebook account data has been accessed."
+                                val hostActivity = activity
+                                val facebookAppId = context.getString(R.string.facebook_app_id)
+                                if (facebookAppId.isBlank() || facebookAppId == "0") {
+                                    accountViewModel.showError("Add the SYMPHONY Facebook App ID and enable Facebook Login in Firebase before using this option.")
+                                } else if (hostActivity == null) {
+                                    accountViewModel.showError("Facebook sign-in could not open from this screen.")
+                                } else {
+                                    runCatching {
+                                        LoginManager.getInstance().logInWithReadPermissions(
+                                            hostActivity,
+                                            facebookCallbackManager,
+                                            listOf("email", "public_profile"),
+                                        )
+                                    }.onFailure {
+                                        accountViewModel.showError(it.localizedMessage ?: "Facebook sign-in could not start.")
+                                    }
+                                }
                             },
-                            enabled = !isBusy,
+                            enabled = !busy,
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier.fillMaxWidth().height(50.dp),
                         ) {
@@ -334,17 +448,29 @@ fun LoginScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                "New to SYMPHONY? ",
+                                if (createAccountMode) "Already have an account? " else "New to SYMPHONY? ",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.onSurfaceVariant,
                             )
                             TextButton(
+                                enabled = !busy,
                                 onClick = {
-                                    accountNotice = "Account creation will be enabled with the SYMPHONY account service."
+                                    createAccountMode = !createAccountMode
+                                    password = ""
+                                    confirmPassword = ""
+                                    accountViewModel.dismissFeedback()
                                 },
                             ) {
-                                Text("Create account")
+                                Text(if (createAccountMode) "Sign in" else "Create account")
                             }
+                        }
+
+                        authFeedback?.let { feedback ->
+                            Text(
+                                feedback.message,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (feedback.isError) colors.error else colors.primary,
+                            )
                         }
 
                         if (isBusy) {
@@ -353,10 +479,7 @@ fun LoginScreen(
                                 horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                androidx.compose.material3.CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp,
-                                )
+                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                                 Text("  Restoring your library…", style = MaterialTheme.typography.bodySmall)
                             }
                         }
@@ -379,7 +502,7 @@ fun LoginScreen(
                 // These existing guest / backup / offline actions remain unchanged.
                 OutlinedButton(
                     onClick = onContinueAsGuest,
-                    enabled = !isBusy,
+                    enabled = !busy,
                     shape = ExpressivePillShape,
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                 ) {
@@ -398,7 +521,7 @@ fun LoginScreen(
                     Spacer(Modifier.height(12.dp))
                     OutlinedButton(
                         onClick = { restoreBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
-                        enabled = !isBusy,
+                        enabled = !busy,
                         shape = ExpressivePillShape,
                         modifier = Modifier.fillMaxWidth().height(48.dp),
                     ) {
@@ -409,7 +532,7 @@ fun LoginScreen(
 
                 if (onOpenDownloads != null) {
                     Spacer(Modifier.height(4.dp))
-                    TextButton(onClick = onOpenDownloads, enabled = !isBusy) {
+                    TextButton(onClick = onOpenDownloads, enabled = !busy) {
                         Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
                         Text("Open Offline Downloads")
                     }
@@ -425,17 +548,6 @@ fun LoginScreen(
             }
         }
     }
-
-    if (accountNotice != null) {
-        AlertDialog(
-            onDismissRequest = { accountNotice = null },
-            title = { Text("SYMPHONY account") },
-            text = { Text(accountNotice.orEmpty()) },
-            confirmButton = {
-                TextButton(onClick = { accountNotice = null }) { Text("OK") }
-            },
-        )
-    }
 }
 
 @Composable
@@ -449,4 +561,10 @@ private fun BrandMark(label: String, tint: androidx.compose.ui.graphics.Color) {
             Text(label, color = tint, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
         }
     }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
