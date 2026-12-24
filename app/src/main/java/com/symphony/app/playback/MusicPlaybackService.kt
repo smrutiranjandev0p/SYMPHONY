@@ -692,9 +692,11 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         // handled explicitly here.
         val playerState = musicPlayer.state.value
         val activelyPlaying = playerState.isPlaying || playerState.isBuffering
-        val shouldStop = musicPlayer.stopPlaybackOnTaskRemoved ||
-            playerState.current == null ||
-            !activelyPlaying
+        val shouldStop = shouldStopPlaybackOnTaskRemoved(
+            stopPlaybackOnTaskRemoved = musicPlayer.stopPlaybackOnTaskRemoved,
+            hasCurrentTrack = playerState.current != null,
+            isActivelyPlaying = activelyPlaying,
+        )
         if (shouldStop) {
             // clearSession = false keeps the last queue/track restorable on the
             // next launch while still stopping audio, notification, cast and
