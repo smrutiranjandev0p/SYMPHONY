@@ -53,7 +53,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -125,23 +124,10 @@ fun LoginScreen(
         }
     }
 
+    // Facebook auto-initialization is deliberately disabled in the manifest.
+    // Keep the callback manager inert until the user explicitly taps Facebook;
+    // LoginManager.getInstance() throws before FacebookSdk has been initialized.
     val facebookCallbackManager = remember { CallbackManager.Factory.create() }
-    LaunchedEffect(facebookCallbackManager) {
-        LoginManager.getInstance().registerCallback(
-            facebookCallbackManager,
-            object : FacebookCallback<LoginResult> {
-                override fun onSuccess(result: LoginResult) {
-                    accountViewModel.signInWithFacebook(result.accessToken.token)
-                }
-
-                override fun onCancel() = Unit
-
-                override fun onError(error: FacebookException) {
-                    accountViewModel.showError(error.localizedMessage ?: "Facebook sign-in failed.")
-                }
-            },
-        )
-    }
 
     var email by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -435,7 +421,24 @@ fun LoginScreen(
                                             @Suppress("DEPRECATION")
                                             FacebookSdk.sdkInitialize(context.applicationContext)
                                         }
-                                        LoginManager.getInstance().logInWithReadPermissions(
+                                        val loginManager = LoginManager.getInstance()
+                                        loginManager.registerCallback(
+                                            facebookCallbackManager,
+                                            object : FacebookCallback<LoginResult> {
+                                                override fun onSuccess(result: LoginResult) {
+                                                    accountViewModel.signInWithFacebook(result.accessToken.token)
+                                                }
+
+                                                override fun onCancel() = Unit
+
+                                                override fun onError(error: FacebookException) {
+                                                    accountViewModel.showError(
+                                                        error.localizedMessage ?: "Facebook sign-in failed.",
+                                                    )
+                                                }
+                                            },
+                                        )
+                                        loginManager.logInWithReadPermissions(
                                             resultOwner,
                                             facebookCallbackManager,
                                             listOf("email", "public_profile"),
