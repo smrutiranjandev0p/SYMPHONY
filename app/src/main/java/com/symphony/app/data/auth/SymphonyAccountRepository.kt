@@ -50,27 +50,18 @@ class SymphonyAccountRepository @Inject constructor(
     private val firebaseApp: FirebaseApp? = FirebaseApp.getApps(context)
         .firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
 
-    private val auth: FirebaseAuth? = firebaseApp?.let(FirebaseAuth::getInstance)
+    private val auth: FirebaseAuth? = firebaseApp?.let { FirebaseAuth.getInstance(it) }
 
     private val _state = MutableStateFlow(
         when (val user = auth?.currentUser) {
             null -> if (auth == null) SymphonyAccountState.NotConfigured else SymphonyAccountState.SignedOut
-            else -> user.toAccountState()
+            else -> user.toAuthState()
         },
     )
     val state: StateFlow<SymphonyAccountState> = _state.asStateFlow()
 
     private val authListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
-        val user = firebaseAuth.currentUser
-        val emailAccountPendingVerification = user != null &&
-            user.providerData.any { it.providerId == "password" } &&
-            !user.isEmailVerified
-        if (emailAccountPendingVerification) {
-            // Unverified email registrations must not pass the launch gate.
-            firebaseAuth.signOut()
-        } else {
-            _state.value = user?.toAccountState() ?: SymphonyAccountState.SignedOut
-        }
+        _state.value = firebaseAuth.currentUser?.toAuthState() ?: SymphonyAccountState.SignedOut
     }
 
     init {
@@ -100,6 +91,7 @@ class SymphonyAccountRepository @Inject constructor(
             firebaseAuth.signOut()
             error("Verify your email first. We have sent another verification link.")
         }
+        _state.value = user.toAccountState()
         "Signed in to SYMPHONY."
     }
 
@@ -194,6 +186,13 @@ class SymphonyAccountRepository @Inject constructor(
             else -> error.message?.takeIf { it.isNotBlank() } ?: "Authentication failed. Please try again."
         }
     }
+
+    private fun FirebaseUser.toAuthState(): SymphonyAccountState =
+        if (providerData.any { it.providerId == "password" } && !isEmailVerified) {
+            SymphonyAccountState.SignedOut
+        } else {
+            toAccountState()
+        }
 
     private fun FirebaseUser.toAccountState() = SymphonyAccountState.SignedIn(
         uid = uid,
