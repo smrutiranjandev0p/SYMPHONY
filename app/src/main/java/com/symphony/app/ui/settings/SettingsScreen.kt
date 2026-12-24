@@ -384,6 +384,7 @@ private fun streamingQualityLabel(quality: Int): String = when (quality) {
 fun SettingsScreen(
     onBack: () -> Unit = {},
     onLoggedOut: () -> Unit = {},
+    onOpenProfile: () -> Unit = {},
     onOpenDownloads: () -> Unit = {},
     onOpenStorage: () -> Unit = {},
     onOpenModules: () -> Unit = {},
@@ -656,6 +657,23 @@ fun SettingsScreen(
             ) {
                 when (tab) {
                     null -> {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                SectionLabel("Your SYMPHONY")
+                                SettingsGroup(rowCount = 1) { _, position ->
+                                    SettingsActionCard(
+                                        icon = Icons.Filled.SwitchAccount,
+                                        iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                        iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        title = "Profile & account",
+                                        subtitle = "Personal details, avatar and future membership",
+                                        onClick = onOpenProfile,
+                                        position = position,
+                                    )
+                                }
+                            }
+                        }
+
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel("Collaboration & Social")
