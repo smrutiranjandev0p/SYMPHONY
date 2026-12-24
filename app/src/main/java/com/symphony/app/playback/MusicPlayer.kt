@@ -79,6 +79,7 @@ import com.symphony.app.data.discover.DiscoverRepository
 import com.symphony.app.data.generate.GeneratedTrack
 import com.symphony.app.data.generate.youtubeVideoIdOrNull
 import com.symphony.app.data.local.MiscSettings
+import com.symphony.app.data.local.DEFAULT_STOP_PLAYBACK_ON_TASK_REMOVED
 import com.symphony.app.data.local.HiResStart
 import com.symphony.app.data.local.CacheStoragePolicy
 import com.symphony.app.data.local.AdaptiveCacheEvictor
@@ -441,9 +442,7 @@ class MusicPlayer @Inject constructor(
      * the first settings emission still stops playback.
      */
     @Volatile
-    // Off by default: a music player keeps playing after it is swiped out of
-    // Recents. Users who turn the setting on get the stop behaviour.
-    private var stopPlaybackOnTaskRemovedPref = false
+    private var stopPlaybackOnTaskRemovedPref = DEFAULT_STOP_PLAYBACK_ON_TASK_REMOVED
 
     /**
      * Where the song was when [stopAndClear] stopped it while keeping the
