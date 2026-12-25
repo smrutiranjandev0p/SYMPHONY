@@ -239,10 +239,10 @@ jobs:
           | :--- | :--- | :--- |
           | **`SYMPHONY-v__TAG__-universal.apk`** | **Android 10+ (Android 10 – 16+)** | **Standard Recommended Release.** R8-optimized with uncompressed page-aligned native libraries for instant memory mapping. |
           | **`SYMPHONY-v__TAG__-universal-uncompressed.apk`** | **Android 10+ (Android 10 – 16+)** | **Raw Release.** Unminified debuggable variant with uncompressed native libraries. |
-          | **`SYMPHONY-v3.1-android7.apk`** | **Android 7.0 – 9.0 (Legacy)** | **Legacy Android 7.0+ Variant.** Built with compressed native libraries for older package managers. |
+          | **`SYMPHONY-v__TAG__-android7.apk`** | **Android 7.0 – 9.0 (Legacy)** | **Legacy Android 7.0+ Variant.** Built with compressed native libraries for older package managers. |
 
           > [!WARNING]
-          > **Notice for Android 7.0 – 9.0 Users (`SYMPHONY-v3.1-android7.apk`):**
+          > **Notice for Android 7.0 – 9.0 Users (`SYMPHONY-v__TAG__-android7.apk`):**
           > - Hardware GPU glassmorphism / live blur requires Android 12+ and is automatically replaced with translucent dark canvas acrylic styling on older devices.
           > - The media notification uses classic Android media controls rather than Android 13's wavy-progress player.
           > - For any device running Android 10 or newer, please install the standard **`SYMPHONY-v__TAG__-universal.apk`** for optimal performance and memory efficiency.
@@ -268,7 +268,7 @@ jobs:
               )
               lines = content.splitlines()
               index = next(
-                  (i for i, line in enumerate(lines) if "SYMPHONY-v3.1-android7.apk" in line),
+                  (i for i, line in enumerate(lines) if "android7.apk" in line),
                   None,
               )
               if index is None:
