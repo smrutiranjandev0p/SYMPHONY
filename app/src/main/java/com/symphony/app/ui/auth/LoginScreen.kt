@@ -12,6 +12,13 @@ import com.facebook.FacebookCallback
 import com.facebook.FacebookException
 import com.facebook.login.LoginManager
 import com.facebook.login.LoginResult
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +69,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -136,56 +144,147 @@ fun LoginScreen(
     val colors = MaterialTheme.colorScheme
     val busy = authBusy || isBusy
 
+    // Motion is intentionally limited to the hero area (logo + orbital emblem
+    // + welcome copy). The sign-in card and every action below remain static.
+    val heroMotion = rememberInfiniteTransition(label = "symphonyHeroMotion")
+    val heroFloatY by heroMotion.animateFloat(
+        initialValue = -1.8f,
+        targetValue = 1.8f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 3_200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "heroFloatY",
+    )
+    val heroBreath by heroMotion.animateFloat(
+        initialValue = 0.985f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2_800, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "heroBreath",
+    )
+    val orbitRotationA by heroMotion.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 30_000, easing = LinearEasing),
+        ),
+        label = "orbitRotationA",
+    )
+    val orbitRotationB by heroMotion.animateFloat(
+        initialValue = 0f,
+        targetValue = -360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 38_000, easing = LinearEasing),
+        ),
+        label = "orbitRotationB",
+    )
+    val emblemPulse by heroMotion.animateFloat(
+        initialValue = 0.965f,
+        targetValue = 1.035f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2_400, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "emblemPulse",
+    )
+
     Scaffold(containerColor = colors.surface) { padding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFF08080B))
+                .background(Color(0xFF07070B))
                 .drawBehind {
                     val width = size.width
                     val height = size.height
-                    // Restrained ambient lighting: warm champagne/rose and muted plum,
-                    // with a deep obsidian vignette. No login controls or layout altered.
+
+                    // Premium outer canvas only: layered obsidian, smoked-plum,
+                    // champagne-rose and restrained teal ambience. No controls,
+                    // card geometry, spacing or typography are changed.
                     drawRect(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                Color(0xFF75434A).copy(alpha = 0.46f),
-                                Color(0xFF38232D).copy(alpha = 0.20f),
+                                Color(0xFF9A4D58).copy(alpha = 0.42f),
+                                Color(0xFF633643).copy(alpha = 0.25f),
                                 Color.Transparent,
                             ),
-                            center = Offset(width * 0.12f, height * 0.10f),
+                            center = Offset(width * 0.08f, height * 0.08f),
                             radius = width * 0.92f,
                         ),
                     )
                     drawRect(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                Color(0xFF49354F).copy(alpha = 0.34f),
-                                Color(0xFF241C2A).copy(alpha = 0.15f),
+                                Color(0xFF76538F).copy(alpha = 0.34f),
+                                Color(0xFF3B2B4C).copy(alpha = 0.20f),
                                 Color.Transparent,
                             ),
-                            center = Offset(width * 0.96f, height * 0.34f),
-                            radius = width * 0.82f,
+                            center = Offset(width * 0.96f, height * 0.30f),
+                            radius = width * 0.86f,
                         ),
                     )
                     drawRect(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                Color(0xFF643744).copy(alpha = 0.28f),
+                                Color(0xFF326C70).copy(alpha = 0.25f),
+                                Color(0xFF1E424A).copy(alpha = 0.12f),
                                 Color.Transparent,
                             ),
-                            center = Offset(width * 0.50f, height * 0.98f),
-                            radius = height * 0.58f,
+                            center = Offset(width * 0.02f, height * 0.64f),
+                            radius = width * 0.70f,
                         ),
                     )
                     drawRect(
                         brush = Brush.radialGradient(
                             colors = listOf(
+                                Color(0xFF744052).copy(alpha = 0.30f),
+                                Color(0xFF432936).copy(alpha = 0.14f),
                                 Color.Transparent,
-                                Color(0xB8050508),
                             ),
-                            center = Offset(width * 0.50f, height * 0.48f),
-                            radius = maxOf(width, height) * 0.78f,
+                            center = Offset(width * 0.98f, height * 0.78f),
+                            radius = width * 0.76f,
+                        ),
+                    )
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFF80505B).copy(alpha = 0.24f),
+                                Color.Transparent,
+                            ),
+                            center = Offset(width * 0.48f, height * 0.99f),
+                            radius = height * 0.56f,
+                        ),
+                    )
+
+                    // Fine, low-contrast light specks add depth without looking noisy.
+                    val glints = listOf(
+                        Offset(width * 0.12f, height * 0.27f),
+                        Offset(width * 0.86f, height * 0.18f),
+                        Offset(width * 0.93f, height * 0.49f),
+                        Offset(width * 0.07f, height * 0.77f),
+                        Offset(width * 0.84f, height * 0.91f),
+                    )
+                    glints.forEachIndexed { index, point ->
+                        drawCircle(
+                            color = if (index % 2 == 0) {
+                                Color(0xFFDDA6C8).copy(alpha = 0.16f)
+                            } else {
+                                Color(0xFF8BCFC9).copy(alpha = 0.13f)
+                            },
+                            radius = if (index == 2) 1.8f else 1.25f,
+                            center = point,
+                        )
+                    }
+
+                    // Soft vignette keeps the content legible while leaving the
+                    // illuminated perimeter visible around the card and footer.
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(Color.Transparent, Color(0x99030306)),
+                            center = Offset(width * 0.50f, height * 0.50f),
+                            radius = maxOf(width, height) * 0.88f,
                         ),
                     )
                 },
@@ -201,7 +300,12 @@ fun LoginScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer {
+                            translationY = heroFloatY * 0.45f
+                            alpha = heroBreath
+                        },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center,
                 ) {
@@ -224,23 +328,31 @@ fun LoginScreen(
 
                 Spacer(Modifier.height(20.dp))
                 Box(
-                    modifier = Modifier.fillMaxWidth().height(126.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(126.dp)
+                        .graphicsLayer { translationY = heroFloatY },
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
                         modifier = Modifier
                             .size(width = 178.dp, height = 76.dp)
-                            .rotate(28f)
+                            .rotate(28f + orbitRotationA)
                             .border(1.dp, colors.primary.copy(alpha = 0.52f), RoundedCornerShape(percent = 50)),
                     )
                     Box(
                         modifier = Modifier
                             .size(width = 178.dp, height = 76.dp)
-                            .rotate(-28f)
+                            .rotate(-28f + orbitRotationB)
                             .border(1.dp, colors.tertiary.copy(alpha = 0.5f), RoundedCornerShape(percent = 50)),
                     )
                     Surface(
-                        modifier = Modifier.size(82.dp),
+                        modifier = Modifier
+                            .size(82.dp)
+                            .graphicsLayer {
+                                scaleX = emblemPulse
+                                scaleY = emblemPulse
+                            },
                         shape = CircleShape,
                         color = colors.primaryContainer,
                         shadowElevation = 12.dp,
@@ -258,6 +370,10 @@ fun LoginScreen(
 
                 Text(
                     "YOUR MUSIC. YOUR SPACE.",
+                    modifier = Modifier.graphicsLayer {
+                        translationY = heroFloatY * 0.28f
+                        alpha = heroBreath
+                    },
                     style = MaterialTheme.typography.labelLarge,
                     color = colors.primary,
                     fontWeight = FontWeight.Bold,
@@ -266,12 +382,20 @@ fun LoginScreen(
                 Spacer(Modifier.height(7.dp))
                 Text(
                     if (createAccountMode) "Create your account" else "Welcome back",
+                    modifier = Modifier.graphicsLayer {
+                        translationY = heroFloatY * 0.22f
+                        alpha = heroBreath
+                    },
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                 )
                 Text(
                     "Sign in to make every moment sound like you.",
+                    modifier = Modifier.graphicsLayer {
+                        translationY = heroFloatY * 0.18f
+                        alpha = heroBreath
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant,
                     textAlign = TextAlign.Center,
