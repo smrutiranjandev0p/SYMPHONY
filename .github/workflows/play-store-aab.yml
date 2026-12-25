@@ -73,8 +73,6 @@ jobs:
         shell: bash
         run: |
           grep -q 'targetSdk = 36' app/build.gradle.kts
-          grep -q 'versionCode = 56' app/build.gradle.kts
-          grep -q 'versionName = "3.1.1"' app/build.gradle.kts
           grep -q 'versionCode = if (isPlayStoreBuild) 57 else 56' app/build.gradle.kts
           grep -q 'versionName = if (isPlayStoreBuild) "3.1.2" else "3.1.1"' app/build.gradle.kts
           test -n "$SIGNING_KEY" || { echo "::error::SIGNING_KEY secret is required for a signed Play Store bundle"; exit 1; }
