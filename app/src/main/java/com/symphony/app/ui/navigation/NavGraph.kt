@@ -39,6 +39,7 @@ import com.symphony.app.data.model.AuthState
 import com.symphony.app.ui.auth.AuthViewModel
 import com.symphony.app.ui.auth.LoginScreen
 import com.symphony.app.ui.settings.SettingsScreen
+import com.symphony.app.ui.profile.ProfileScreen
 import com.symphony.app.ui.search.SearchScreen
 import com.symphony.app.ui.discover.DiscoverScreen
 import com.symphony.app.ui.genres.GenresScreen
@@ -51,6 +52,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -81,6 +83,7 @@ class LaunchGateViewModel @Inject constructor(
     ytAuthManager: com.symphony.app.data.ytmusic.YtMusicAuthManager,
     settingsPreferences: SettingsPreferences,
     themePreferences: ThemePreferences,
+    accountRepository: com.symphony.app.data.auth.SymphonyAccountRepository,
 ) : ViewModel() {
     /** Null until DataStore emits the persisted choice, preventing a DEFAULT
      *  logo flash when a different launcher icon was selected previously. */
@@ -99,17 +102,25 @@ class LaunchGateViewModel @Inject constructor(
         data object MainShell : GateTarget
     }
 
+    private val accountLaunchState =
+        combine(authRepository.authState, accountRepository.state) { legacyAuth, account ->
+            (legacyAuth !is AuthState.Unknown) to (
+                legacyAuth is AuthState.SignedIn ||
+                    account is com.symphony.app.data.auth.SymphonyAccountState.SignedIn
+                )
+        }
+
     val gateTarget: kotlinx.coroutines.flow.StateFlow<GateTarget> =
-        kotlinx.coroutines.flow.combine(
-            authRepository.authState,
+        combine(
+            accountLaunchState,
             sessionPreferences.session,
             sessionPreferences.guestMode,
             ytAuthManager.connection,
             settingsPreferences.settings.map { it.enabledHttpAddons.isNotEmpty() }.distinctUntilChanged(),
-        ) { authState, session, guestMode, ytConnection, hasAddon ->
+        ) { accountLaunchState, session, guestMode, ytConnection, hasAddon ->
             when {
-                !session.isLoaded || authState is AuthState.Unknown -> GateTarget.Loading
-                authState is AuthState.SignedIn || guestMode || ytConnection.isConnected || hasAddon -> GateTarget.MainShell
+                !session.isLoaded || !accountLaunchState.first -> GateTarget.Loading
+                accountLaunchState.second || guestMode || ytConnection.isConnected || hasAddon -> GateTarget.MainShell
                 else -> GateTarget.Login
             }
         }.stateIn(
@@ -251,7 +262,7 @@ fun SYMPHONYNavHost(
             val gateTarget by gateViewModel.gateTarget.collectAsStateWithLifecycle()
             val webAuthState by authViewModel.webAuthState.collectAsStateWithLifecycle()
 
-            // YouTube sign-in pops back here before forwarding to MainShell.
+            // Account, guest and restored sessions enter the main shell when ready.
             LaunchedEffect(gateTarget, webAuthState) {
                 if (gateTarget == LaunchGateViewModel.GateTarget.MainShell &&
                     webAuthState == com.symphony.app.ui.auth.WebAuthState.Idle
@@ -265,9 +276,6 @@ fun SYMPHONYNavHost(
             val restoreError = (webAuthState as? com.symphony.app.ui.auth.WebAuthState.Error)?.message
             val restoring = webAuthState == com.symphony.app.ui.auth.WebAuthState.RestoringBackup
             LoginScreen(
-                onLoginWithYouTube = {
-                    navController.navigate(Screen.YouTubeLogin.route)
-                },
                 onContinueAsGuest = {
                     authViewModel.continueAsGuest()
                 },
@@ -449,6 +457,7 @@ fun SYMPHONYNavHost(
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
                 SettingsScreen(
                     onBack = { navController.safePopBackStack(backStackEntry) },
+                    onOpenProfile = { navController.navigate(Screen.Profile.route) },
                     onLoggedOut = {
                         navController.navigate(Screen.Login.route) {
                             popUpTo(Screen.MainShell.route) { inclusive = true }
@@ -468,6 +477,20 @@ fun SYMPHONYNavHost(
                 )
             }
         }
+
+      composable(Screen.Profile.route) { backStackEntry ->
+          PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
+              ProfileScreen(
+                  onBack = { navController.safePopBackStack(backStackEntry) },
+                  onSignedOut = {
+                      navController.navigate(Screen.Login.route) {
+                          popUpTo(Screen.MainShell.route) { inclusive = true }
+                          launchSingleTop = true
+                      }
+                  },
+              )
+          }
+      }
 
       composable(Screen.SpotifyLogin.route) { backStackEntry ->
       PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {

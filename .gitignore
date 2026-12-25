@@ -50,6 +50,8 @@ Thumbs.db
 *.raw
 *.obj
 
+/app/google-services.json
+
 # Credentials & Environment
 Screenshot/release.jks
 keystore_credentials.txt

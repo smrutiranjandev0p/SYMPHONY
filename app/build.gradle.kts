@@ -24,6 +24,10 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 var nativeVaultCertPrefix = "PLACEHOLDER_REPLACE_WITH_YOUR_CERT_SHA256"
 var nativeVaultSecret = ""
 
@@ -238,6 +242,9 @@ android {
         return ""
     }
 
+    val facebookAppId = resolveSecret("FACEBOOK_APP_ID")
+    val facebookClientToken = resolveSecret("FACEBOOK_CLIENT_TOKEN")
+
     // vivo Origin Island / music widget build: `-PvivoOrigin=true`.
     // OriginOS only follows apps whose package name is on vivo's own
     // allowlist (a system setting no app can write), so this ships the same
@@ -257,6 +264,9 @@ android {
         versionCode = 54
         versionName = "3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        resValue("string", "facebook_app_id", facebookAppId)
+        resValue("string", "facebook_client_token", facebookClientToken)
+        resValue("string", "fb_login_protocol_scheme", "fb$facebookAppId")
 
         (project.findProperty("targetAbis") as? String)?.let { prop ->
             ndk {
@@ -408,6 +418,7 @@ android {
         compose = true
         buildConfig = true
         prefab = true
+        resValues = true
     }
     externalNativeBuild {
         cmake {
@@ -485,6 +496,13 @@ dependencies {
     implementation(libs.hilt.navigation.compose)
 
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.coroutines.play.services)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
+    implementation(libs.facebook.login)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.serialization.protobuf)
 

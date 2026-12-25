@@ -40,6 +40,7 @@ import javax.inject.Inject
 @AndroidEntryPoint
 open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
 
+
     @Inject
     lateinit var lastFmAuthCallback: LastFmAuthCallbackCoordinator
 

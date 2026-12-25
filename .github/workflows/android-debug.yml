@@ -25,9 +25,63 @@ jobs:
     name: Build and package debug APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      FIREBASE_GOOGLE_SERVICES_JSON_B64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
+      FACEBOOK_APP_ID: ${{ secrets.FACEBOOK_APP_ID }}
+      FACEBOOK_CLIENT_TOKEN: ${{ secrets.FACEBOOK_CLIENT_TOKEN }}
     steps:
       - name: Check out source
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+
+      - name: Configure Firebase project (optional during development)
+        shell: bash
+        run: |
+          if [[ -n "$FIREBASE_GOOGLE_SERVICES_JSON_B64" ]]; then
+            printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON_B64" | base64 --decode > app/google-services.json
+            echo "Firebase Android configuration installed for this build."
+          else
+            echo "Firebase config is not set; app will build with account sign-in unavailable until configured."
+          fi
+
+      - name: Validate Firebase and sign-in provider configuration
+        shell: bash
+        run: |
+          test -s app/google-services.json || { echo "::error::Firebase google-services.json is missing; account sign-in cannot work."; exit 1; }
+          test -n "$FACEBOOK_APP_ID" || { echo "::error::FACEBOOK_APP_ID secret is missing."; exit 1; }
+          test -n "$FACEBOOK_CLIENT_TOKEN" || { echo "::error::FACEBOOK_CLIENT_TOKEN secret is missing."; exit 1; }
+          python3 - <<'PY'
+          import json
+          import sys
+
+          with open("app/google-services.json", encoding="utf-8") as config_file:
+              config = json.load(config_file)
+
+          project_id = config.get("project_info", {}).get("project_id", "")
+          clients = config.get("client", [])
+          android_clients = [
+              client for client in clients
+              if client.get("client_info", {}).get("android_client_info", {}).get("package_name")
+              == "com.symphony.app"
+          ]
+          web_oauth_clients = [
+              oauth.get("client_id", "")
+              for client in android_clients
+              for oauth in client.get("oauth_client", [])
+              if oauth.get("client_type") == 3 and oauth.get("client_id")
+          ]
+
+          if not project_id:
+              sys.exit("::error::Firebase project_id is missing from google-services.json.")
+          if not android_clients:
+              sys.exit("::error::Firebase config has no Android client for com.symphony.app.")
+          if not web_oauth_clients:
+              sys.exit("::error::Google Web OAuth client is missing. Enable Google in Firebase Authentication and re-download google-services.json.")
+
+          print(f"Firebase project: {project_id}")
+          print("Android package: com.symphony.app (matched)")
+          print("Google Web OAuth client: present")
+          print("Facebook App ID and Client Token: present (values hidden)")
+          PY
 
       - name: Set up JDK 17
         uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v5.0.0
