@@ -69,12 +69,23 @@ jobs:
           from pathlib import Path
 
           config = json.loads(Path("app/google-services.json").read_text(encoding="utf-8"))
-          has_vivo_client = any(
-              client.get("client_info", {}).get("android_client_info", {}).get("package_name")
-              == "com.tencent.qqmusic"
-              for client in config.get("client", [])
+          vivo_client = next(
+              (
+                  client
+                  for client in config.get("client", [])
+                  if client.get("client_info", {}).get("android_client_info", {}).get("package_name")
+                  == "com.tencent.qqmusic"
+              ),
+              None,
           )
-          raise SystemExit(0 if has_vivo_client else 1)
+          has_vivo_client = vivo_client is not None
+          has_vivo_android_oauth = bool(vivo_client) and any(
+              oauth.get("client_type") == 1
+              and oauth.get("android_info", {}).get("package_name") == "com.tencent.qqmusic"
+              and oauth.get("android_info", {}).get("certificate_hash")
+              for oauth in vivo_client.get("oauth_client", [])
+          )
+          raise SystemExit(0 if has_vivo_client and has_vivo_android_oauth else 1)
           PY
           then
             echo "enabled=true" >> "$GITHUB_OUTPUT"
