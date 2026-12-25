@@ -239,10 +239,10 @@ jobs:
           | :--- | :--- | :--- |
           | **`SYMPHONY-v__TAG__-universal.apk`** | **Android 10+ (Android 10 – 16+)** | **Standard Recommended Release.** R8-optimized with uncompressed page-aligned native libraries for instant memory mapping. |
           | **`SYMPHONY-v__TAG__-universal-uncompressed.apk`** | **Android 10+ (Android 10 – 16+)** | **Raw Release.** Unminified debuggable variant with uncompressed native libraries. |
-          | **`SYMPHONY-v__TAG__-android7.apk`** | **Android 7.0 – 9.0 (Legacy)** | **Legacy Android 7.0+ Variant.** Built with compressed native libraries for older package managers. |
+          | **`SYMPHONY-v3.1-android7.apk`** | **Android 7.0 – 9.0 (Legacy)** | **Legacy Android 7.0+ Variant.** Built with compressed native libraries for older package managers. |
 
           > [!WARNING]
-          > **Notice for Android 7.0 – 9.0 Users (`SYMPHONY-v__TAG__-android7.apk`):**
+          > **Notice for Android 7.0 – 9.0 Users (`SYMPHONY-v3.1-android7.apk`):**
           > - Hardware GPU glassmorphism / live blur requires Android 12+ and is automatically replaced with translucent dark canvas acrylic styling on older devices.
           > - The media notification uses classic Android media controls rather than Android 13's wavy-progress player.
           > - For any device running Android 10 or newer, please install the standard **`SYMPHONY-v__TAG__-universal.apk`** for optimal performance and memory efficiency.
@@ -268,29 +268,29 @@ jobs:
               )
               lines = content.splitlines()
               index = next(
-                  (i for i, line in enumerate(lines) if "SYMPHONY-v__TAG__-android7.apk" in line),
+                  (i for i, line in enumerate(lines) if "SYMPHONY-v3.1-android7.apk" in line),
                   None,
               )
               if index is None:
                   raise SystemExit("Could not locate Android 7 compatibility row for vivo package insertion.")
               lines.insert(index + 1, row)
-              content = "\\n".join(lines) + "\\n"
+              content = "\n".join(lines) + "\n"
               vivo_note = (
-                  "\\n> [!NOTE]\\n"
+                  "\n> [!NOTE]\n"
                   f"> **vivo users (`SYMPHONY-v{tag}-vivo-origin.apk`):** OriginOS uses an allowlisted package name. "
                   "This installs as a separate app, does not share data with standard SYMPHONY, and cannot be installed "
-                  "alongside the real QQ Music app.\\n"
+                  "alongside the real QQ Music app.\n"
               )
           else:
               vivo_note = (
-                  "\\n> [!NOTE]\\n"
+                  "\n> [!NOTE]\n"
                   "**vivo Origin Island APK is not included in this release.** The current Firebase configuration "
                   "does not contain an Android client for `com.tencent.qqmusic`. Register that package in the same "
                   "Firebase project, add the resulting client to `FIREBASE_GOOGLE_SERVICES_JSON_B64`, then rerun "
-                  "the release workflow to include the vivo build.\\n"
+                  "the release workflow to include the vivo build.\n"
               )
 
-          warning = "\\n> [!WARNING]"
+          warning = "\n> [!WARNING]"
           if warning not in content:
               raise SystemExit("Could not locate compatibility warning insertion point.")
           content = content.replace(warning, vivo_note + warning, 1)
