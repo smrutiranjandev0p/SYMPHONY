@@ -263,6 +263,48 @@ jobs:
           (cd final_apk && sha256sum *.apk > SHA256SUMS.txt)
           cat final_apk/SHA256SUMS.txt
 
+      - name: Build and verify Play Store AAB variant
+        env:
+          RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          ./gradlew --no-daemon :app:bundlePlayStore --stacktrace
+          AAB="app/build/outputs/bundle/playStore/app-playStore.aab"
+          test -s "$AAB" || { echo "::error::Play Store AAB was not produced"; exit 1; }
+          jarsigner -verify -verbose -certs "$AAB" >/tmp/aab-signature.txt
+          grep -q "jar verified" /tmp/aab-signature.txt
+          EXPECTED_SIGNER_SHA256="E01903ADC2158F7B23A9BAEA9B6BB34DDCFC C7848FF15B276FF50C0BA58E95A8"
+          EXPECTED_SIGNER_SHA256="${EXPECTED_SIGNER_SHA256// /}"
+          ACTUAL_SIGNER_SHA256=$(keytool -printcert -jarfile "$AAB" | awk -F': ' '/SHA256:/ { gsub(":", "", $2); print toupper($2); exit }')
+          if [ "$ACTUAL_SIGNER_SHA256" != "$EXPECTED_SIGNER_SHA256" ]; then
+            echo "::error::Play Store AAB signer does not match the existing upload certificate"
+            exit 1
+          fi
+          python3 - <<'PY'
+          import zipfile
+
+          aab = "app/build/outputs/bundle/playStore/app-playStore.aab"
+          with zipfile.ZipFile(aab) as bundle:
+              manifest = bundle.read("base/manifest/AndroidManifest.xml")
+
+          for permission in (
+              b"android.permission.REQUEST_INSTALL_PACKAGES",
+              b"com.google.android.gms.permission.AD_ID",
+          ):
+              if permission in manifest:
+                  raise SystemExit(f"::error::Restricted permission is still present: {permission.decode()}")
+
+          for permission in (
+              b"android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+              b"android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
+          ):
+              if permission not in manifest:
+                  raise SystemExit(f"::error::Required foreground-service permission missing: {permission.decode()}")
+
+          print("Play Store manifest permissions verified.")
+          PY
+
       - name: Upload Release APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
