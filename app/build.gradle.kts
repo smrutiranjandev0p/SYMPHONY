@@ -413,6 +413,9 @@ android {
             // Separate distribution build: strips sideload-only permissions while
             // keeping the normal app package, UI, playback and signing identity.
             initWith(getByName("release"))
+            // The USB audio library has debug/release/rawRelease variants only.
+            // Resolve this app-only build type against its release library variant.
+            matchingFallbacks += listOf("release")
             isMinifyEnabled = true
             isShrinkResources = true
             signingConfig = signingConfigs.getByName("release_config")
