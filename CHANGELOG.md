@@ -9,7 +9,7 @@
 ### Version and validation
 - **Android metadata:** `versionName 3.1.1`, `versionCode 56`, `targetSdk 36`, `compileSdk 37`.
 - **Firebase requirement:** The Vivo Android app `com.tencent.qqmusic` must have the release-signing SHA-1 registered in the same Firebase project, and the regenerated `google-services.json` must include its Android OAuth client before Google sign-in can be validated.
-- **Device validation:** Credential Manager fallback and Google/Firebase token exchange require physical-device verification after the updated Firebase configuration is packaged.
+- **Device validation:** The v3.1.1 Vivo Origin variant was installed on the user's Vivo device and Google Sign-In was confirmed working after registering the Vivo Android OAuth client and updating the Firebase configuration.
 
 
 ---
