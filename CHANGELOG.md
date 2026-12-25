@@ -1,5 +1,19 @@
 # SYMPHONY Changelog
 
+## [3.1.1] - 2026-12-25
+
+### Fixed
+- **Google sign-in availability:** Add the dedicated Credential Manager Sign in with Google button flow as a fallback when the credential bottom sheet returns `NoCredentialException`, so users can explicitly choose or add an account instead of seeing an immediate no-credentials failure.
+- **Actionable account error:** Show a clear recovery hint if no Google account can be selected on the device.
+
+### Version and validation
+- **Android metadata:** `versionName 3.1.1`, `versionCode 56`, `targetSdk 36`, `compileSdk 37`.
+- **Firebase requirement:** The Vivo Android app `com.tencent.qqmusic` must have the release-signing SHA-1 registered in the same Firebase project, and the regenerated `google-services.json` must include its Android OAuth client before Google sign-in can be validated.
+- **Device validation:** Credential Manager fallback and Google/Firebase token exchange require physical-device verification after the updated Firebase configuration is packaged.
+
+
+---
+
 ## [3.1] - 2026-12-25
 
 ### Added
