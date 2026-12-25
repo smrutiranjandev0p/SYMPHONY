@@ -281,6 +281,9 @@ jobs:
             echo "::error::Play Store AAB signer does not match the existing upload certificate"
             exit 1
           fi
+          mkdir -p play-store-output
+          cp "$AAB" play-store-output/SYMPHONY-v3.1.2-play-store.aab
+          sha256sum play-store-output/SYMPHONY-v3.1.2-play-store.aab > play-store-output/SHA256SUMS.txt
           python3 - <<'PY'
           import zipfile
 
@@ -304,6 +307,14 @@ jobs:
 
           print("Play Store manifest permissions verified.")
           PY
+
+      - name: Upload Play Store AAB candidate
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: SYMPHONY-v3.1.2-Play-Store-AAB
+          path: play-store-output/*
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload Release APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
