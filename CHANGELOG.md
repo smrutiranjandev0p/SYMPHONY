@@ -1,5 +1,21 @@
 # SYMPHONY Changelog
 
+## [3.1.2] - 2026-12-26 — Play Store distribution candidate (not a public release)
+
+### Distribution and policy preparation
+- **Separate Play Store variant:** Add a dedicated `playStore` build type for Google Play delivery. The standard GitHub APK builds remain v3.1.1 / versionCode 56.
+- **Manifest permissions:** Remove `REQUEST_INSTALL_PACKAGES` and `com.google.android.gms.permission.AD_ID` from the Play Store merged manifest only. These permissions remain outside the Play Store variant where required by the separately distributed GitHub APK/updater.
+- **Update behaviour:** The Play Store build's update action opens the official Play Store listing rather than downloading and installing a GitHub APK. The GitHub APK updater is unchanged.
+- **Foreground services:** Retain `mediaPlayback` for user-started background music and `mediaProjection` for user-approved audio capture used by Music Recognition. Their Play Console declarations and demonstration material must still be completed accurately.
+
+### Build and validation
+- **Android metadata:** Play Store variant `versionName 3.1.2`, `versionCode 57`; targetSdk 36; compileSdk 37. This higher version code is required because v3.1.1 / 56 has already been uploaded to Internal Testing.
+- **CI:** [PR #48](https://github.com/smrutiranjandev0p/SYMPHONY/pull/48) and [Build SYMPHONY APK #51823195653](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51823195653) completed successfully, including regression tests, standard APK variants, signature verification, signed Play Store AAB build and merged-manifest checks.
+- **Artifact:** The workflow uploaded `SYMPHONY-v3.1.2-Play-Store-AAB`. This is a CI artifact, not a Play Console submission.
+- **Status:** This is a Play Store distribution candidate on PR #48. It is not a published GitHub release, has not replaced the internal-testing v3.1.1 release, and has not been submitted to Google Play. Do not describe it as approved or production-ready.
+
+---
+
 ## [3.1.1] - 2026-12-25
 
 ### Fixed
