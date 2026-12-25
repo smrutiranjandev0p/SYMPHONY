@@ -465,6 +465,17 @@ android {
     }
 }
 
+// The Play Store candidate uses a fresh versionCode because v3.1.1 / 56 has
+// already been uploaded to Play Console. GitHub APK builds remain on 3.1.1 / 56.
+androidComponents {
+    onVariants(selector().withBuildType("playStore")) { variant ->
+        variant.outputs.forEach { output ->
+            output.versionCode.set(57)
+            output.versionName.set("3.1.2")
+        }
+    }
+}
+
 dependencies {
     implementation("com.google.android.gms:play-services-cast-framework:22.3.1")
     implementation("org.nanohttpd:nanohttpd:2.3.1")
