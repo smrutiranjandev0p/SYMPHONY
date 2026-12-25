@@ -190,104 +190,129 @@ fun LoginScreen(
         ),
         label = "emblemPulse",
     )
+    // Slow outer-canvas aurora drift. Read inside drawBehind so only the
+    // background redraws; the form and its controls do not animate/recompose.
+    val ambientDrift by heroMotion.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 24_000, easing = LinearEasing),
+        ),
+        label = "ambientDrift",
+    )
 
     Scaffold(containerColor = colors.surface) { padding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFF07070B))
+                .background(Color(0xFF080A14))
                 .drawBehind {
                     val width = size.width
                     val height = size.height
+                    val drift = ambientDrift
 
-                    // Premium outer canvas only: layered obsidian, smoked-plum,
-                    // champagne-rose and restrained teal ambience. No controls,
-                    // card geometry, spacing or typography are changed.
+                    // Clearly visible premium perimeter lighting: midnight navy
+                    // underneath saturated rose, violet and teal aurora pools.
+                    // These are behind the existing layout; no card/control is changed.
                     drawRect(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                Color(0xFF9A4D58).copy(alpha = 0.42f),
-                                Color(0xFF633643).copy(alpha = 0.25f),
+                                Color(0xFFB64F78).copy(alpha = 0.68f),
+                                Color(0xFF793A62).copy(alpha = 0.42f),
                                 Color.Transparent,
                             ),
-                            center = Offset(width * 0.08f, height * 0.08f),
+                            center = Offset(width * (0.02f + drift * 0.10f), height * 0.08f),
+                            radius = width * 1.05f,
+                        ),
+                    )
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFF755CE0).copy(alpha = 0.62f),
+                                Color(0xFF493B91).copy(alpha = 0.34f),
+                                Color.Transparent,
+                            ),
+                            center = Offset(width * (0.98f - drift * 0.12f), height * 0.30f),
+                            radius = width * 0.98f,
+                        ),
+                    )
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFF278D91).copy(alpha = 0.54f),
+                                Color(0xFF205E70).copy(alpha = 0.28f),
+                                Color.Transparent,
+                            ),
+                            center = Offset(width * (0.02f + drift * 0.08f), height * 0.62f),
+                            radius = width * 0.82f,
+                        ),
+                    )
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFF9A4D9D).copy(alpha = 0.50f),
+                                Color(0xFF633D82).copy(alpha = 0.28f),
+                                Color.Transparent,
+                            ),
+                            center = Offset(width * (0.98f - drift * 0.10f), height * 0.78f),
                             radius = width * 0.92f,
                         ),
                     )
                     drawRect(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                Color(0xFF76538F).copy(alpha = 0.34f),
-                                Color(0xFF3B2B4C).copy(alpha = 0.20f),
+                                Color(0xFFB45A69).copy(alpha = 0.50f),
+                                Color(0xFF79404F).copy(alpha = 0.22f),
                                 Color.Transparent,
                             ),
-                            center = Offset(width * 0.96f, height * 0.30f),
-                            radius = width * 0.86f,
-                        ),
-                    )
-                    drawRect(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFF326C70).copy(alpha = 0.25f),
-                                Color(0xFF1E424A).copy(alpha = 0.12f),
-                                Color.Transparent,
-                            ),
-                            center = Offset(width * 0.02f, height * 0.64f),
-                            radius = width * 0.70f,
-                        ),
-                    )
-                    drawRect(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFF744052).copy(alpha = 0.30f),
-                                Color(0xFF432936).copy(alpha = 0.14f),
-                                Color.Transparent,
-                            ),
-                            center = Offset(width * 0.98f, height * 0.78f),
-                            radius = width * 0.76f,
-                        ),
-                    )
-                    drawRect(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFF80505B).copy(alpha = 0.24f),
-                                Color.Transparent,
-                            ),
-                            center = Offset(width * 0.48f, height * 0.99f),
-                            radius = height * 0.56f,
+                            center = Offset(width * 0.48f, height * 1.02f),
+                            radius = height * 0.72f,
                         ),
                     )
 
-                    // Fine, low-contrast light specks add depth without looking noisy.
+                    // Narrow cinematic light wash through the outer canvas.
+                    drawRect(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                Color(0x332C2449),
+                                Color.Transparent,
+                                Color(0x33204755),
+                                Color(0x442C1830),
+                            ),
+                            start = Offset(0f, 0f),
+                            end = Offset(width, height),
+                        ),
+                    )
+
+                    // Sparse, softly illuminated particles keep the finish refined.
                     val glints = listOf(
-                        Offset(width * 0.12f, height * 0.27f),
-                        Offset(width * 0.86f, height * 0.18f),
-                        Offset(width * 0.93f, height * 0.49f),
-                        Offset(width * 0.07f, height * 0.77f),
-                        Offset(width * 0.84f, height * 0.91f),
+                        Offset(width * (0.12f + drift * 0.04f), height * 0.22f),
+                        Offset(width * (0.86f - drift * 0.03f), height * 0.16f),
+                        Offset(width * 0.94f, height * 0.48f),
+                        Offset(width * 0.06f, height * 0.74f),
+                        Offset(width * (0.82f + drift * 0.03f), height * 0.91f),
                     )
                     glints.forEachIndexed { index, point ->
                         drawCircle(
                             color = if (index % 2 == 0) {
-                                Color(0xFFDDA6C8).copy(alpha = 0.16f)
+                                Color(0xFFFFB8D0).copy(alpha = 0.24f)
                             } else {
-                                Color(0xFF8BCFC9).copy(alpha = 0.13f)
+                                Color(0xFF9CF5E8).copy(alpha = 0.22f)
                             },
-                            radius = if (index == 2) 1.8f else 1.25f,
+                            radius = if (index == 2) 2.2f else 1.6f,
                             center = point,
                         )
                     }
 
-                    // Soft vignette keeps the content legible while leaving the
-                    // illuminated perimeter visible around the card and footer.
+                    // Keep text readable without crushing the perimeter colours.
                     drawRect(
                         brush = Brush.radialGradient(
-                            colors = listOf(Color.Transparent, Color(0x99030306)),
-                            center = Offset(width * 0.50f, height * 0.50f),
-                            radius = maxOf(width, height) * 0.88f,
+                            colors = listOf(Color.Transparent, Color(0x4403050D)),
+                            center = Offset(width * 0.50f, height * 0.48f),
+                            radius = maxOf(width, height) * 0.96f,
                         ),
                     )
-                },
+                }
         ) {
             Column(
                 modifier = Modifier
