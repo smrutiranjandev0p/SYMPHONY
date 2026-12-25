@@ -24,6 +24,15 @@ The client can compile without Firebase configuration. In that state it reports 
 5. Download the updated `google-services.json` after enabling Google. It must contain the OAuth client information and the `default_web_client_id` resource used by Credential Manager.
 6. Place it locally at `app/google-services.json`. This file is ignored by Git; never commit it.
 
+### vivo Origin Island variant
+
+The Vivo Origin Island release uses a separate Android application ID, `com.tencent.qqmusic`, but it must use the same SYMPHONY Firebase project. Register that package as its own Android app in Firebase and add the release signing certificate fingerprints below to **that Vivo app's SHA certificate fingerprints**:
+
+- **SHA-1:** `C9:CB:A7:29:FA:19:FF:A8:A2:11:2E:D7:FF:35:52:DF:32:1D:DE:3A`
+- **SHA-256:** `E0:19:03:AD:C2:15:8F:7B:23:A9:BA:EA:9B:6B:B3:4D:DC:FC:C7:84:8F:F1:5B:27:6F:F5:0C:0B:A5:8E:95:A8`
+
+These fingerprints were read from the signed v3.1 release APK; the standard and Vivo release variants share the same Gradle release signing configuration. After adding them, download the updated `google-services.json`. Confirm the Vivo client entry includes an Android OAuth client (`client_type: 1`) for `com.tencent.qqmusic`, then re-encode the file and update `FIREBASE_GOOGLE_SERVICES_JSON_B64`.
+
 ## 2. Configure Facebook Login
 
 1. Create/select the SYMPHONY app in [Meta for Developers](https://developers.facebook.com/).
