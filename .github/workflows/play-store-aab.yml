@@ -75,6 +75,8 @@ jobs:
           grep -q 'targetSdk = 36' app/build.gradle.kts
           grep -q 'versionCode = 56' app/build.gradle.kts
           grep -q 'versionName = "3.1.1"' app/build.gradle.kts
+          grep -q 'versionCode = if (isPlayStoreBuild) 57 else 56' app/build.gradle.kts
+          grep -q 'versionName = if (isPlayStoreBuild) "3.1.2" else "3.1.1"' app/build.gradle.kts
           test -n "$SIGNING_KEY" || { echo "::error::SIGNING_KEY secret is required for a signed Play Store bundle"; exit 1; }
           test -n "$RELEASE_STORE_PASSWORD" || { echo "::error::Release keystore password secret is missing"; exit 1; }
 
@@ -82,12 +84,12 @@ jobs:
         env:
           RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
           RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon :app:bundleRelease --stacktrace
+        run: ./gradlew --no-daemon :app:bundlePlayStore --stacktrace
 
       - name: Verify AAB signature and metadata
         shell: bash
         run: |
-          AAB="app/build/outputs/bundle/release/app-release.aab"
+          AAB="app/build/outputs/bundle/playStore/app-playStore.aab"
           test -s "$AAB" || { echo "::error::Expected AAB was not produced"; exit 1; }
           jarsigner -verify -verbose -certs "$AAB" >/tmp/aab-signature.txt
           grep -q "jar verified" /tmp/aab-signature.txt
@@ -99,14 +101,44 @@ jobs:
             exit 1
           fi
           mkdir -p play-store-output
-          cp "$AAB" play-store-output/SYMPHONY-v3.1-main-online.aab
-          sha256sum play-store-output/SYMPHONY-v3.1-main-online.aab > play-store-output/SHA256SUMS.txt
+          cp "$AAB" play-store-output/SYMPHONY-v3.1.2-main-online.aab
+          sha256sum play-store-output/SYMPHONY-v3.1.2-main-online.aab > play-store-output/SHA256SUMS.txt
           ls -lh play-store-output/
+
+      - name: Verify Play Store merged manifest permissions
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import zipfile
+
+          aab = "app/build/outputs/bundle/playStore/app-playStore.aab"
+          with zipfile.ZipFile(aab) as bundle:
+              manifest = bundle.read("base/manifest/AndroidManifest.xml")
+
+          forbidden = (
+              b"android.permission.REQUEST_INSTALL_PACKAGES",
+              b"com.google.android.gms.permission.AD_ID",
+          )
+          for permission in forbidden:
+              if permission in manifest:
+                  raise SystemExit(f"::error::Play Store AAB still contains restricted permission: {permission.decode()}")
+
+          required = (
+              b"android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+              b"android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
+          )
+          for permission in required:
+              if permission not in manifest:
+                  raise SystemExit(f"::error::Required foreground-service permission missing: {permission.decode()}")
+
+          print("Play Store manifest verified: sideload updater and Advertising ID permissions removed.")
+          print("Music playback and user-approved music-recognition foreground-service permissions retained.")
+          PY
 
       - name: Upload Play Store AAB
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          name: SYMPHONY-v3.1-Main-Online-AAB
+          name: SYMPHONY-v3.1.2-Main-Online-AAB
           path: play-store-output/*
           if-no-files-found: error
           retention-days: 30

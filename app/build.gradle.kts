@@ -193,6 +193,10 @@ abstract class PrepareNativeBridgeTask : DefaultTask() {
 
 // The optional Media3 FFmpeg decoder declares minSdk 26. Android 7 legacy builds
 // intentionally omit it and use the platform MediaCodec decoder instead.
+// Play Store uploads need a new monotonically increasing versionCode after v3.1.1 / 56.
+val isPlayStoreBuild = gradle.startParameter.taskNames.any {
+    it.contains("PlayStore", ignoreCase = true)
+}
 val configuredMinSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 29
 val ffmpegDecoderAvailable = configuredMinSdk >= 26
 
@@ -258,11 +262,12 @@ android {
     defaultConfig {
         applicationId = if (vivoOrigin) "com.tencent.qqmusic" else "com.symphony.app"
         buildConfigField("boolean", "VIVO_ORIGIN", vivoOrigin.toString())
+        buildConfigField("boolean", "PLAY_STORE_DISTRIBUTION", "false")
         minSdk = configuredMinSdk
         buildConfigField("boolean", "FFMPEG_DECODER_AVAILABLE", ffmpegDecoderAvailable.toString())
         targetSdk = 36
-        versionCode = 56
-        versionName = "3.1.1"
+        versionCode = if (isPlayStoreBuild) 57 else 56
+        versionName = if (isPlayStoreBuild) "3.1.2" else "3.1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resValue("string", "facebook_app_id", facebookAppId)
         resValue("string", "facebook_client_token", facebookClientToken)
@@ -301,8 +306,10 @@ android {
         }
     }
 
-    val requestsRelease =
-        gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
+    val requestsRelease = gradle.startParameter.taskNames.any { taskName ->
+        taskName.contains("Release", ignoreCase = true) ||
+            taskName.contains("PlayStore", ignoreCase = true)
+    }
     val base64Key = resolveSecret("SIGNING_KEY")
     val storeFilePath = resolveSecret("RELEASE_STORE_FILE")
     val storePasswordProp = resolveSecret("RELEASE_STORE_PASSWORD", "KEY_STORE_PASSWORD")
@@ -401,6 +408,18 @@ android {
             // Raw variant — no code/resource shrinking, no ProGuard/R8
             signingConfig = signingConfigs.getByName("release_config")
             // proguardFiles from initWith are ignored when minify is off
+        }
+        create("playStore") {
+            // Separate distribution build: strips sideload-only permissions while
+            // keeping the normal app package, UI, playback and signing identity.
+            initWith(getByName("release"))
+            // The USB audio library has debug/release/rawRelease variants only.
+            // Resolve this app-only build type against its release library variant.
+            matchingFallbacks += listOf("release")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.getByName("release_config")
+            buildConfigField("boolean", "PLAY_STORE_DISTRIBUTION", "true")
         }
         debug {
             isDebuggable = true
