@@ -280,10 +280,25 @@ fun LoginScreen(
                 Spacer(Modifier.height(20.dp))
 
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(
+                            width = 1.dp,
+                            brush = Brush.linearGradient(
+                                listOf(
+                                    Color(0xFF78E5DB).copy(alpha = 0.58f),
+                                    Color(0xFF9CAEFF).copy(alpha = 0.52f),
+                                    Color(0xFFD5A8D2).copy(alpha = 0.38f),
+                                    Color(0xFF78E5DB).copy(alpha = 0.30f),
+                                ),
+                            ),
+                            shape = RoundedCornerShape(28.dp),
+                        ),
                     shape = RoundedCornerShape(28.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = colors.surfaceContainerHigh.copy(alpha = 0.96f),
+                        // Translucent midnight glass lets the new ambient background
+                        // softly show through without changing the card's geometry.
+                        containerColor = Color(0xFF171C2B).copy(alpha = 0.84f),
                     ),
                 ) {
                     Column(
@@ -294,11 +309,12 @@ fun LoginScreen(
                             if (createAccountMode) "Join SYMPHONY" else "Sign in to SYMPHONY",
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFFF4F6FF),
                         )
                         Text(
                             "One account for your listening profile and membership.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = colors.onSurfaceVariant,
+                            color = Color(0xFFC2CCDF),
                         )
 
                         if (accountState == SymphonyAccountState.NotConfigured) {
@@ -411,7 +427,7 @@ fun LoginScreen(
                                 enabled = !busy,
                                 modifier = Modifier.align(Alignment.End),
                             ) {
-                                Text("Forgot password?")
+                                Text("Forgot password?", color = Color(0xFF85E4DE))
                             }
                         }
 
@@ -421,7 +437,7 @@ fun LoginScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             androidx.compose.material3.HorizontalDivider(modifier = Modifier.weight(1f))
-                            Text("OR CONTINUE WITH", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                            Text("OR CONTINUE WITH", style = MaterialTheme.typography.labelSmall, color = Color(0xFFAEBBD0))
                             androidx.compose.material3.HorizontalDivider(modifier = Modifier.weight(1f))
                         }
 
@@ -517,7 +533,10 @@ fun LoginScreen(
                                     accountViewModel.dismissFeedback()
                                 },
                             ) {
-                                Text(if (createAccountMode) "Sign in" else "Create account")
+                                Text(
+                                    if (createAccountMode) "Sign in" else "Create account",
+                                    color = Color(0xFFAFC4FF),
+                                )
                             }
                         }
 
