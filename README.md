@@ -8,12 +8,13 @@
 
   An independent Android music player built around immersive Flow discovery, flexible playback and personalisation.
 
-  [![Release](https://img.shields.io/badge/Latest%20Release-v3.0-e7b8bd?style=for-the-badge)](https://github.com/smrutiranjandev0p/SYMPHONY/releases/tag/3.0)
+  [![Release](https://img.shields.io/badge/Latest%20Published-v3.0-e7b8bd?style=for-the-badge)](https://github.com/smrutiranjandev0p/SYMPHONY/releases/tag/3.0)
+  [![Main Build](https://img.shields.io/badge/Main%20Build-v3.1-8b7cf6?style=for-the-badge)](https://github.com/smrutiranjandev0p/SYMPHONY/actions/workflows/build.yml)
   [![Stars](https://img.shields.io/github/stars/smrutiranjandev0p/SYMPHONY?style=for-the-badge&color=F5C451)](https://github.com/smrutiranjandev0p/SYMPHONY/stargazers)
   [![Forks](https://img.shields.io/github/forks/smrutiranjandev0p/SYMPHONY?style=for-the-badge&color=64748B)](https://github.com/smrutiranjandev0p/SYMPHONY/network/members)
   [![Issues](https://img.shields.io/github/issues/smrutiranjandev0p/SYMPHONY?style=for-the-badge&color=38BDF8)](https://github.com/smrutiranjandev0p/SYMPHONY/issues)
 
-  [**Download v3.0**](https://github.com/smrutiranjandev0p/SYMPHONY/releases/tag/3.0) · [Features](#experience) · [What's New](CHANGELOG.md) · [Build](#build-from-source)
+  [**Download latest published v3.0**](https://github.com/smrutiranjandev0p/SYMPHONY/releases/tag/3.0) · [Features](#experience) · [What's New](CHANGELOG.md) · [Build](#build-from-source)
 
 </div>
 
@@ -21,13 +22,13 @@
 
 ## About
 
-**SYMPHONY 3.0** is an independent, native Android music player designed around an artwork-first listening experience. Its four primary destinations are **Flow, Home, Statistics and Library**.
+**SYMPHONY 3.1 (main branch)** is an independent, native Android music player designed around an artwork-first listening experience. Its four primary destinations are **Flow, Home, Statistics and Library**.
 
 Flow uses swipe-led, full-screen music discovery inspired by the interaction style popularised by Resso, while retaining SYMPHONY's own visual identity, playback system and feature set. SYMPHONY is not affiliated with or endorsed by Resso.
 
 ## Download
 
-The v3.0 GitHub release includes four APK variants and SHA-256 checksums.
+The latest published GitHub release is v3.0 and includes four APK variants and SHA-256 checksums. The current main-branch source is v3.1; its APK and AAB are built and verified separately by GitHub Actions before any new public release is created.
 
 | Package | Intended devices | Download |
 | --- | --- | --- |
@@ -74,6 +75,14 @@ Some Liquid Glass/live-blur effects use a translucent acrylic fallback on older 
 Feature availability depends on Android version, device hardware, connected services, account permissions, credentials, network conditions and source-side changes.
 
 **Party Torch safety:** Flash behaviour is opt-in, rate-limited and stops when playback pauses or Flow is left. Do not look directly into a flashing light or direct it at another person.
+
+## What's new in v3.1
+
+- First-party SYMPHONY account foundation with Firebase email/password, Google and Facebook authentication flows, verification/reset handling and a Profile & account screen.
+- Premium login presentation with an aurora outer background, animated audio-spectrum hero, colourful music-note icons and a subtle wordmark shimmer.
+- Safer Facebook SDK startup: Facebook objects are created only after explicit initialization from the sign-in action.
+- Preserve the Google Web OAuth client resource in optimized release builds.
+- Guest access, Restore backup, Offline Downloads and the separate YouTube Music connection remain available.
 
 ## What's new in v3.0
 
@@ -139,9 +148,9 @@ CI success verifies only the automated tasks that ran; it does not replace insta
 
 ## Release status and verification
 
-- **Release candidate:** SYMPHONY v3.0 (tag `3.0`), versionCode `48`, targetSdk `36`, compileSdk `37`. GitHub publication follows the successful merge-triggered release workflow.
-- **Automated checks:** The v3.0 PR workflow runs the focused playback, download, regional chart and decoder compatibility regression tests before building the signed APK.
-- **Google Play:** A separate Play Store AAB workflow is configured for version 3.0. No Play Console upload or Google Play publication is performed by the GitHub APK release.
+- **Main-branch build:** SYMPHONY v3.1, versionName `3.1`, versionCode `55`, targetSdk `36`, compileSdk `37`. The latest published GitHub release remains v3.0 until a separate v3.1 release is explicitly created.
+- **Automated checks:** Main-branch v3.1 CI runs playback/download/scrobbler regression tests, builds the signed APK and verifies the APK signatures/checksums.
+- **Google Play:** The separate signed AAB workflow is aligned to v3.1 / versionCode 55 and uploads a CI artifact only. No Play Console submission or Google Play publication is performed by the APK/AAB build workflows.
 - **Device testing:** CI does not establish long-session playback, Bluetooth/headset controls, crossfade, USB DAC routing, background playback, 16 KB-page hardware or in-place upgrade/data retention; these require physical-device validation.
 ## Project structure
 

@@ -1,5 +1,24 @@
 # SYMPHONY Changelog
 
+## [3.1] - 2026-12-25
+
+### Added
+- **SYMPHONY account identity:** Add Firebase Authentication flows for email/password registration, email verification, sign-in and password reset, plus Google Credential Manager and Facebook Login token exchange.
+- **Profile & account:** Add a SYMPHONY profile surface with account identity, profile basics and sign-out while preserving guest mode, backup restore and offline downloads. YouTube Music remains a separate connection under Settings.
+- **Premium login experience:** Add a cinematic aurora background, a contained animated audio-spectrum hero, colour-shifting music-note marks and a subtle SYMPHONY wordmark shimmer. The sign-in card, fields, button layout and navigation remain unchanged.
+
+### Fixed
+- **Launch safety:** Defer Facebook SDK access and callback-manager creation until the Facebook sign-in action is tapped and the SDK is explicitly initialized.
+- **Google sign-in resource retention:** Keep the dynamically resolved Google Web OAuth client ID in optimized release builds.
+
+### Version and validation
+- **Android metadata:** `versionName 3.1`, `versionCode 55`, `targetSdk 36`, `compileSdk 37`.
+- **Build delivery:** Main-branch APK and signed AAB are built by separate GitHub Actions workflows. AAB automation uploads a CI artifact only; it does not submit to Google Play.
+- **Provider validation:** CI checks build-time Firebase and Facebook configuration presence. Physical-device verification of email, Google and Facebook provider flows remains necessary because build success alone does not validate third-party console settings.
+- **Publication status:** This entry records the v3.1 main-branch source update. A GitHub Release/tag and any Play Store submission are separate, explicit actions.
+
+---
+
 ## [3.0] - 2026-12-22
 
 ### Added
