@@ -1,5 +1,19 @@
 # SYMPHONY Changelog
 
+## [3.1.1] - 2026-12-25
+
+### Fixed
+- **Google sign-in availability:** Add the dedicated Credential Manager Sign in with Google button flow as a fallback when the credential bottom sheet returns `NoCredentialException`, so users can explicitly choose or add an account instead of seeing an immediate no-credentials failure.
+- **Actionable account error:** Show a clear recovery hint if no Google account can be selected on the device.
+
+### Version and validation
+- **Android metadata:** `versionName 3.1.1`, `versionCode 56`, `targetSdk 36`, `compileSdk 37`.
+- **Firebase requirement:** The Vivo Android app `com.tencent.qqmusic` must have the release-signing SHA-1 registered in the same Firebase project, and the regenerated `google-services.json` must include its Android OAuth client before Google sign-in can be validated.
+- **Device validation:** The v3.1.1 Vivo Origin variant was installed on the user's Vivo device and Google Sign-In was confirmed working after registering the Vivo Android OAuth client and updating the Firebase configuration.
+
+
+---
+
 ## [3.1] - 2026-12-25
 
 ### Added
@@ -15,6 +29,7 @@
 - **Android metadata:** `versionName 3.1`, `versionCode 55`, `targetSdk 36`, `compileSdk 37`.
 - **Build delivery:** Main-branch APK and signed AAB are built by separate GitHub Actions workflows. AAB automation uploads a CI artifact only; it does not submit to Google Play.
 - **Provider validation:** CI checks build-time Firebase and Facebook configuration presence. Physical-device verification of email, Google and Facebook provider flows remains necessary because build success alone does not validate third-party console settings.
+- **vivo Origin Island packaging:** The release workflow includes the separate `com.tencent.qqmusic` package only when `google-services.json` contains a matching Firebase Android client. Otherwise that variant is withheld rather than publishing a build whose Firebase sign-in cannot initialize. The standard `com.symphony.app` package retains the configured account providers.
 - **Publication status:** This entry records the v3.1 main-branch source update. A GitHub Release/tag and any Play Store submission are separate, explicit actions.
 
 ---
