@@ -67,12 +67,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -89,6 +91,8 @@ import com.symphony.app.R
 import com.symphony.app.data.auth.SymphonyAccountState
 import com.symphony.app.ui.common.adaptiveContentWidth
 import com.symphony.app.ui.theme.ExpressivePillShape
+import kotlin.math.abs
+import kotlin.math.sin
 
 /**
  * SYMPHONY account entry.
@@ -144,8 +148,8 @@ fun LoginScreen(
     val colors = MaterialTheme.colorScheme
     val busy = authBusy || isBusy
 
-    // Motion is intentionally limited to the hero area (logo + orbital emblem
-    // + welcome copy). The sign-in card and every action below remain static.
+    // Motion is intentionally limited to the hero area (wordmark + music icons
+    // + audio spectrum). The sign-in card and every action below remain static.
     val heroMotion = rememberInfiniteTransition(label = "symphonyHeroMotion")
     val heroFloatY by heroMotion.animateFloat(
         initialValue = -1.8f,
@@ -165,21 +169,31 @@ fun LoginScreen(
         ),
         label = "heroBreath",
     )
-    val orbitRotationA by heroMotion.animateFloat(
+    val spectrumPhase by heroMotion.animateFloat(
         initialValue = 0f,
-        targetValue = 360f,
+        targetValue = (Math.PI * 2.0).toFloat(),
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 30_000, easing = LinearEasing),
+            animation = tween(durationMillis = 3_600, easing = LinearEasing),
         ),
-        label = "orbitRotationA",
+        label = "spectrumPhase",
     )
-    val orbitRotationB by heroMotion.animateFloat(
+    val iconColourPhase by heroMotion.animateFloat(
         initialValue = 0f,
-        targetValue = -360f,
+        targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 38_000, easing = LinearEasing),
+            animation = tween(durationMillis = 3_200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
         ),
-        label = "orbitRotationB",
+        label = "iconColourPhase",
+    )
+    val wordmarkShimmer by heroMotion.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 3_800, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "wordmarkShimmer",
     )
     val emblemPulse by heroMotion.animateFloat(
         initialValue = 0.965f,
@@ -334,18 +348,33 @@ fun LoginScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center,
                 ) {
-                    Surface(shape = RoundedCornerShape(13.dp), color = colors.primaryContainer) {
+                    Surface(
+                        shape = RoundedCornerShape(13.dp),
+                        color = lerp(Color(0xFF512B40), Color(0xFF24494B), iconColourPhase),
+                    ) {
                         Icon(
                             imageVector = Icons.Filled.MusicNote,
                             contentDescription = null,
-                            tint = colors.onPrimaryContainer,
-                            modifier = Modifier.padding(9.dp).size(22.dp),
+                            tint = lerp(Color(0xFFFFC1D4), Color(0xFF9AFFF0), iconColourPhase),
+                            modifier = Modifier
+                                .padding(9.dp)
+                                .size(22.dp)
+                                .graphicsLayer {
+                                    scaleX = 0.97f + iconColourPhase * 0.08f
+                                    scaleY = 0.97f + iconColourPhase * 0.08f
+                                },
                         )
                     }
                     Text(
                         "SYMPHONY",
-                        modifier = Modifier.padding(start = 10.dp),
+                        modifier = Modifier
+                            .padding(start = 10.dp)
+                            .graphicsLayer {
+                                scaleX = 0.995f + wordmarkShimmer * 0.012f
+                                alpha = 0.94f + wordmarkShimmer * 0.06f
+                            },
                         style = MaterialTheme.typography.titleLarge,
+                        color = lerp(Color(0xFFF5EAF1), Color(0xFFCBB8FF), wordmarkShimmer),
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 2.2.sp,
                     )
@@ -356,21 +385,54 @@ fun LoginScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(126.dp)
-                        .graphicsLayer { translationY = heroFloatY },
+                        .graphicsLayer { translationY = heroFloatY }
+                        .drawBehind {
+                            // A compact audio-spectrum visual stays entirely inside
+                            // this 126dp hero slot; it cannot cross the tagline below.
+                            val barCount = 25
+                            val barWidth = 3.2.dp.toPx()
+                            val maxSpan = minOf(size.width * 0.82f, 280.dp.toPx())
+                            val barsWidth = barCount * barWidth
+                            val gap = (maxSpan - barsWidth) / (barCount - 1)
+                            val startX = (size.width - maxSpan) / 2f
+                            val centerY = size.height / 2f
+                            val minHeight = 6.dp.toPx()
+                            val variableHeight = 39.dp.toPx()
+
+                            val rose = Color(0xFFFF9EC5)
+                            val violet = Color(0xFFB9A2FF)
+                            val aqua = Color(0xFF82F2E3)
+
+                            for (index in 0 until barCount) {
+                                val position = index.toFloat() / (barCount - 1)
+                                val waveA = abs(sin(spectrumPhase.toDouble() + index * 0.48))
+                                val waveB = abs(sin(spectrumPhase.toDouble() * 0.72 - index * 0.27))
+                                val energy = (0.22 + waveA * 0.56 + waveB * 0.22).toFloat()
+                                val barHeight = minHeight + variableHeight * energy
+                                val x = startX + index * (barWidth + gap)
+                                val top = centerY - barHeight / 2f
+                                val barColour = when {
+                                    position < 0.5f -> lerp(rose, violet, position * 2f)
+                                    else -> lerp(violet, aqua, (position - 0.5f) * 2f)
+                                }
+
+                                // Soft glow pass, followed by the crisp spectrum bar.
+                                drawRoundRect(
+                                    color = barColour.copy(alpha = 0.18f),
+                                    topLeft = Offset(x - 1.5.dp.toPx(), top - 2.dp.toPx()),
+                                    size = Size(barWidth + 3.dp.toPx(), barHeight + 4.dp.toPx()),
+                                    cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
+                                )
+                                drawRoundRect(
+                                    color = barColour.copy(alpha = 0.88f),
+                                    topLeft = Offset(x, top),
+                                    size = Size(barWidth, barHeight),
+                                    cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f),
+                                )
+                            }
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 178.dp, height = 76.dp)
-                            .rotate(28f + orbitRotationA)
-                            .border(1.dp, colors.primary.copy(alpha = 0.52f), RoundedCornerShape(percent = 50)),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(width = 178.dp, height = 76.dp)
-                            .rotate(-28f + orbitRotationB)
-                            .border(1.dp, colors.tertiary.copy(alpha = 0.5f), RoundedCornerShape(percent = 50)),
-                    )
                     Surface(
                         modifier = Modifier
                             .size(82.dp)
@@ -379,15 +441,19 @@ fun LoginScreen(
                                 scaleY = emblemPulse
                             },
                         shape = CircleShape,
-                        color = colors.primaryContainer,
-                        shadowElevation = 12.dp,
+                        color = lerp(Color(0xFF4E2D3D), Color(0xFF24474B), iconColourPhase),
+                        shadowElevation = 16.dp,
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Filled.MusicNote,
                                 contentDescription = null,
-                                modifier = Modifier.size(38.dp),
-                                tint = colors.onPrimaryContainer,
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .graphicsLayer {
+                                        rotationZ = (iconColourPhase - 0.5f) * 8f
+                                    },
+                                tint = lerp(Color(0xFFFFC0D3), Color(0xFF9AFFF0), iconColourPhase),
                             )
                         }
                     }
