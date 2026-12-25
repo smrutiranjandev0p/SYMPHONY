@@ -193,6 +193,10 @@ abstract class PrepareNativeBridgeTask : DefaultTask() {
 
 // The optional Media3 FFmpeg decoder declares minSdk 26. Android 7 legacy builds
 // intentionally omit it and use the platform MediaCodec decoder instead.
+// Play Store uploads need a new monotonically increasing versionCode after v3.1.1 / 56.
+val isPlayStoreBuild = gradle.startParameter.taskNames.any {
+    it.contains("PlayStore", ignoreCase = true)
+}
 val configuredMinSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 29
 val ffmpegDecoderAvailable = configuredMinSdk >= 26
 
@@ -262,8 +266,8 @@ android {
         minSdk = configuredMinSdk
         buildConfigField("boolean", "FFMPEG_DECODER_AVAILABLE", ffmpegDecoderAvailable.toString())
         targetSdk = 36
-        versionCode = 56
-        versionName = "3.1.1"
+        versionCode = if (isPlayStoreBuild) 57 else 56
+        versionName = if (isPlayStoreBuild) "3.1.2" else "3.1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resValue("string", "facebook_app_id", facebookAppId)
         resValue("string", "facebook_client_token", facebookClientToken)
@@ -461,17 +465,6 @@ android {
         // Maven Central host is more reliable on hosted CI runners.
         unitTests.all {
             it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
-        }
-    }
-}
-
-// The Play Store candidate uses a fresh versionCode because v3.1.1 / 56 has
-// already been uploaded to Play Console. GitHub APK builds remain on 3.1.1 / 56.
-androidComponents {
-    onVariants(selector().withBuildType("playStore")) { variant ->
-        variant.outputs.forEach { output ->
-            output.versionCode.set(57)
-            output.versionName.set("3.1.2")
         }
     }
 }
