@@ -5,7 +5,9 @@ import android.content.Context
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FacebookAuthProvider
@@ -118,10 +120,25 @@ class SymphonyAccountRepository @Inject constructor(
         val request = GetCredentialRequest.Builder()
             .addCredentialOption(googleOption)
             .build()
-        val response = CredentialManager.create(activity).getCredential(
-            context = activity,
-            request = request,
-        )
+        val credentialManager = CredentialManager.create(activity)
+        val response = try {
+            credentialManager.getCredential(
+                context = activity,
+                request = request,
+            )
+        } catch (_: NoCredentialException) {
+            // The credential bottom sheet can return no credentials when there is
+            // no matching account on-device or Google sign-in prompts are disabled.
+            // The explicit button flow can still let the user choose an account.
+            val buttonOption = GetSignInWithGoogleOption.Builder(webClientId).build()
+            val buttonRequest = GetCredentialRequest.Builder()
+                .addCredentialOption(buttonOption)
+                .build()
+            credentialManager.getCredential(
+                context = activity,
+                request = buttonRequest,
+            )
+        }
         val credential = response.credential
         check(
             credential is CustomCredential &&
@@ -171,6 +188,9 @@ class SymphonyAccountRepository @Inject constructor(
     }
 
     private fun friendlyMessage(error: Throwable): String {
+        if (error is NoCredentialException) {
+            return "No Google account is available for sign-in on this device. Add or re-authenticate a Google Account in Android Settings, then try again."
+        }
         val code = (error as? FirebaseAuthException)?.errorCode.orEmpty()
         return when (code.uppercase()) {
             "ERROR_INVALID_EMAIL" -> "That email address is not valid."
