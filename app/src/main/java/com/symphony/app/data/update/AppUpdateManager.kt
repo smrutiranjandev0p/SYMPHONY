@@ -266,6 +266,10 @@ class AppUpdateManager @Inject constructor(
      * A release without a digest (or without an APK for this build) falls back to the browser.
      */
     fun startUpdate(context: Context) {
+        if (BuildConfig.PLAY_STORE_DISTRIBUTION) {
+            openPlayStoreListing(context)
+            return
+        }
         val info = _updateInfo.value
         val url = info.downloadUrl
         val fileName = info.downloadFileName
@@ -304,6 +308,26 @@ class AppUpdateManager @Inject constructor(
                 install()
             }
         }
+    }
+
+    private fun openPlayStoreListing(context: Context) {
+        val packageName = context.packageName
+        val marketIntent = Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse("market://details?id=$packageName"),
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            context.startActivity(marketIntent)
+            return
+        } catch (_: Exception) {
+            // Play Store may be unavailable on devices without the store app.
+        }
+
+        val webIntent = Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse("https://play.google.com/store/apps/details?id=$packageName"),
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(webIntent) }
     }
 
     fun cancelDownload() {
