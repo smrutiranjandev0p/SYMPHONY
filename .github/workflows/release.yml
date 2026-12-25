@@ -54,6 +54,47 @@ jobs:
             echo "Firebase config is not set; app will build with account sign-in unavailable until configured."
           fi
 
+      - name: Check vivo Origin Island Firebase client
+        id: vivo_firebase
+        shell: bash
+        run: |
+          if [[ ! -s app/google-services.json ]]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::vivo Origin Island APK will be omitted: Firebase Android configuration is unavailable."
+            exit 0
+          fi
+
+          if python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          config = json.loads(Path("app/google-services.json").read_text(encoding="utf-8"))
+          vivo_client = next(
+              (
+                  client
+                  for client in config.get("client", [])
+                  if client.get("client_info", {}).get("android_client_info", {}).get("package_name")
+                  == "com.tencent.qqmusic"
+              ),
+              None,
+          )
+          has_vivo_client = vivo_client is not None
+          has_vivo_android_oauth = bool(vivo_client) and any(
+              oauth.get("client_type") == 1
+              and oauth.get("android_info", {}).get("package_name") == "com.tencent.qqmusic"
+              and oauth.get("android_info", {}).get("certificate_hash")
+              for oauth in vivo_client.get("oauth_client", [])
+          )
+          raise SystemExit(0 if has_vivo_client and has_vivo_android_oauth else 1)
+          PY
+          then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "Firebase Android client for com.tencent.qqmusic found; vivo APK build enabled."
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Skipping vivo Origin Island APK. Firebase google-services.json has no Android client for com.tencent.qqmusic. Register that Android app in the same Firebase project and update FIREBASE_GOOGLE_SERVICES_JSON_B64 to enable this package."
+          fi
+
       - name: Set up JDK 17
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -107,6 +148,7 @@ jobs:
       # vivo Origin Island / music widget build: same app under a package
       # name on vivo's allowlist (see app/build.gradle.kts, vivoOrigin).
       - name: Build vivo Origin Island APK
+        if: steps.vivo_firebase.outputs.enabled == 'true'
         env:
           ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
           SYMPHONY_LYRICS_TOKEN: ${{ secrets.SYMPHONY_LYRICS_TOKEN }}
@@ -118,6 +160,7 @@ jobs:
         run: ./gradlew assembleRelease -PvivoOrigin=true --stacktrace
 
       - name: Stage vivo Origin Island APK
+        if: steps.vivo_firebase.outputs.enabled == 'true'
         run: |
           TAG="${{ inputs.tag_name || '3.1' }}"
           if [ -f "app/build/outputs/apk/release/app-release-signed.apk" ]; then
@@ -198,6 +241,7 @@ jobs:
         env:
           TAG: ${{ inputs.tag_name || '3.1' }}
           NOTES: ${{ inputs.release_notes }}
+          VIVO_ORIGIN_ENABLED: ${{ steps.vivo_firebase.outputs.enabled }}
         run: |
           cat << 'EOF' | sed 's/^ *//' > notice.md
           ### 📦 Download Packages & Compatibility
@@ -207,10 +251,6 @@ jobs:
           | **`SYMPHONY-v__TAG__-universal.apk`** | **Android 10+ (Android 10 – 16+)** | **Standard Recommended Release.** R8-optimized with uncompressed page-aligned native libraries for instant memory mapping. |
           | **`SYMPHONY-v__TAG__-universal-uncompressed.apk`** | **Android 10+ (Android 10 – 16+)** | **Raw Release.** Unminified debuggable variant with uncompressed native libraries. |
           | **`SYMPHONY-v__TAG__-android7.apk`** | **Android 7.0 – 9.0 (Legacy)** | **Legacy Android 7.0+ Variant.** Built with compressed native libraries for older package managers. |
-          | **`SYMPHONY-v__TAG__-vivo-origin.apk`** | **vivo phones (OriginOS)** | **vivo Origin Island & music widget build.** Separate APK so vivo's Origin Island and music widget show SYMPHONY. |
-
-          > [!NOTE]
-          > **vivo users (`SYMPHONY-v__TAG__-vivo-origin.apk`):** OriginOS only shows apps from vivo's own allowlist in Origin Island and the music widget, so this build uses an allowlisted package name. It installs as a **separate app** next to regular SYMPHONY (data is not shared), it **cannot be installed alongside the real QQ Music app**, and it updates itself from this vivo APK only. If you installed an older vivo build (shown as Spotify), uninstall it first.
 
           > [!WARNING]
           > **Notice for Android 7.0 – 9.0 Users (`SYMPHONY-v__TAG__-android7.apk`):**
@@ -220,6 +260,53 @@ jobs:
           EOF
 
           sed -i "s/__TAG__/${TAG}/g" notice.md
+
+          # Include the vivo package only when Firebase has a client registration
+          # for its distinct applicationId. Never publish an APK with broken auth.
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          path = Path("notice.md")
+          content = path.read_text(encoding="utf-8")
+          enabled = os.environ.get("VIVO_ORIGIN_ENABLED") == "true"
+          tag = os.environ.get("TAG", "3.1")
+
+          if enabled:
+              row = (
+                  f"| **`SYMPHONY-v{tag}-vivo-origin.apk`** | **vivo phones (OriginOS)** | "
+                  "**vivo Origin Island & music widget build.** Separate app package. |"
+              )
+              lines = content.splitlines()
+              index = next(
+                  (i for i, line in enumerate(lines) if "android7.apk" in line),
+                  None,
+              )
+              if index is None:
+                  raise SystemExit("Could not locate Android 7 compatibility row for vivo package insertion.")
+              lines.insert(index + 1, row)
+              content = "\n".join(lines) + "\n"
+              vivo_note = (
+                  "\n> [!NOTE]\n"
+                  f"> **vivo users (`SYMPHONY-v{tag}-vivo-origin.apk`):** OriginOS uses an allowlisted package name. "
+                  "This installs as a separate app, does not share data with standard SYMPHONY, and cannot be installed "
+                  "alongside the real QQ Music app.\n"
+              )
+          else:
+              vivo_note = (
+                  "\n> [!NOTE]\n"
+                  "**vivo Origin Island APK is not included in this release.** The current Firebase configuration "
+                  "does not contain an Android client for `com.tencent.qqmusic`. Register that package in the same "
+                  "Firebase project, add the resulting client to `FIREBASE_GOOGLE_SERVICES_JSON_B64`, then rerun "
+                  "the release workflow to include the vivo build.\n"
+              )
+
+          warning = "\n> [!WARNING]"
+          if warning not in content:
+              raise SystemExit("Could not locate compatibility warning insertion point.")
+          content = content.replace(warning, vivo_note + warning, 1)
+          path.write_text(content, encoding="utf-8")
+          PY
 
           # When no notes are supplied manually, publish the exact version
           # section from CHANGELOG.md so the Android in-app updater shows

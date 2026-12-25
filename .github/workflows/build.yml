@@ -9,7 +9,6 @@ on:
       - 'assets/**'
       - '.github/triggers/**'
       - 'Screenshot/**'
-      - '**.yml'
   pull_request:
     branches: [ main, master ]
     paths-ignore:
@@ -18,7 +17,6 @@ on:
       - 'assets/**'
       - '.github/triggers/**'
       - 'Screenshot/**'
-      - '**.yml'
   workflow_dispatch:
 
 jobs:

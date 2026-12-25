@@ -15,6 +15,7 @@
 - **Android metadata:** `versionName 3.1`, `versionCode 55`, `targetSdk 36`, `compileSdk 37`.
 - **Build delivery:** Main-branch APK and signed AAB are built by separate GitHub Actions workflows. AAB automation uploads a CI artifact only; it does not submit to Google Play.
 - **Provider validation:** CI checks build-time Firebase and Facebook configuration presence. Physical-device verification of email, Google and Facebook provider flows remains necessary because build success alone does not validate third-party console settings.
+- **vivo Origin Island packaging:** The release workflow includes the separate `com.tencent.qqmusic` package only when `google-services.json` contains a matching Firebase Android client. Otherwise that variant is withheld rather than publishing a build whose Firebase sign-in cannot initialize. The standard `com.symphony.app` package retains the configured account providers.
 - **Publication status:** This entry records the v3.1 main-branch source update. A GitHub Release/tag and any Play Store submission are separate, explicit actions.
 
 ---
