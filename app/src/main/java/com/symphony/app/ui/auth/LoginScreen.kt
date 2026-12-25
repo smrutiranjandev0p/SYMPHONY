@@ -61,7 +61,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -137,15 +140,55 @@ fun LoginScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            colors.surface,
-                            colors.surfaceContainer,
-                            colors.primaryContainer.copy(alpha = 0.34f),
+                .background(Color(0xFF08080B))
+                .drawBehind {
+                    val width = size.width
+                    val height = size.height
+                    // Restrained ambient lighting: warm champagne/rose and muted plum,
+                    // with a deep obsidian vignette. No login controls or layout altered.
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFF75434A).copy(alpha = 0.46f),
+                                Color(0xFF38232D).copy(alpha = 0.20f),
+                                Color.Transparent,
+                            ),
+                            center = Offset(width * 0.12f, height * 0.10f),
+                            radius = width * 0.92f,
                         ),
-                    ),
-                ),
+                    )
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFF49354F).copy(alpha = 0.34f),
+                                Color(0xFF241C2A).copy(alpha = 0.15f),
+                                Color.Transparent,
+                            ),
+                            center = Offset(width * 0.96f, height * 0.34f),
+                            radius = width * 0.82f,
+                        ),
+                    )
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFF643744).copy(alpha = 0.28f),
+                                Color.Transparent,
+                            ),
+                            center = Offset(width * 0.50f, height * 0.98f),
+                            radius = height * 0.58f,
+                        ),
+                    )
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color(0xB8050508),
+                            ),
+                            center = Offset(width * 0.50f, height * 0.48f),
+                            radius = maxOf(width, height) * 0.78f,
+                        ),
+                    )
+                },
         ) {
             Column(
                 modifier = Modifier
