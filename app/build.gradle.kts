@@ -258,6 +258,7 @@ android {
     defaultConfig {
         applicationId = if (vivoOrigin) "com.tencent.qqmusic" else "com.symphony.app"
         buildConfigField("boolean", "VIVO_ORIGIN", vivoOrigin.toString())
+        buildConfigField("boolean", "PLAY_STORE_DISTRIBUTION", "false")
         minSdk = configuredMinSdk
         buildConfigField("boolean", "FFMPEG_DECODER_AVAILABLE", ffmpegDecoderAvailable.toString())
         targetSdk = 36
@@ -301,8 +302,10 @@ android {
         }
     }
 
-    val requestsRelease =
-        gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
+    val requestsRelease = gradle.startParameter.taskNames.any { taskName ->
+        taskName.contains("Release", ignoreCase = true) ||
+            taskName.contains("PlayStore", ignoreCase = true)
+    }
     val base64Key = resolveSecret("SIGNING_KEY")
     val storeFilePath = resolveSecret("RELEASE_STORE_FILE")
     val storePasswordProp = resolveSecret("RELEASE_STORE_PASSWORD", "KEY_STORE_PASSWORD")
@@ -401,6 +404,15 @@ android {
             // Raw variant — no code/resource shrinking, no ProGuard/R8
             signingConfig = signingConfigs.getByName("release_config")
             // proguardFiles from initWith are ignored when minify is off
+        }
+        create("playStore") {
+            // Separate distribution build: strips sideload-only permissions while
+            // keeping the normal app package, UI, playback and signing identity.
+            initWith(getByName("release"))
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.getByName("release_config")
+            buildConfigField("boolean", "PLAY_STORE_DISTRIBUTION", "true")
         }
         debug {
             isDebuggable = true
