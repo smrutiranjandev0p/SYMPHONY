@@ -19,8 +19,5 @@
         android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"
         tools:node="remove" />
 
-    <service
-        android:name=".data.recognition.AudioPlaybackCaptureService"
-        tools:node="remove" />
 
 </manifest>
