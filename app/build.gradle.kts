@@ -266,8 +266,8 @@ android {
         minSdk = configuredMinSdk
         buildConfigField("boolean", "FFMPEG_DECODER_AVAILABLE", ffmpegDecoderAvailable.toString())
         targetSdk = 36
-        versionCode = if (isPlayStoreBuild) 57 else 56
-        versionName = if (isPlayStoreBuild) "3.1.2" else "3.1.1"
+        versionCode = if (isPlayStoreBuild) 58 else 56
+        versionName = if (isPlayStoreBuild) "3.1.3" else "3.1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resValue("string", "facebook_app_id", facebookAppId)
         resValue("string", "facebook_client_token", facebookClientToken)
