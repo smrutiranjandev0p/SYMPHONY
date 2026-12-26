@@ -19,6 +19,26 @@ object AudioSourceDetector {
         return shouldUseInternalPlaybackCapture(audioManager)
     }
 
+    /**
+     * Play Store builds use microphone-based recognition only. Internal playback capture
+     * requires a MediaProjection foreground service that is intentionally absent from
+     * the Play Store distribution manifest.
+     */
+    fun shouldUseInternalPlaybackCapture(context: Context, isPlayStoreDistribution: Boolean): Boolean {
+        if (isPlayStoreDistribution || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
+        return shouldUseInternalPlaybackCapture(context)
+    }
+
+    /** Pure policy gate kept separate so distribution behaviour can be unit tested. */
+    fun shouldUseInternalPlaybackCapture(
+        devices: Array<AudioDeviceInfo>,
+        isPlayStoreDistribution: Boolean,
+        sdkInt: Int,
+    ): Boolean {
+        if (isPlayStoreDistribution || sdkInt < Build.VERSION_CODES.Q) return false
+        return shouldUseInternalPlaybackCapture(devices)
+    }
+
     fun shouldUseInternalPlaybackCapture(audioManager: AudioManager): Boolean {
         val devices = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
         return shouldUseInternalPlaybackCapture(devices)
