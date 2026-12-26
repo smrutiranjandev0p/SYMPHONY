@@ -299,12 +299,6 @@
             </intent-filter>
         </service>
 
-        <!-- Foreground service required on Android 10+ (and enforced on API 34+) for internal playback capture via MediaProjection -->
-        <service
-            android:name=".data.recognition.AudioPlaybackCaptureService"
-            android:exported="false"
-            android:foregroundServiceType="mediaProjection" />
-
         <receiver
             android:name="androidx.media.session.MediaButtonReceiver"
             android:exported="true">
