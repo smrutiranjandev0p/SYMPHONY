@@ -1,14 +1,14 @@
 # SYMPHONY — Google Play launch checklist
 
-This checklist tracks preparation for the first Google Play publication. The latest published GitHub APK release and current standard build are v3.1.1 (versionCode 56). A separate Play Store distribution candidate v3.1.2 (versionCode 57) is implemented on PR #48; its signed AAB and merged-manifest audit passed PR CI, but the PR has not yet been merged and no Play Console submission has been made. GitHub Actions artifacts are not the same as Play Console releases. This is not a declaration that the app is already policy-compliant or approved.
+This checklist tracks preparation for the first Google Play publication. The latest published GitHub APK release and current standard build are v3.1.1 (versionCode 56). A Play Store distribution candidate v3.1.2 (versionCode 57) has already been uploaded to Internal Testing. It is superseded by the new v3.1.3 (versionCode 58) candidate, which removes MediaProjection from the Play Store variant while preserving the GitHub APK implementation. GitHub Actions artifacts are not the same as Play Console releases. This is not a declaration that the app is already policy-compliant or approved.
 
 ## Build configuration
 
 - [x] Package ID: `com.symphony.app` (must remain unchanged after first Play upload)
 - [x] Standard GitHub APK version: `3.1.1` / versionCode `56`
-- [x] Play Store candidate version: `3.1.2` / versionCode `57` (separate `playStore` build type)
+- [ ] Next Play Store candidate: `3.1.3` / versionCode `58` (separate `playStore` build type); v3.1.2 / 57 is already uploaded to Internal Testing
 - [x] Target SDK: Android 16 / API 36; compileSdk 37
-- [x] Signed Play Store AAB built and inspected in PR CI: [run #51823195653](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51823195653). Artifact name: `SYMPHONY-v3.1.2-Play-Store-AAB`.
+- [ ] Build and verify signed v3.1.3 / 58 AAB from `main`; confirm upload certificate and merged manifest before uploading.
 - [ ] Merge PR #48, rebuild the same Play Store AAB from `main`, and confirm the final artifact/signing certificate before uploading; CI artifact upload is not a Play Console submission.
 - [ ] Enrol in Play App Signing; securely retain the upload keystore and credentials outside source control
 - [ ] Verify signing certificate continuity and app bundle contents
@@ -36,13 +36,13 @@ This checklist tracks preparation for the first Google Play publication. The lat
 - [ ] Complete content rating questionnaire
 - [ ] Set target audience and age group accurately
 - [ ] Complete app access instructions; provide reviewer access only if gated features require it
-- [ ] Complete the Advertising ID declaration based on the final merged manifest and a complete SDK/data-use audit. The v3.1.2 Play Store variant removes `com.google.android.gms.permission.AD_ID`; do not infer every ads/data-safety answer from permission removal alone.
+- [ ] Complete the Advertising ID declaration based on the final merged manifest and a complete SDK/data-use audit. The current v3.1.3 Play Store candidate removes `com.google.android.gms.permission.AD_ID`; do not infer every ads/data-safety answer from permission removal alone.
 - [x] Remove `REQUEST_INSTALL_PACKAGES` from the Play Store variant. The GitHub APK distribution retains its own updater; the Play Store build opens its official listing for updates.
 - [ ] Review all remaining sensitive permissions and justify core functionality
 - [ ] Complete foreground service declarations and provide reviewer material:
   - `mediaPlayback`: user-started music playback that continues with the screen off; explain notification/media controls and why interruption harms the user experience.
-  - `mediaProjection`: user-initiated, system-consented, short audio capture used by Music Recognition; provide a truthful demonstration of the consent flow and capture session.
-  - Both types remain in the Play Store manifest and must not be marked unused.
+  - The Play Store variant must contain `mediaPlayback` only. The microphone-based Music Recognition path uses `RECORD_AUDIO` and does not require a MediaProjection foreground service.
+  - `mediaProjection` remains part of the standard GitHub APK only; it is intentionally removed from the Play Store merged manifest. Do not declare it for the Play Store variant.
 - [ ] Review user-generated content/community features and moderation/reporting requirements if applicable
 - [ ] Review intellectual-property, music-source, streaming and third-party service terms; only list features and content we are authorised to distribute
 - [ ] Provide account deletion path if users can create accounts, and meet applicable deletion policy
@@ -69,8 +69,8 @@ This checklist tracks preparation for the first Google Play publication. The lat
 
 - PR #48: [policy-compliant distribution build](https://github.com/smrutiranjandev0p/SYMPHONY/pull/48).
 - PR CI: [#51823195653 — success](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51823195653). The run passed playback/download/scrobbler regression tests, all standard APK builds, signer verification, Play Store AAB build and merged-manifest checks.
-- The AAB artifact is `SYMPHONY-v3.1.2-Play-Store-AAB`. Rebuild it on `main` after merging before the final Play Console upload.
-- The user's existing Internal Testing release remains v3.1.1 / versionCode 56 until a v3.1.2 / 57 release is created in Play Console.
+- The next AAB should be `SYMPHONY-v3.1.3-Main-Online-AAB`, built from `main` after the Play Store-only MediaProjection changes pass CI.
+- v3.1.2 / 57 is already in Internal Testing. Upload v3.1.3 / 58 as a new release after its AAB is built and verified.
 
 ## Important
 
