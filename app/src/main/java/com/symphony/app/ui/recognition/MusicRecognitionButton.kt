@@ -7,7 +7,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
-import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -54,6 +53,7 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.symphony.app.BuildConfig
 import com.symphony.app.R
 import com.symphony.app.data.recognition.AudioSourceDetector
 import com.symphony.app.data.recognition.RecognizedSong
@@ -80,8 +80,12 @@ fun MusicRecognitionButton(key: String) {
     }
 
     val startCaptureFlow = {
-        val shouldUseInternal = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-            AudioSourceDetector.shouldUseInternalPlaybackCapture(context)
+        // The Play Store distribution deliberately uses microphone-only recognition;
+        // GitHub APK builds retain the optional user-consented internal-audio capture path.
+        val shouldUseInternal = AudioSourceDetector.shouldUseInternalPlaybackCapture(
+            context = context,
+            isPlayStoreDistribution = BuildConfig.PLAY_STORE_DISTRIBUTION,
+        )
         if (shouldUseInternal) {
             val mediaProjectionManager = context.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as? MediaProjectionManager
             val captureIntent = mediaProjectionManager?.createScreenCaptureIntent()
