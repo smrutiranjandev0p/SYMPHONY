@@ -20,7 +20,7 @@
         tools:node="remove" />
 
     <service
-        android:name="com.symphony.app.data.recognition.AudioPlaybackCaptureService"
+        android:name=".data.recognition.AudioPlaybackCaptureService"
         tools:node="remove" />
 
 </manifest>
