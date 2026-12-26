@@ -192,7 +192,10 @@ jobs:
         id: prep_apk
         run: |
           mkdir -p final_apk
-          VERSION=$(grep 'versionName = ' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
+          VERSION=$(sed -nE 's/.*versionName = if \(isPlayStoreBuild\) "[^"]+" else "([^"]+)".*/\1/p' app/build.gradle.kts | head -n1)
+          if [ -z "$VERSION" ]; then
+            VERSION=$(grep 'versionName = "' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
+          fi
           if [ -z "$VERSION" ]; then
             VERSION="5.0.0"
           fi
