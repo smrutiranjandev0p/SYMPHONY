@@ -100,7 +100,7 @@ jobs:
           fi
           mkdir -p play-store-output
           cp "$AAB" play-store-output/SYMPHONY-v3.1.3-main-online.aab
-          sha256sum play-store-output/SYMPHONY-v3.1.2-main-online.aab > play-store-output/SHA256SUMS.txt
+          sha256sum play-store-output/SYMPHONY-v3.1.3-main-online.aab > play-store-output/SHA256SUMS.txt
           ls -lh play-store-output/
 
       - name: Verify Play Store merged manifest permissions
