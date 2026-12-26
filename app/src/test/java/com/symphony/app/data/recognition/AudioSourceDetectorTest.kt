@@ -17,6 +17,42 @@ class AudioSourceDetectorTest {
     }
 
     @Test
+    fun playStoreDistributionAlwaysUsesMicrophoneEvenWithBluetoothOutput() {
+        val devices = arrayOf(mockDevice(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP))
+        assertThat(
+            AudioSourceDetector.shouldUseInternalPlaybackCapture(
+                devices = devices,
+                isPlayStoreDistribution = true,
+                sdkInt = Build.VERSION_CODES.Q,
+            ),
+        ).isFalse()
+    }
+
+    @Test
+    fun githubDistributionRetainsInternalCaptureOnAndroid10AndAbove() {
+        val devices = arrayOf(mockDevice(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP))
+        assertThat(
+            AudioSourceDetector.shouldUseInternalPlaybackCapture(
+                devices = devices,
+                isPlayStoreDistribution = false,
+                sdkInt = Build.VERSION_CODES.Q,
+            ),
+        ).isTrue()
+    }
+
+    @Test
+    fun internalCaptureIsNotUsedBelowAndroid10() {
+        val devices = arrayOf(mockDevice(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP))
+        assertThat(
+            AudioSourceDetector.shouldUseInternalPlaybackCapture(
+                devices = devices,
+                isPlayStoreDistribution = false,
+                sdkInt = Build.VERSION_CODES.P,
+            ),
+        ).isFalse()
+    }
+
+    @Test
     fun wiredHeadsetTriggersInternalCapture() {
         val devices = arrayOf(mockDevice(AudioDeviceInfo.TYPE_WIRED_HEADSET))
         assertThat(AudioSourceDetector.shouldUseInternalPlaybackCapture(devices)).isTrue()
