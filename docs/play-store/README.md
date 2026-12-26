@@ -9,7 +9,7 @@ This checklist tracks preparation for the first Google Play publication. The lat
 - [ ] Next Play Store candidate: `3.1.3` / versionCode `58` (separate `playStore` build type); v3.1.2 / 57 is already uploaded to Internal Testing
 - [x] Target SDK: Android 16 / API 36; compileSdk 37
 - [ ] Build and verify signed v3.1.3 / 58 AAB from `main`; confirm upload certificate and merged manifest before uploading.
-- [ ] Merge PR #48, rebuild the same Play Store AAB from `main`, and confirm the final artifact/signing certificate before uploading; CI artifact upload is not a Play Console submission.
+- [ ] Merge the v3.1.3 Play Store-only MediaProjection update after CI passes, then build and verify its main-branch AAB; CI artifact upload is not a Play Console submission.
 - [ ] Enrol in Play App Signing; securely retain the upload keystore and credentials outside source control
 - [ ] Verify signing certificate continuity and app bundle contents
 
