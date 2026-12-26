@@ -73,8 +73,8 @@ jobs:
         shell: bash
         run: |
           grep -q 'targetSdk = 36' app/build.gradle.kts
-          grep -q 'versionCode = if (isPlayStoreBuild) 57 else 56' app/build.gradle.kts
-          grep -q 'versionName = if (isPlayStoreBuild) "3.1.2" else "3.1.1"' app/build.gradle.kts
+          grep -q 'versionCode = if (isPlayStoreBuild) 58 else 56' app/build.gradle.kts
+          grep -q 'versionName = if (isPlayStoreBuild) "3.1.3" else "3.1.1"' app/build.gradle.kts
           test -n "$SIGNING_KEY" || { echo "::error::SIGNING_KEY secret is required for a signed Play Store bundle"; exit 1; }
           test -n "$RELEASE_STORE_PASSWORD" || { echo "::error::Release keystore password secret is missing"; exit 1; }
 
@@ -99,7 +99,7 @@ jobs:
             exit 1
           fi
           mkdir -p play-store-output
-          cp "$AAB" play-store-output/SYMPHONY-v3.1.2-main-online.aab
+          cp "$AAB" play-store-output/SYMPHONY-v3.1.3-main-online.aab
           sha256sum play-store-output/SYMPHONY-v3.1.2-main-online.aab > play-store-output/SHA256SUMS.txt
           ls -lh play-store-output/
 
@@ -116,6 +116,8 @@ jobs:
           forbidden = (
               b"android.permission.REQUEST_INSTALL_PACKAGES",
               b"com.google.android.gms.permission.AD_ID",
+              b"android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
+              b"AudioPlaybackCaptureService",
           )
           for permission in forbidden:
               if permission in manifest:
@@ -123,20 +125,19 @@ jobs:
 
           required = (
               b"android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
-              b"android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
           )
           for permission in required:
               if permission not in manifest:
                   raise SystemExit(f"::error::Required foreground-service permission missing: {permission.decode()}")
 
           print("Play Store manifest verified: sideload updater and Advertising ID permissions removed.")
-          print("Music playback and user-approved music-recognition foreground-service permissions retained.")
+          print("Play Store manifest verified: music playback retained; MediaProjection recognition removed.")
           PY
 
       - name: Upload Play Store AAB
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          name: SYMPHONY-v3.1.2-Main-Online-AAB
+          name: SYMPHONY-v3.1.3-Main-Online-AAB
           path: play-store-output/*
           if-no-files-found: error
           retention-days: 30
