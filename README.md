@@ -28,7 +28,7 @@ Flow uses swipe-led, full-screen music discovery inspired by the interaction sty
 
 ## Download
 
-The latest published GitHub release is v3.1.1 (versionCode 56) and includes four APK variants and SHA-256 checksums. A separate Play Store distribution candidate, v3.1.2 (versionCode 57), is being prepared so that Play-delivery permissions and update behaviour can differ from the GitHub APK build without changing the standard app experience. The candidate AAB has passed PR CI signature and merged-manifest checks; it is not yet a Play Console submission or public release.
+The latest published GitHub release is v3.1.1 (versionCode 56) and includes four APK variants and SHA-256 checksums. A separate Play Store distribution candidate, v3.1.3 (versionCode 58), is being prepared with Play-delivery permissions and update behaviour isolated from the GitHub APK build. The already-uploaded v3.1.2 / 57 Internal Testing build is superseded. The v3.1.3 candidate uses microphone-based Music Recognition and removes the MediaProjection foreground service from the Play Store manifest; GitHub APK functionality and Google Cast remain unchanged.
 
 | Package | Intended devices | Download |
 | --- | --- | --- |
@@ -155,8 +155,8 @@ CI success verifies only the automated tasks that ran; it does not replace insta
 
 - **Latest published GitHub release:** SYMPHONY v3.1.1, versionName `3.1.1`, versionCode `56`, targetSdk `36`, compileSdk `37`. The [public release](https://github.com/smrutiranjandev0p/SYMPHONY/releases/tag/3.1.1) contains Universal, Universal Uncompressed, vivo Origin Island and Android 7 legacy APKs plus SHA-256 checksums.
 - **Main-branch build:** The standard GitHub APK build remains v3.1.1 / 56. Its GitHub updater and normal manifest are unchanged by the Play Store-only variant.
-- **Play Store candidate:** The dedicated Play Store build is v3.1.2 / versionCode `57`. PR [#48](https://github.com/smrutiranjandev0p/SYMPHONY/pull/48) builds a signed AAB, routes updates to the Play Store listing, and removes `REQUEST_INSTALL_PACKAGES` and Advertising ID permission from the Play Store merged manifest only. PR CI [#51823195653](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51823195653) passed regression tests, APK builds, signer verification, Play Store AAB build and manifest audit. The candidate artifact is uploaded by that workflow; the PR is not yet merged and this is not a Play Console submission.
-- **Google Play:** The currently uploaded Internal Testing release is v3.1.1 / 56. A v3.1.2 / 57 candidate must be uploaded as the next release after the PR is merged and the main-branch AAB is rebuilt. No GitHub workflow submits to Google Play or guarantees approval.
+- **Play Store candidate:** The next dedicated Play Store build is v3.1.3 / versionCode `58`. It retains the existing Play Store updater and permission split, removes the MediaProjection service/permission only from the Play Store variant, and switches Play Store Music Recognition to microphone input. The standard GitHub APK retains internal playback capture; Google Cast is unchanged. The new AAB must pass main-branch CI and manifest verification before upload.
+- **Google Play:** v3.1.2 / 57 is already in Internal Testing. The next candidate is v3.1.3 / 58. No GitHub workflow submits to Google Play or guarantees approval.
 - **Device testing:** CI does not establish long-session playback, Bluetooth/headset controls, crossfade, USB DAC routing, background playback, 16 KB-page hardware or in-place upgrade/data retention; these require physical-device validation.
 ## Project structure
 
