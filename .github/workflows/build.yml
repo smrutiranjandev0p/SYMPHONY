@@ -284,7 +284,7 @@ jobs:
           fi
           mkdir -p play-store-output
           cp "$AAB" play-store-output/SYMPHONY-v3.1.3-play-store.aab
-          sha256sum play-store-output/SYMPHONY-v3.1.2-play-store.aab > play-store-output/SHA256SUMS.txt
+          sha256sum play-store-output/SYMPHONY-v3.1.3-play-store.aab > play-store-output/SHA256SUMS.txt
           python3 - <<'PY'
           import zipfile
 
@@ -295,6 +295,7 @@ jobs:
           for permission in (
               b"android.permission.REQUEST_INSTALL_PACKAGES",
               b"com.google.android.gms.permission.AD_ID",
+              b"android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
           ):
               if permission in manifest:
                   raise SystemExit(f"::error::Restricted permission is still present: {permission.decode()}")
