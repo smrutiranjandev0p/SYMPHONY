@@ -21,12 +21,12 @@ This guide describes the current GitHub release process. A GitHub APK release an
 
 ## Google Play App Bundle
 
-The Play Store build is separate from the GitHub APK build. The current candidate uses the dedicated `playStore` build type, versionName `3.1.2` and versionCode `57`; the standard GitHub APK remains `3.1.1` / `56`.
+The Play Store build is separate from the GitHub APK build. The next candidate uses the dedicated `playStore` build type, versionName `3.1.3` and versionCode `58`; the standard GitHub APK remains `3.1.1` / `56`. v3.1.2 / 57 is already uploaded to Internal Testing.
 
 - The Play Store variant removes the sideload-only `REQUEST_INSTALL_PACKAGES` permission and Advertising ID permission from the merged Play Store manifest. Do not remove these from the GitHub APK manifest as part of this isolated distribution change.
 - The Play Store variant routes app update actions to the official Play Store listing; standard GitHub APKs retain the GitHub APK updater.
-- Keep the actual music `mediaPlayback` and Music Recognition `mediaProjection` foreground services. Complete the matching Play Console declarations and provide reviewer demonstration material; do not mark these services unused.
-- Verify the signed AAB, expected upload certificate, version metadata and merged manifest. Confirm the AAB is the Play Store variant rather than `bundleRelease`.
+- Keep `mediaPlayback` in the Play Store manifest for background music. Remove `mediaProjection` and the `AudioPlaybackCaptureService` from the Play Store merged manifest; Play Store Music Recognition uses microphone input. The standard GitHub APK retains its existing MediaProjection audio-capture path. Google Cast is separate and remains unchanged.
+- Verify the signed AAB, expected upload certificate, version metadata and merged manifest. Confirm `mediaPlayback` remains and `mediaProjection` / `AudioPlaybackCaptureService` are absent from the Play Store variant.
 - After merging a tested candidate to `main`, rebuild the AAB from `main` and verify the uploaded artifact again before uploading to Play Console. An Actions artifact is not a Play Console submission or Google approval.
 
 ## After publication

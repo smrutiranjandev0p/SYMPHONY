@@ -12,4 +12,12 @@
         android:name="com.google.android.gms.permission.AD_ID"
         tools:node="remove" />
 
+
+    <!-- Internal-audio MediaProjection recognition is disabled for Play distribution.
+         Play Store Music Recognition uses RECORD_AUDIO/microphone instead. -->
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"
+        tools:node="remove" />
+
+
 </manifest>

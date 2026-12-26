@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Internal-audio Music Recognition is available only in non-Play-Store distributions. -->
+        <service
+            android:name="com.symphony.app.data.recognition.AudioPlaybackCaptureService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+    </application>
+</manifest>

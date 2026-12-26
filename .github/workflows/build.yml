@@ -152,6 +152,7 @@ jobs:
           --tests 'com.symphony.app.data.music.InnerTubeMusicMarketOverrideTest'
           --tests 'com.symphony.app.playback.FfmpegCompatTest'
           --tests 'com.symphony.app.playback.PlaybackToggleActionTest'
+          --tests 'com.symphony.app.data.recognition.AudioSourceDetectorTest'
           --stacktrace
 
       - name: Upload regression test results
@@ -191,7 +192,10 @@ jobs:
         id: prep_apk
         run: |
           mkdir -p final_apk
-          VERSION=$(grep 'versionName = ' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
+          VERSION=$(sed -nE 's/.*versionName = if \(isPlayStoreBuild\) "[^"]+" else "([^"]+)".*/\1/p' app/build.gradle.kts | head -n1)
+          if [ -z "$VERSION" ]; then
+            VERSION=$(grep 'versionName = "' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
+          fi
           if [ -z "$VERSION" ]; then
             VERSION="5.0.0"
           fi
@@ -282,8 +286,8 @@ jobs:
             exit 1
           fi
           mkdir -p play-store-output
-          cp "$AAB" play-store-output/SYMPHONY-v3.1.2-play-store.aab
-          sha256sum play-store-output/SYMPHONY-v3.1.2-play-store.aab > play-store-output/SHA256SUMS.txt
+          cp "$AAB" play-store-output/SYMPHONY-v3.1.3-play-store.aab
+          sha256sum play-store-output/SYMPHONY-v3.1.3-play-store.aab > play-store-output/SHA256SUMS.txt
           python3 - <<'PY'
           import zipfile
 
@@ -294,24 +298,27 @@ jobs:
           for permission in (
               b"android.permission.REQUEST_INSTALL_PACKAGES",
               b"com.google.android.gms.permission.AD_ID",
+              b"android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
           ):
               if permission in manifest:
                   raise SystemExit(f"::error::Restricted permission is still present: {permission.decode()}")
 
           for permission in (
               b"android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
-              b"android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
           ):
               if permission not in manifest:
                   raise SystemExit(f"::error::Required foreground-service permission missing: {permission.decode()}")
 
-          print("Play Store manifest permissions verified.")
+          if b"AudioPlaybackCaptureService" in manifest:
+              raise SystemExit("::error::MediaProjection recognition service is still present in Play Store manifest")
+
+          print("Play Store manifest permissions verified: mediaPlayback retained; MediaProjection service removed.")
           PY
 
       - name: Upload Play Store AAB candidate
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: SYMPHONY-v3.1.2-Play-Store-AAB
+          name: SYMPHONY-v3.1.3-Play-Store-AAB
           path: play-store-output/*
           if-no-files-found: error
           retention-days: 30

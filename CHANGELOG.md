@@ -1,21 +1,34 @@
 # SYMPHONY Changelog
 
-## [3.1.2] - 2026-12-26 — Play Store distribution candidate (not a public release)
+## [3.1.3] - 2026-12-26 — Play Store distribution candidate (not a public release)
 
 ### Distribution and policy preparation
-- **Separate Play Store variant:** Add a dedicated `playStore` build type for Google Play delivery. The standard GitHub APK builds remain v3.1.1 / versionCode 56.
-- **Manifest permissions:** Remove `REQUEST_INSTALL_PACKAGES` and `com.google.android.gms.permission.AD_ID` from the Play Store merged manifest only. These permissions remain outside the Play Store variant where required by the separately distributed GitHub APK/updater.
-- **Update behaviour:** The Play Store build's update action opens the official Play Store listing rather than downloading and installing a GitHub APK. The GitHub APK updater is unchanged.
-- **Foreground services:** Retain `mediaPlayback` for user-started background music and `mediaProjection` for user-approved audio capture used by Music Recognition. Their Play Console declarations and demonstration material must still be completed accurately.
+- **Play Store-only MediaProjection removal:** Remove the `FOREGROUND_SERVICE_MEDIA_PROJECTION` permission and `AudioPlaybackCaptureService` declaration from the dedicated Play Store merged manifest. The standard GitHub APK retains its existing internal-audio Music Recognition implementation.
+- **Recognition behaviour:** Play Store Music Recognition uses the microphone path. Internal playback capture is disabled only when `BuildConfig.PLAY_STORE_DISTRIBUTION` is true; GitHub APK behaviour remains unchanged. On Play Store builds, music heard only through headphones may not be recognisable through the microphone.
+- **Cast remains available:** Google Cast continues to use the existing Cast SDK, CastPlayback and local CastStreamServer path. It is not the MediaProjection service and is unchanged.
+- **Existing Play Store adjustments retained:** Remove `REQUEST_INSTALL_PACKAGES` and Advertising ID permission from the Play Store merged manifest only. The Play Store update action continues to open the official store listing.
 
 ### Build and validation
-- **Android metadata:** Play Store variant `versionName 3.1.2`, `versionCode 57`; targetSdk 36; compileSdk 37. This higher version code is required because v3.1.1 / 56 has already been uploaded to Internal Testing.
-- **CI:** [PR #48](https://github.com/smrutiranjandev0p/SYMPHONY/pull/48) and [Build SYMPHONY APK #51823195653](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51823195653) completed successfully, including regression tests, standard APK variants, signature verification, signed Play Store AAB build and merged-manifest checks.
-- **Artifact:** The workflow uploaded `SYMPHONY-v3.1.2-Play-Store-AAB`. This is a CI artifact, not a Play Console submission.
-- **Status:** This is a Play Store distribution candidate on PR #48. It is not a published GitHub release, has not replaced the internal-testing v3.1.1 release, and has not been submitted to Google Play. Do not describe it as approved or production-ready.
+- **Android metadata:** Play Store variant `versionName 3.1.3`, `versionCode 58`; targetSdk 36; compileSdk 37. VersionCode 58 is required because v3.1.2 / 57 is already uploaded to Internal Testing.
+- **Validation:** Added unit coverage for the distribution-specific capture policy. The Play Store AAB workflow must verify that the merged manifest contains `mediaPlayback` but excludes `mediaProjection` and `AudioPlaybackCaptureService`.
+- **Status:** This is a new Play Store candidate. It is not a public GitHub release or Google Play approval. Do not upload until the main-branch AAB has passed signing, build and merged-manifest checks.
 
 ---
 
+## [3.1.2] - 2026-12-26 — Previous Play Store candidate (superseded; already uploaded to Internal Testing)
+
+### Distribution and policy preparation
+- **Separate Play Store variant:** Add a dedicated `playStore` build type for Google Play delivery. The standard GitHub APK builds remain v3.1.1 / versionCode 56.
+- **Manifest permissions:** Remove `REQUEST_INSTALL_PACKAGES` and `com.google.android.gms.permission.AD_ID` from the Play Store merged manifest only.
+- **Update behaviour:** The Play Store build's update action opens the official Play Store listing rather than downloading and installing a GitHub APK. The GitHub APK updater is unchanged.
+- **Foreground services:** The original candidate retained `mediaProjection` for Music Recognition; this was superseded in v3.1.3 by the microphone-only Play Store recognition path.
+
+### Build and validation
+- **Android metadata:** Play Store variant `versionName 3.1.2`, `versionCode 57`; targetSdk 36; compileSdk 37.
+- **Build:** Main-branch signed AAB build succeeded in [run #51873224288](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51873224288). This candidate is already uploaded to Internal Testing and is superseded by the new v3.1.3 / 58 candidate.
+- **Status:** Not a public GitHub release and not a production release.
+
+---
 ## [3.1.1] - 2026-12-25
 
 ### Fixed
