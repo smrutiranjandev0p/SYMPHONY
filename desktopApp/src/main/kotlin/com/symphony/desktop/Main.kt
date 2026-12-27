@@ -26,6 +26,11 @@ import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.application
 import com.symphony.desktop.playback.DesktopAudioSourcePipeline
 import com.symphony.desktop.playback.DesktopDualDeckEngine
+import com.symphony.desktop.jam.DesktopJamRepository
+import com.symphony.desktop.jam.JamSessionState
+import com.symphony.desktop.jam.RemotePlaybackEvent
+import com.symphony.desktop.jam.TrackInfoPayload
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -39,6 +44,28 @@ private val Panel = Color(0xFF141824)
 private val Violet = Color(0xFF9B7BFF)
 private val Muted = Color(0xFF9AA2B5)
 private val EqLabels = listOf("25","40","63","100","160","250","400","630","1k","1.6k","2.5k","4k","6.3k","10k","16k")
+
+private fun DesktopTrack.toJamTrack(): TrackInfoPayload = TrackInfoPayload(
+    id = videoId ?: stableId,
+    title = title,
+    artist = artist,
+    album = album,
+    durationMs = durationMs,
+    source = if (isOnline) "youtube_music" else "local",
+)
+
+private fun TrackInfoPayload.toDesktopTrack(): DesktopTrack? {
+    if (id.isBlank() || source == "local") return null
+    return DesktopTrack(
+        file = null,
+        title = title,
+        artist = artist,
+        album = album.orEmpty(),
+        artwork = null,
+        videoId = id,
+        durationMs = durationMs,
+    )
+}
 
 fun main() = application {
     Window(onCloseRequest = ::exitApplication, title = "SYMPHONY", state = WindowState(width = 1440.dp, height = 940.dp)) {
@@ -58,6 +85,7 @@ private fun SymphonyDesktop() {
     val musicSearch = remember { DesktopMusicRepository() }
     val lyricsSearch = remember { DesktopLyricsRepository() }
     val downloads = remember { DesktopDownloadManager() }
+    val jam = remember { DesktopJamRepository(store) }
 
     var page by remember { mutableStateOf("Flow") }
     var files by remember { mutableStateOf(store.libraryPaths.map(::File).filter { it.isFile }) }
@@ -124,7 +152,7 @@ private fun SymphonyDesktop() {
         if (track.stableId !in queueIds) queueIds = queueIds + track.stableId
     }
 
-    fun playTrack(track: DesktopTrack, withTransition: Boolean = true) {
+    fun playTrack(track: DesktopTrack, withTransition: Boolean = true, broadcastJam: Boolean = true, afterLoad: (() -> Unit)? = null) {
         val previous = currentId
         val requestId = playbackRequestId + 1L
         playbackRequestId = requestId
@@ -149,6 +177,10 @@ private fun SymphonyDesktop() {
                     else { player.load(mediaFile); player.play() }
                 }
                 if (requestId != playbackRequestId) return@launch
+                afterLoad?.invoke()
+                if (broadcastJam && jam.sessionState.value is JamSessionState.Active) {
+                    jam.broadcastChangeTrack(track.toJamTrack(), positionMs = 0L, isPlaying = true)
+                }
                 store.incrementPlayCount(track.stableId)
                 playCount = store.totalPlays
             } catch (failure: Exception) {
@@ -164,7 +196,14 @@ private fun SymphonyDesktop() {
 
     fun togglePlayback() {
         if (player.currentTitle() == null) return
+        val wasPlaying = player.isPlaying()
         runCatching { player.toggle() }
+            .onSuccess {
+                if (jam.sessionState.value is JamSessionState.Active) {
+                    if (wasPlaying) jam.broadcastPause(position.toLong())
+                    else jam.broadcastPlay(position.toLong())
+                }
+            }
             .onFailure { failure -> errorText = failure.message ?: "Playback control failed" }
     }
 
@@ -185,6 +224,19 @@ private fun SymphonyDesktop() {
         if (tracks.isEmpty()) return
         if (position > 3_000f) { player.seekTo(0); position = 0f }
         else playAt(if (currentIndex > 0) currentIndex - 1 else if (repeatMode == "all") tracks.lastIndex else 0)
+    }
+
+    fun applyRemoteJamTrack(track: TrackInfoPayload, positionMs: Long, isPlaying: Boolean) {
+        val remoteTrack = track.toDesktopTrack() ?: return
+        val existing = tracks.firstOrNull { it.stableId == remoteTrack.stableId } ?: remoteTrack
+        if (tracks.none { it.stableId == remoteTrack.stableId }) {
+            online = (online + remoteTrack).distinctBy(DesktopTrack::stableId)
+            enqueue(remoteTrack)
+        }
+        playTrack(existing, withTransition = false, broadcastJam = false) {
+            player.seekTo(positionMs.coerceAtLeast(0L))
+            if (isPlaying) player.play() else player.pause()
+        }
     }
 
     fun toggleFavorite(track: DesktopTrack) {
@@ -216,6 +268,39 @@ private fun SymphonyDesktop() {
             } catch (failure: Exception) {
                 searchError = failure.message ?: "Search failed"
             } finally { searching = false }
+        }
+    }
+
+    LaunchedEffect(jam) {
+        jam.remotePlaybackEvents.collect { event ->
+            val activeUser = (jam.sessionState.value as? JamSessionState.Active)?.userId
+            if (event.fromUserId != null && event.fromUserId == activeUser) return@collect
+            when (event) {
+                is RemotePlaybackEvent.Play -> {
+                    if (player.currentTitle() != null) {
+                        player.seekTo(event.positionMs.coerceAtLeast(0L))
+                        player.play()
+                    }
+                }
+                is RemotePlaybackEvent.Pause -> {
+                    if (player.currentTitle() != null) {
+                        player.seekTo(event.positionMs.coerceAtLeast(0L))
+                        player.pause()
+                    }
+                }
+                is RemotePlaybackEvent.Seek -> {
+                    if (player.currentTitle() != null) player.seekTo(event.positionMs.coerceAtLeast(0L))
+                }
+                is RemotePlaybackEvent.ChangeTrack -> {
+                    applyRemoteJamTrack(event.track, event.positionMs, event.isPlaying)
+                }
+                is RemotePlaybackEvent.FullSync -> {
+                    val playback = event.playback
+                    playback.currentTrack?.let {
+                        applyRemoteJamTrack(it, playback.positionMs, playback.isPlaying)
+                    } ?: if (!playback.isPlaying) player.pause()
+                }
+            }
         }
     }
 
@@ -322,7 +407,7 @@ private fun SymphonyDesktop() {
                 Column { Text("SYMPHONY", fontWeight = FontWeight.Bold, letterSpacing = 2.sp); Text("WINDOWS", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp) }
             }
             Spacer(Modifier.height(25.dp))
-            listOf("Flow","Now Playing","Home","Discover","Queue","Lyrics","Downloads","Statistics","Library","Favorites","Sound Lab","Settings").forEach { item ->
+            listOf("Flow","Now Playing","Home","Discover","Queue","Jam","Lyrics","Downloads","Statistics","Library","Favorites","Sound Lab","Settings").forEach { item ->
                 val selected = page == item
                 Row(
                     Modifier.fillMaxWidth().padding(vertical = 2.dp)
@@ -330,7 +415,7 @@ private fun SymphonyDesktop() {
                         .clickable { page = item }.padding(horizontal = 13.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(when(item) { "Flow" -> "◉"; "Home" -> "⌂"; "Discover" -> "⌕"; "Queue" -> "≡"; "Lyrics" -> "♪"; "Downloads" -> "↓"; "Statistics" -> "▥"; "Favorites" -> "♥"; else -> "♫" }, color = if (selected) Violet else Muted)
+                    Text(when(item) { "Flow" -> "◉"; "Home" -> "⌂"; "Discover" -> "⌕"; "Queue" -> "≡"; "Jam" -> "♬"; "Lyrics" -> "♪"; "Downloads" -> "↓"; "Statistics" -> "▥"; "Favorites" -> "♥"; else -> "♫" }, color = if (selected) Violet else Muted)
                     Spacer(Modifier.width(12.dp))
                     Text(item, color = if (selected) Color.White else Muted, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
                 }
@@ -371,7 +456,7 @@ private fun SymphonyDesktop() {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column {
                         Text(page.uppercase(), color = Violet, fontSize = 11.sp, letterSpacing = 2.sp)
-                        Text(when(page) { "Discover" -> "Find your next favourite."; "Queue" -> "Your listening journey."; "Lyrics" -> "Every word, in time."; "Downloads" -> "Your offline collection."; "Sound Lab" -> "Shape the sound."; "Settings" -> "Make SYMPHONY yours."; "Statistics" -> "Your listening story."; "Now Playing" -> "All the details, one player."; else -> "Your music universe." }, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                        Text(when(page) { "Discover" -> "Find your next favourite."; "Queue" -> "Your listening journey."; "Lyrics" -> "Every word, in time."; "Downloads" -> "Your offline collection."; "Sound Lab" -> "Shape the sound."; "Settings" -> "Make SYMPHONY yours."; "Statistics" -> "Your listening story."; "Now Playing" -> "All the details, one player."; "Jam" -> "Listen together, in sync."; else -> "Your music universe." }, fontSize = 27.sp, fontWeight = FontWeight.Bold)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(tracks.size.toString() + " TRACKS", color = Muted, fontSize = 11.sp)
@@ -426,7 +511,7 @@ private fun SymphonyDesktop() {
                         onPlayPause = { if (player.currentTitle() != null) togglePlayback() else if (currentId == null) tracks.firstOrNull()?.let(::playTrack) },
                         onPrevious = ::previousTrack,
                         onNext = ::nextTrack,
-                        onSeek = { value -> position = value; player.seekTo(value.toLong()) },
+                        onSeek = { value -> position = value; player.seekTo(value.toLong()); if (jam.sessionState.value is JamSessionState.Active) jam.broadcastSeek(value.toLong()) },
                         onFavorite = { currentTrack?.let(::toggleFavorite) },
                         onOpenLyrics = { page = "Lyrics" },
                     )
@@ -498,6 +583,11 @@ private fun SymphonyDesktop() {
                             }
                         }
                     }
+                    "Jam" -> DesktopJamScreen(
+                        repository = jam,
+                        store = store,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                    )
                     "Settings" -> {
                         Card(Modifier.weight(1f).fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel)) {
                             Column(Modifier.fillMaxSize().padding(25.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
