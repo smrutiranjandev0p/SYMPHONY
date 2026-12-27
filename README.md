@@ -1,20 +1,20 @@
 <div align="center">
 
-  <img src="assets/symphony-v1.4-banner.jpg.png" alt="SYMPHONY — artwork-first music player showcase" width="100%" />
+  <img src="assets/symphony_logo.svg" alt="SYMPHONY" width="160" />
 
   # SYMPHONY
 
   **Your music. In motion.**
 
-  An independent Android music player built around immersive Flow discovery, flexible playback and personalisation.
+  An independent Android music player built around immersive Flow discovery, flexible playback and a personal listening library.
 
-  [![Release](https://img.shields.io/badge/Latest%20Published-v3.1.1-e7b8bd?style=for-the-badge)](https://github.com/smrutiranjandev0p/SYMPHONY/releases/tag/3.1.1)
-  [![Main Build](https://img.shields.io/badge/Main%20Build-v3.1.1-8b7cf6?style=for-the-badge)](https://github.com/smrutiranjandev0p/SYMPHONY/actions/workflows/build.yml)
+  [![Latest GitHub Release](https://img.shields.io/badge/Latest%20GitHub%20Release-v3.5-8b7cf6?style=for-the-badge)](https://github.com/smrutiranjandev0p/SYMPHONY/releases/tag/3.5)
+  [![Main Version](https://img.shields.io/badge/Main%20Version-v3.5-64748b?style=for-the-badge)](https://github.com/smrutiranjandev0p/SYMPHONY/tree/main)
   [![Stars](https://img.shields.io/github/stars/smrutiranjandev0p/SYMPHONY?style=for-the-badge&color=F5C451)](https://github.com/smrutiranjandev0p/SYMPHONY/stargazers)
   [![Forks](https://img.shields.io/github/forks/smrutiranjandev0p/SYMPHONY?style=for-the-badge&color=64748B)](https://github.com/smrutiranjandev0p/SYMPHONY/network/members)
   [![Issues](https://img.shields.io/github/issues/smrutiranjandev0p/SYMPHONY?style=for-the-badge&color=38BDF8)](https://github.com/smrutiranjandev0p/SYMPHONY/issues)
 
-  [**Download latest published v3.1.1**](https://github.com/smrutiranjandev0p/SYMPHONY/releases/tag/3.1.1) · [Features](#experience) · [What's New](CHANGELOG.md) · [Build](#build-from-source)
+  [**Get SYMPHONY v3.5**](https://github.com/smrutiranjandev0p/SYMPHONY/releases/tag/3.5) · [What's New](CHANGELOG.md) · [Documentation](docs/README.md) · [Build from source](#build-from-source)
 
 </div>
 
@@ -22,82 +22,72 @@
 
 ## About
 
-**SYMPHONY 3.1.1** is the latest published GitHub release and current main-branch version of this independent, native Android music player designed around an artwork-first listening experience. Its four primary destinations are **Flow, Home, Statistics and Library**.
+**SYMPHONY v3.5** is the current mainline version and latest published GitHub release of this independent Android music player. Its primary destinations are **Flow, Home, Statistics and Library**.
 
-Flow uses swipe-led, full-screen music discovery inspired by the interaction style popularised by Resso, while retaining SYMPHONY's own visual identity, playback system and feature set. SYMPHONY is not affiliated with or endorsed by Resso.
+Flow is a swipe-led, artwork-first discovery experience. The app combines online music discovery (where the configured source and account allow it) with a local music library, playback tools and personal listening features. SYMPHONY is not affiliated with or endorsed by Resso.
 
-## Download
+## Download v3.5
 
-The latest published GitHub release is v3.1.1 (versionCode 56) and includes four APK variants and SHA-256 checksums. A separate Play Store distribution candidate, v3.1.3 (versionCode 58), is being prepared with Play-delivery permissions and update behaviour isolated from the GitHub APK build. The already-uploaded v3.1.2 / 57 Internal Testing build is superseded. The v3.1.3 candidate uses microphone-based Music Recognition and removes the MediaProjection foreground service from the Play Store manifest; GitHub APK functionality and Google Cast remain unchanged.
+The public [v3.5 GitHub release](https://github.com/smrutiranjandev0p/SYMPHONY/releases/tag/3.5) contains four APK variants and SHA-256 checksums.
 
-| Package | Intended devices | Download |
+| Package | Recommended devices | Download |
 | --- | --- | --- |
-| **Universal (recommended)** | Most Android 10+ devices | [Download APK](https://github.com/smrutiranjandev0p/SYMPHONY/releases/download/3.1.1/SYMPHONY-v3.1.1-universal.apk) |
-| vivo Origin Island | Supported vivo OriginOS devices | [Download APK](https://github.com/smrutiranjandev0p/SYMPHONY/releases/download/3.1.1/SYMPHONY-v3.1.1-vivo-origin.apk) |
-| Android 7 legacy | Android 7–9 | [Download APK](https://github.com/smrutiranjandev0p/SYMPHONY/releases/download/3.1.1/SYMPHONY-v3.1.1-android7.apk) |
-| Universal uncompressed | Alternative universal package | [Download APK](https://github.com/smrutiranjandev0p/SYMPHONY/releases/download/3.1.1/SYMPHONY-v3.1.1-universal-uncompressed.apk) |
-| Checksums | Verify release downloads | [SHA256SUMS.txt](https://github.com/smrutiranjandev0p/SYMPHONY/releases/download/3.1.1/SHA256SUMS.txt) |
+| **Universal (recommended)** | Android 10+ | [Download APK](https://github.com/smrutiranjandev0p/SYMPHONY/releases/download/3.5/SYMPHONY-v3.5-universal.apk) |
+| Universal Uncompressed | Android 10+; alternative package | [Download APK](https://github.com/smrutiranjandev0p/SYMPHONY/releases/download/3.5/SYMPHONY-v3.5-universal-uncompressed.apk) |
+| Android 7 legacy | Android 7–9 | [Download APK](https://github.com/smrutiranjandev0p/SYMPHONY/releases/download/3.5/SYMPHONY-v3.5-android7.apk) |
+| vivo Origin Island | Supported vivo OriginOS devices | [Download APK](https://github.com/smrutiranjandev0p/SYMPHONY/releases/download/3.5/SYMPHONY-v3.5-vivo-origin.apk) |
+| SHA-256 checksums | Verify downloaded release assets | [SHA256SUMS.txt](https://github.com/smrutiranjandev0p/SYMPHONY/releases/download/3.5/SHA256SUMS.txt) |
 
-**Which APK should I choose?** Most users should install Universal. The vivo Origin Island build is a separate package for supported vivo integrations and does not share app data with Universal. Choose Android 7 legacy only for Android 7–9.
+**Which build should I install?** Most users should choose Universal. The vivo Origin Island build uses the separate package ID `com.tencent.qqmusic`, installs as a separate app and does not share data with Universal. It may conflict with the real QQ Music app on devices where that package is already installed. Use Android 7 legacy only on Android 7–9.
 
-Some Liquid Glass/live-blur effects use a translucent acrylic fallback on older Android versions where the same rendering path is unavailable.
+The v3.5 release uses `versionName 3.5` and `versionCode 60`. The standard application ID is `com.symphony.app`.
 
 ## Experience
 
 ### Flow
 - Full-screen, artwork-first music discovery with swipe navigation.
-- Playback controls, track actions and lyrics access.
+- Cross-market chart recommendations alongside the existing discovery experience.
+- Playback controls, queue actions, track actions and lyrics access.
 - Opt-in Party Torch and Light Studio on compatible hardware.
-- Queue-aware auto-advance and live radio continuation discovery.
-- Shared playback state when moving between Home, Flow and Settings.
+- Queue-aware continuation and shared playback state across the app.
 
 ### Home, Statistics and Library
-- **Home:** discovery, recommendations and music entry points; content depends on configured sources, network and account state.
-- **Statistics:** listening summaries, history, tracks, artists, albums and listening rhythm, based on locally available activity and connected scrobble history.
+- **Home:** discovery shelves and music entry points; available content depends on network, source and account state.
+- **Statistics:** listening summaries and history based on locally available activity and supported connected services.
 - **Library:** local songs, downloads, liked tracks, playlists and connected-source collections.
 
-## Features
-
+### Music, playback and connected services
 | Area | Highlights |
 | --- | --- |
-| Music | YouTube Music search, discovery and playback integration; local music browsing and downloads |
-| Stream resolution | InnerTubeX integration with NewPipe/local resolver fallback |
-| Library | Queue, history, liked tracks and playlists |
-| Lyrics | Lyrics and synchronised lyrics when supported by the source |
-| Services | Spotify playlist import and Last.fm scrobbling |
-| Connectivity | Google Cast, Android Auto, media notifications and headset/Bluetooth controls |
-| Audio | Equalizer, AutoEQ, Automix and native C++/Oboe processing path |
-| Personalisation | System/Light/Dark modes, AMOLED and Dynamic Color options |
-| Launcher identity | Purple Glass, Desktop, Pure White and Obsidian Black icon editions |
-| Visual design | Liquid Glass surfaces with platform-aware fallbacks; Floating Navigation Dock |
-| Extras | Home-screen widgets, Android media controls, SYMPHONY Jam and Discord Rich Presence where configured |
+| Music discovery | YouTube Music search and chart-backed discovery where source access is available |
+| Stream resolution | InnerTubeX with NewPipe Extractor and local resolver fallback |
+| Local library | Device audio browsing, queue, favourites and downloads |
+| Lyrics | Lyrics and synchronised lyrics where a compatible provider/source supplies them |
+| Audio | Equalizer, AutoEQ and the app's audio-processing features, subject to device support |
+| Connections | Google Cast, Android Auto, media notifications and headset/Bluetooth controls |
+| Personalisation | System, Light, Dark and AMOLED appearance options, plus launcher icon choices |
+| Social listening | SYMPHONY Jam rooms, participant/chat UI and shared playback events where the Jam service is reachable |
+| Other services | Spotify playlist import, Last.fm scrobbling, Discord Rich Presence and widgets where configured/supported |
 
-Feature availability depends on Android version, device hardware, connected services, account permissions, credentials, network conditions and source-side changes.
+Feature availability depends on Android version, device hardware, installed build variant, connected accounts, credentials, network conditions and changes to third-party services. Online catalogue entries and playback availability are controlled partly by their respective source services.
 
 **Party Torch safety:** Flash behaviour is opt-in, rate-limited and stops when playback pauses or Flow is left. Do not look directly into a flashing light or direct it at another person.
 
-## What's new in v3.1.1
+## What's new in v3.5
 
-- Google Sign-In now provides an explicit Credential Manager fallback when the normal account chooser has no credentials available.
-- The Vivo Origin Island package was validated on the developer's Vivo device after its Firebase Android OAuth client was registered; Google Sign-In was confirmed working.
+- **Startup stability:** Navigation Compose is aligned with the current Compose runtime to address the Vivo startup crash around `SYMPHONYNavHost`.
+- **Updated Android build stack:** Gradle 9.8.1, AGP 9.4.1, Kotlin 2.5.0, KSP 2.3.16, Compose BOM 2026.12.00 and refreshed AndroidX/networking dependencies.
+- **Coordinated version metadata:** Standard and Play Store build variants now use v3.5 / versionCode 60.
+- **Legacy compatibility:** The Android 7 legacy variant is built with minSdk 24; see the release assets for the correct package.
+- **Earlier feature milestones:** See the [full changelog](CHANGELOG.md) for Flow chart discovery, SYMPHONY Jam, account sign-in, profile foundation, playback and distribution changes from previous releases.
 
-## What's new in v3.1
+## Google Play status
 
-- First-party SYMPHONY account foundation with Firebase email/password, Google and Facebook authentication flows, verification/reset handling and a Profile & account screen.
-- Premium login presentation with an aurora outer background, animated audio-spectrum hero, colourful music-note icons and a subtle wordmark shimmer.
-- Safer Facebook SDK startup: Facebook objects are created only after explicit initialization from the sign-in action.
-- Preserve the Google Web OAuth client resource in optimized release builds.
-- Guest access, Restore backup, Offline Downloads and the separate YouTube Music connection remain available.
+The signed **v3.5 / versionCode 60 AAB** has been submitted to Google Play Console Closed Testing. Google review and tester availability are separate from the public GitHub APK release and are not confirmed as approved or publicly available here. Check the [Play Store release checklist](docs/play-store/README.md) for the current submission and testing gates.
 
-## What's new in v3.0
+## Windows Desktop companion
 
-- Flow adds cross-market YouTube Music chart recommendations while preserving the existing screen, swipe behavior, controls, queue and Home shelves.
-- Playback moves to Media3 1.11.1 and its matching FFmpeg decoder, plus updated InnerTubeX and NewPipe stream extraction.
-- FFmpeg remains available on supported 4 KB and 16 KB Android page sizes, with a safe platform-decoder fallback for unsupported sizes.
-- Regional retry handling preserves the requested chart market. Regression tests cover that behavior and decoder page-size gating.
-- Jam connection attempts now have handshake/room-response timeouts, actionable retryable errors and stale-callback protection; the Go Jam v0.1.1 beta backend and its validation workflow are included in the repository.
-
-See the complete [CHANGELOG](CHANGELOG.md).
+A Windows Desktop companion is being developed in [draft PR #53](https://github.com/smrutiranjandev0p/SYMPHONY/pull/53). It is not included in the Android v3.5 APK release and is not yet a public stable Desktop release. The draft's [parity matrix](https://github.com/smrutiranjandev0p/SYMPHONY/blob/desktop-sync-v3.5/DESKTOP-PARITY.md) tracks platform gaps and Windows validation work.
 
 ## Technology
 
@@ -105,22 +95,23 @@ See the complete [CHANGELOG](CHANGELOG.md).
 | --- | --- |
 | Language and UI | Kotlin, Jetpack Compose, Material 3 |
 | Playback | AndroidX Media3 / ExoPlayer |
-| Stream extraction | InnerTubeX integration, NewPipe Extractor, local resolver fallback |
-| Async and DI | Kotlin Coroutines, Flow, Hilt |
-| Persistence | Room, DataStore |
-| Networking | OkHttp, Retrofit, Jsoup |
-| Native audio | C++, JNI, CMake, Google Oboe |
-| Build | Gradle, Android Gradle Plugin, GitHub Actions |
+| Stream extraction | InnerTubeX, NewPipe Extractor and local resolver fallback |
+| Async and dependency injection | Kotlin Coroutines, Flow and Hilt |
+| Persistence | Room and DataStore |
+| Networking | OkHttp, Retrofit, Ktor and Jsoup |
+| Native audio | C++, JNI, CMake and Google Oboe |
+| Build and automation | Gradle, Android Gradle Plugin and GitHub Actions |
 
 ## Build from source
 
 ### Requirements
-- Android Studio
-- JDK 17
-- Android SDK Platform 37
-- Android NDK and CMake versions required by the project
+- Android Studio with a compatible Android Gradle Plugin 9.4.1 installation.
+- JDK 17.
+- Android SDK with compile API 37, minor API level 2 (37.2).
+- Android NDK and CMake versions required by the native audio modules.
+- Git.
 
-The standard app configuration uses Android 10 / API 29 as its minimum SDK. A separate legacy Android 7+ build configuration is also maintained.
+The standard configuration uses minSdk 29 (Android 10). The separate Android 7 legacy build uses minSdk 24. Check the Gradle configuration before changing SDK targets or supported devices.
 
 ### Clone
 ```bash
@@ -147,26 +138,20 @@ Output: `app/build/outputs/apk/debug/`
 ./gradlew testDebugUnitTest
 ```
 
-Release builds require the project's release signing key. Configure signing through the documented Gradle environment variables or local Gradle properties. Never commit keystores, passwords, API tokens or local secret files.
+Release builds require the project's release signing key. Configure signing through the documented Gradle environment variables or local Gradle properties. Never commit keystores, passwords, API tokens, Firebase configuration or other private secrets.
 
-CI success verifies only the automated tasks that ran; it does not replace installation, upgrade and hardware testing on physical devices.
+CI success verifies only the automated tasks that ran; it does not replace installation, upgrade, long-session playback or hardware testing on physical devices.
 
-## Release status and verification
-
-- **Latest published GitHub release:** SYMPHONY v3.1.1, versionName `3.1.1`, versionCode `56`, targetSdk `36`, compileSdk `37`. The [public release](https://github.com/smrutiranjandev0p/SYMPHONY/releases/tag/3.1.1) contains Universal, Universal Uncompressed, vivo Origin Island and Android 7 legacy APKs plus SHA-256 checksums.
-- **Main-branch build:** The standard GitHub APK build remains v3.1.1 / 56. Its GitHub updater and normal manifest are unchanged by the Play Store-only variant.
-- **Play Store candidate:** The next dedicated Play Store build is v3.1.3 / versionCode `58`. It retains the existing Play Store updater and permission split, removes the MediaProjection service/permission only from the Play Store variant, and switches Play Store Music Recognition to microphone input. The standard GitHub APK retains internal playback capture; Google Cast is unchanged. The new AAB must pass main-branch CI and manifest verification before upload.
-- **Google Play:** v3.1.2 / 57 is already in Internal Testing. The next candidate is v3.1.3 / 58. No GitHub workflow submits to Google Play or guarantees approval.
-- **Device testing:** CI does not establish long-session playback, Bluetooth/headset controls, crossfade, USB DAC routing, background playback, 16 KB-page hardware or in-place upgrade/data retention; these require physical-device validation.
 ## Project structure
 
 ```text
 SYMPHONY/
 ├── app/                    # Android application source and resources
-├── audio/                  # USB audio driver module
+├── audio/                  # Native / USB audio module
+├── jam-server/             # SYMPHONY Jam backend
 ├── assets/                 # Branding and showcase artwork
-├── docs/                   # Design and implementation notes
-├── gradle/                 # Gradle wrapper and build configuration
+├── docs/                   # Architecture, release and setup guides
+├── gradle/                 # Version catalog and Gradle wrapper
 ├── .github/workflows/      # CI, APK builds and release automation
 ├── AGENTS.md
 ├── CHANGELOG.md
@@ -177,11 +162,10 @@ SYMPHONY/
 ## Project principles
 
 - Keep the listening experience central.
-- Keep navigation clear and consistent.
 - Prefer reliable playback and honest source/quality reporting.
 - Respect third-party service terms and open-source licences.
 - Keep release signing material and private credentials out of Git.
-- Verify builds before describing a change as shipped.
+- Verify builds and device behaviour before describing a change as shipped.
 
 ## Community
 

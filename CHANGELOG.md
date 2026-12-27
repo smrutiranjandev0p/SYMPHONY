@@ -1,20 +1,21 @@
 # SYMPHONY Changelog
 
-## [3.5] - 2026-12-27 — Coordinated APK and Play Store release candidate
+## [3.5] - 2026-12-27 — Published GitHub release; Play Store Closed Testing submission
 
 ### Runtime stability and compatibility
-- **Startup crash fix:** Align Navigation Compose with the current Compose runtime to address the Vivo startup `NoSuchMethodError` originating in `SYMPHONYNavHost`. The affected candidate was previously installed and opened successfully on the developer's Vivo device; the exact v3.5 build still requires its own cold-launch check.
-- **One version across both channels:** Standard APK and Play Store build variants use `versionName 3.5` and `versionCode 60`. Package ID remains `com.symphony.app`.
-- **Build toolchain:** Gradle 9.8.1, Android Gradle Plugin 9.4.1, Kotlin 2.5.0, KSP 2.3.16 and the matching R8 9.4.24.
+- **Startup stability:** Align Navigation Compose with the current Compose runtime to address the Vivo startup `NoSuchMethodError` originating in `SYMPHONYNavHost`.
+- **One version across channels:** Standard APK and Play Store build variants use `versionName 3.5` and `versionCode 60`. The standard package ID remains `com.symphony.app`; the dedicated vivo Origin Island build uses its separate allowlisted package.
+- **Build toolchain:** Gradle 9.8.1, Android Gradle Plugin 9.4.1, Kotlin 2.5.0, KSP 2.3.16 and R8 9.4.24.
 - **AndroidX and Compose:** Compose BOM 2026.12.00, Core KTX 1.20.0, Activity Compose 1.13.1, Lifecycle 2.11.1, Navigation Compose 2.10.2, Palette 1.1.0 and Glance 1.2.0.
-- **Dependency alignment:** Dagger Hilt 2.61, AndroidX Hilt 1.4.0, Retrofit 3.0.0, OkHttp 5.5.1, Ktor 3.6.3 and NIO desugaring 2.1.5. Firebase, Room, DataStore, NewPipe Extractor, InnerTubeX and Guava remain on their current stable versions already selected by the project.
-- **Media decoder compatibility:** Keep Media3 at 1.11.1 with `io.put:media3-ffmpeg-decoder:1.11.1+2`. Do not mix Media3 1.11.2 with the decoder built against 1.11.1 until a matching 1.11.2 decoder package and device validation are available.
+- **Dependency alignment:** Dagger Hilt 2.61, AndroidX Hilt 1.4.0, Retrofit 3.0.0, OkHttp 5.5.1, Ktor 3.6.3 and NIO desugaring 2.1.5. Firebase, Room, DataStore, NewPipe Extractor, InnerTubeX and Guava use the versions selected in the v3.5 version catalog.
+- **Media decoder compatibility:** Media3 remains at 1.11.1 with its matching `io.put:media3-ffmpeg-decoder:1.11.1+2`. Do not independently upgrade one side of this pair without a matching decoder and validation.
 
-### Distribution
-- **Standard APK:** Retains the existing GitHub distribution, updater and internal-audio recognition behaviour.
-- **Play Store variant:** Keeps the existing Play-delivery manifest restrictions and store-listing update path; Music Recognition remains microphone-based in this variant.
-- **Build targets:** targetSdk 36, compileSdk 37.2. Both APK and signed Play Store AAB must pass CI, signature and merged-manifest checks before release.
-- **Status:** v3.5 remains a release candidate, not a public GitHub or Google Play release. The signed AAB has been submitted to Play Console Closed Testing and is currently in Google review; availability to testers/public users is not confirmed yet. GitHub APK publication remains gated on exact v3.5 device validation.
+### Distribution and verification
+- **GitHub:** v3.5 is published at [GitHub Releases](https://github.com/smrutiranjandev0p/SYMPHONY/releases/tag/3.5) with Universal, Universal Uncompressed, Android 7 legacy and vivo Origin Island APKs plus `SHA256SUMS.txt`.
+- **Build metadata:** `versionName 3.5`, `versionCode 60`, targetSdk 36 and compileSdk 37.2. The standard configuration uses minSdk 29; the Android 7 legacy build uses minSdk 24.
+- **Device/CI evidence:** The v3.5 mainline merge records successful CI for regression tests, APK variants, signing/checksums, the Play Store APK and signed AAB, plus on-device validation of the standard APK and Play Store test APK. Device-specific checks should still be recorded against the exact variant being tested.
+- **Google Play:** The signed v3.5 / 60 AAB has been submitted separately to Play Console Closed Testing. Google review and tester availability are pending; this is not a claim of production publication or Google approval.
+- **Channel differences:** The standard GitHub APK retains its updater and internal-audio Music Recognition path. The Play Store variant uses the store listing for updates and microphone-based Music Recognition, and excludes the MediaProjection service from its merged manifest.
 
 ---
 
