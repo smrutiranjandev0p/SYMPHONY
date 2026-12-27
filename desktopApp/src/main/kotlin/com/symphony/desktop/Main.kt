@@ -108,6 +108,9 @@ private fun SymphonyDesktop() {
     var query by remember { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
     var searchError by remember { mutableStateOf<String?>(null) }
+    var chartTracks by remember { mutableStateOf<List<DesktopTrack>>(emptyList()) }
+    var chartLoading by remember { mutableStateOf(false) }
+    var chartError by remember { mutableStateOf<String?>(null) }
     var lyrics by remember { mutableStateOf<DesktopLyrics?>(null) }
     var lyricsLoading by remember { mutableStateOf(false) }
 
@@ -269,6 +272,28 @@ private fun SymphonyDesktop() {
                 searchError = failure.message ?: "Search failed"
             } finally { searching = false }
         }
+    }
+
+    fun loadRegionalCharts() {
+        if (chartLoading) return
+        chartLoading = true
+        chartError = null
+        scope.launch {
+            try {
+                val found = withContext(Dispatchers.IO) { musicSearch.searchRegionalCharts(preferredMarket = "IN") }
+                chartTracks = found
+                online = (online + found).distinctBy(DesktopTrack::stableId)
+                if (found.isEmpty()) chartError = "No public chart tracks were returned. Refresh later or try Discover search."
+            } catch (failure: Exception) {
+                chartError = failure.message ?: "Regional charts could not be loaded."
+            } finally {
+                chartLoading = false
+            }
+        }
+    }
+
+    LaunchedEffect(page) {
+        if (page == "Home" && chartTracks.isEmpty() && !chartLoading) loadRegionalCharts()
     }
 
     LaunchedEffect(jam) {
@@ -466,6 +491,43 @@ private fun SymphonyDesktop() {
                 }
                 Spacer(Modifier.height(16.dp))
                 when (page) {
+                    "Home" -> {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Column {
+                                Text("DISCOVERY MIX", color = Violet, fontSize = 11.sp, letterSpacing = 2.sp)
+                                Text("Charts from across music markets", fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            Button(onClick = ::loadRegionalCharts, enabled = !chartLoading) {
+                                Text(if (chartLoading) "Refreshing…" else "Refresh charts")
+                            }
+                        }
+                        chartError?.let { Text(it, color = Color(0xFFFF9B9B), fontSize = 12.sp) }
+                        if (chartTracks.isEmpty() && chartLoading) {
+                            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator()
+                            }
+                        } else if (chartTracks.isEmpty()) {
+                            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                Text("Loading global charts…", color = Muted)
+                            }
+                        } else {
+                            Card(Modifier.weight(1f).fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel)) {
+                                LazyColumn(Modifier.fillMaxSize().padding(8.dp)) {
+                                    itemsIndexed(chartTracks, key = { _, track -> track.stableId }) { _, track ->
+                                        TrackRow(
+                                            track,
+                                            track.stableId == currentId,
+                                            track.stableId in favorites,
+                                            { enqueue(track); playTrack(track) },
+                                            { toggleFavorite(track) },
+                                        ) {
+                                            Text("＋", Modifier.clickable { enqueue(track) }.padding(8.dp), color = Violet)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                     "Discover" -> {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.weight(1f), singleLine = true, label = { Text("YouTube Music") }, placeholder = { Text("Songs, artists or albums") })
