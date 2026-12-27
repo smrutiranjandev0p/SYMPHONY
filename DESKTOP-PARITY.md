@@ -40,14 +40,14 @@ The desktop module is pinned against the current Android v3.5 source-of-truth ve
 | Gradle wrapper | 9.8.1 (shared repository wrapper) |
 | JDK | 21 for Windows packaging |
 | Kotlin / Compose compiler plugin | 2.5.0 (aligned with Android main) |
-| Compose Multiplatform | 1.13.0 stable |
+| Compose Multiplatform | 1.13.0 stable; UI / Foundation / Material3 stay on this baseline |
 | Android Gradle Plugin | 9.4.1 for the Android module only |
 | InnerTubeX | 0.14.0 (JVM runtime) |
 | NewPipe Extractor | v0.27.2 |
 | OkHttp | 5.5.1 |
 | Ktor | 3.6.3 |
 | Coroutines | 1.11.0 |
-| Kotlin serialization | 1.13.0 |
+| Compose Material Icons Extended | 1.7.3 (separate published icon pack) |\n| Kotlin serialization | 1.13.0 |
 | JavaCV / FFmpeg | 1.5.14 / 8.1.2-1.5.14 |
 | Windows audio and integration | Java Sound, jnativehook 2.2.2, FFmpeg Windows x64 runtime |
 
