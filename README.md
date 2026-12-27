@@ -1,6 +1,6 @@
 <div align="center">
 
-  <img src="assets/symphony_logo.svg" alt="SYMPHONY" width="160" />
+  <img src="assets/symphony-v1.4-banner.jpg.png" alt="SYMPHONY — artwork-first music player showcase" width="100%" />
 
   # SYMPHONY
 
