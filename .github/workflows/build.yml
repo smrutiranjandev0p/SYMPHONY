@@ -176,17 +176,6 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
         run: ./gradlew assembleRelease --stacktrace
 
-      - name: Verify Android 7 legacy APK compatibility
-        env:
-          ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
-          SYMPHONY_LYRICS_TOKEN: ${{ secrets.SYMPHONY_LYRICS_TOKEN }}
-          SYMPHONY_LYRICS_URL: ${{ secrets.SYMPHONY_LYRICS_URL }}
-          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
-          RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
-          RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease -PminSdk=24 --stacktrace
-
       - name: Stage Final APK
         id: prep_apk
         run: |
@@ -208,8 +197,8 @@ jobs:
           fi
           ls -lh final_apk/
 
-      # Validate the API 24 legacy package in PR CI as well as the Android 10+ release.
-      # Stage the modern APK first so the second Gradle invocation cannot overwrite it.
+      # Build the API 24 legacy APK from a clean release output so Gradle cannot
+      # reuse the Android 10+ APK produced in the previous step.
       - name: Build Android 7.0 Legacy Compatibility APK
         env:
           ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
@@ -219,7 +208,19 @@ jobs:
           RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
           RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease -PminSdk=24 --stacktrace
+        run: |
+          rm -rf app/build/outputs/apk/release/*
+          ./gradlew assembleRelease -PminSdk=24 --stacktrace
+          SDKROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          AAPT=$(find "$SDKROOT/build-tools" -maxdepth 2 -type f -name aapt | sort -V | tail -n1)
+          test -n "$AAPT" || { echo "::error::aapt not found; cannot validate legacy APK minSdk"; exit 1; }
+          APK="app/build/outputs/apk/release/app-release-signed.apk"
+          if [ ! -s "$APK" ]; then APK="app/build/outputs/apk/release/app-release.apk"; fi
+          test -s "$APK" || { echo "::error::Legacy APK was not produced"; exit 1; }
+          MIN_SDK=$("$AAPT" dump badging "$APK" | sed -n "s/.*sdkVersion:'\\([0-9][0-9]*\\)'.*/\\1/p" | head -n1)
+          test "$MIN_SDK" = "24" || { echo "::error::Expected Android 7 API 24 APK, got minSdk=$MIN_SDK"; exit 1; }
+          cmp -s "$APK" "final_apk/SYMPHONY-v${APP_VERSION}-release.apk" && { echo "::error::Legacy APK must not be identical to the Android 10+ APK"; exit 1; }
+          echo "Verified Android 7 legacy APK minSdk=$MIN_SDK."
 
       - name: Stage Android 7.0 Legacy APK
         run: |
