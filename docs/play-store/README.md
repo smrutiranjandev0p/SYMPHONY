@@ -7,7 +7,7 @@ This checklist tracks Google Play publication. The current coordinated release c
 - [x] Package ID: `com.symphony.app` (must remain unchanged after first Play upload)
 - [ ] Standard GitHub APK candidate: `3.5` / versionCode `60`
 - [ ] Play Store candidate: `3.5` / versionCode `60` (separate `playStore` build type; same release metadata as the standard APK)
-- [x] Target SDK: Android 16 / API 36; compileSdk 37
+- [x] Target SDK: Android 16 / API 36; compileSdk 37.2
 - [ ] Build and verify the signed v3.5 / 60 AAB from the release candidate; confirm upload certificate and merged manifest before uploading.
 - [ ] Merge the validated v3.5 release candidate only after APK and Play Store variant CI/device checks pass; the AAB CI artifact is not a Play Console submission.
 - [ ] Enrol in Play App Signing; securely retain the upload keystore and credentials outside source control
