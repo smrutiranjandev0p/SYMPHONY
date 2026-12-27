@@ -30,7 +30,7 @@ class DesktopMusicRepository(
 ) {
     @Volatile private var bootstrap: Bootstrap? = null
     private val chartsMutex = kotlinx.coroutines.sync.Mutex()
-    @Volatile private var regionalChartsCache: Pair<Long, List<DesktopTrack>>? = null
+    @Volatile private var regionalChartsCache: Triple<String, Long, List<DesktopTrack>>? = null
 
     suspend fun search(query: String, limit: Int = 30): List<DesktopTrack> =
         searchInMarket(query, limit, market = "IN")
@@ -45,8 +45,9 @@ class DesktopMusicRepository(
         perMarketLimit: Int = 16,
     ): List<DesktopTrack> = chartsMutex.withLock {
         val now = System.currentTimeMillis()
-        regionalChartsCache?.let { (fetchedAt, tracks) ->
-            if (now - fetchedAt < CHARTS_CACHE_TTL_MS) return@withLock tracks
+        val cacheKey = preferredMarket.uppercase()
+        regionalChartsCache?.let { (cachedMarket, fetchedAt, tracks) ->
+            if (cachedMarket == cacheKey && now - fetchedAt < CHARTS_CACHE_TTL_MS) return@withLock tracks
         }
         val markets = (listOf(preferredMarket) + CROSS_MARKET_REGIONS)
             .map { it.uppercase() }
@@ -61,7 +62,7 @@ class DesktopMusicRepository(
             }.awaitAll()
         }
         val mixed = interleaveDesktopCharts(regionalCharts, perMarketLimit.coerceIn(1, 40))
-        if (mixed.isNotEmpty()) regionalChartsCache = now to mixed
+        if (mixed.isNotEmpty()) regionalChartsCache = Triple(cacheKey, now, mixed)
         mixed
     }
 
