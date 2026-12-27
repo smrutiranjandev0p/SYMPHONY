@@ -178,7 +178,17 @@ jobs:
           RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
           RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease -PminSdk=24 --stacktrace
+        run: |
+          rm -rf app/build/outputs/apk/release/*
+          ./gradlew assembleRelease -PminSdk=24 --stacktrace
+          SDKROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          AAPT=$(find "$SDKROOT/build-tools" -maxdepth 2 -type f -name aapt | sort -V | tail -n1)
+          test -n "$AAPT" || { echo "::error::aapt not found; cannot validate legacy APK minSdk"; exit 1; }
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK" || { echo "::error::Legacy APK was not produced"; exit 1; }
+          MIN_SDK=$("$AAPT" dump badging "$APK" | sed -n "s/.*sdkVersion:'\\([0-9][0-9]*\\)'.*/\\1/p" | head -n1)
+          test "$MIN_SDK" = "24" || { echo "::error::Expected Android 7 API 24 APK, got minSdk=$MIN_SDK"; exit 1; }
+          echo "Verified Android 7 legacy APK minSdk=$MIN_SDK."
 
       - name: Sign Android 7 Legacy APK with Custom Key (Optional)
         if: env.SIGNING_KEY != ''
