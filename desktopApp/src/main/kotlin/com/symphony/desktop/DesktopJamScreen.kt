@@ -50,7 +50,6 @@ fun DesktopJamScreen(
     var chatText by remember { mutableStateOf("") }
     var roomMode by remember { mutableStateOf(store.jamRoomMode) }
     var serverUrl by remember { mutableStateOf(store.jamServerUrl) }
-    var serverUrl by remember { mutableStateOf(store.jamServerUrl) }
     var roomCounts by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var info by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
