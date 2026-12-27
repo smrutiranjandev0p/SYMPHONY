@@ -55,7 +55,8 @@ private fun DesktopTrack.toJamTrack(): TrackInfoPayload = TrackInfoPayload(
 )
 
 private fun TrackInfoPayload.toDesktopTrack(): DesktopTrack? {
-    if (id.isBlank() || source == "local") return null
+    if (id.isBlank()) return null
+    if (source == "local") return java.io.File(id).takeIf { it.isFile }?.let(DesktopTrackMetadata::read)
     return DesktopTrack(
         file = null,
         title = title,
