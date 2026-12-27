@@ -6,8 +6,9 @@ For any UI or visual work, also read [DESIGN.md](DESIGN.md).
 ## 0. App overview
 
 SYMPHONY is an independent native Android music player written in Kotlin and Jetpack
-Compose (`com.symphony.app`). The current release target is `2.5` (Android
-`versionCode 45`); check GitHub Releases and Actions before describing it as published. Its four primary destinations are Flow, Home, Statistics and
+Compose (`com.symphony.app`). The current coordinated release candidate is `v3.5`
+(`versionCode 60` for both standard APK and Play Store variants); check GitHub Releases
+and Actions before describing it as published. Its four primary destinations are Flow, Home, Statistics and
 Library. Alongside YouTube Music browsing and playback, it includes offline
 downloads, local device audio, Spotify playlist imports/Canvas, Last.fm
 scrobbling and statistics, podcasts, Listen Together (`jam`), Discord Rich
@@ -17,7 +18,7 @@ and bit-perfect USB DAC output).
 
 ### Modules and build
 
-- **`:app`** — main Android application (`compileSdk 37`, default `minSdk 29` or
+- **`:app`** — main Android application (`compileSdk 37.2`, default `minSdk 29` or
   `-PminSdk=24`, `targetSdk 36`, JVM 17). Build types: `debug`, `release`
   (R8 + resource shrinking), `rawRelease` (release-signed without shrinking).
   `-PvivoOrigin=true` switches `applicationId` to `com.tencent.qqmusic`.
@@ -35,8 +36,8 @@ and bit-perfect USB DAC output).
 - **Stream resolution:** NewPipe Extractor + local InnerTube API, with
   `innertubex` (`runtimeOnly`, Ktor OkHttp/CIO) invoked via reflection for
   playback resolution.
-- **Playback & native audio:** Media3 ExoPlayer `1.9.0` (OkHttp, HLS, DASH) +
-  Jellyfin `media3-ffmpeg-decoder:1.9.0+1`, `androidx.media:media:1.7.0`
+- **Playback & native audio:** Media3 ExoPlayer `1.11.1` (OkHttp, HLS, DASH) +
+  `io.put:media3-ffmpeg-decoder:1.11.1+2`, `androidx.media:media:1.7.0`
   (`MediaBrowserServiceCompat` / `MediaSessionCompat`), Google Oboe `1.10.0`,
   and C++20 JNI (`app/src/main/cpp/`, 16 KB page-aligned) bundling `libsoxr`
   `0.1.3`, `DspProcessor`, `ParametricEq`, `DirectOutputStream`, and `automix/`.

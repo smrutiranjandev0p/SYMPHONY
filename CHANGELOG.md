@@ -1,5 +1,23 @@
 # SYMPHONY Changelog
 
+## [3.5] - 2026-12-27 — Coordinated APK and Play Store release candidate
+
+### Runtime stability and compatibility
+- **Startup crash fix:** Align Navigation Compose with the current Compose runtime to address the Vivo startup `NoSuchMethodError` originating in `SYMPHONYNavHost`. The affected candidate was previously installed and opened successfully on the developer's Vivo device; the exact v3.5 build still requires its own cold-launch check.
+- **One version across both channels:** Standard APK and Play Store build variants use `versionName 3.5` and `versionCode 60`. Package ID remains `com.symphony.app`.
+- **Build toolchain:** Gradle 9.8.1, Android Gradle Plugin 9.4.1, Kotlin 2.5.0, KSP 2.3.16 and the matching R8 9.4.24.
+- **AndroidX and Compose:** Compose BOM 2026.12.00, Core KTX 1.20.0, Activity Compose 1.13.1, Lifecycle 2.11.1, Navigation Compose 2.10.2, Palette 1.1.0 and Glance 1.2.0.
+- **Dependency alignment:** Dagger Hilt 2.61, AndroidX Hilt 1.4.0, Retrofit 3.0.0, OkHttp 5.5.1, Ktor 3.6.3 and NIO desugaring 2.1.5. Firebase, Room, DataStore, NewPipe Extractor, InnerTubeX and Guava remain on their current stable versions already selected by the project.
+- **Media decoder compatibility:** Keep Media3 at 1.11.1 with `io.put:media3-ffmpeg-decoder:1.11.1+2`. Do not mix Media3 1.11.2 with the decoder built against 1.11.1 until a matching 1.11.2 decoder package and device validation are available.
+
+### Distribution
+- **Standard APK:** Retains the existing GitHub distribution, updater and internal-audio recognition behaviour.
+- **Play Store variant:** Keeps the existing Play-delivery manifest restrictions and store-listing update path; Music Recognition remains microphone-based in this variant.
+- **Build targets:** targetSdk 36, compileSdk 37.2. Both APK and signed Play Store AAB must pass CI, signature and merged-manifest checks before release.
+- **Status:** v3.5 remains a release candidate, not a public GitHub or Google Play release. The signed AAB has been submitted to Play Console Closed Testing and is currently in Google review; availability to testers/public users is not confirmed yet. GitHub APK publication remains gated on exact v3.5 device validation.
+
+---
+
 ## [3.1.3] - 2026-12-26 — Play Store distribution candidate (not a public release)
 
 ### Distribution and policy preparation
