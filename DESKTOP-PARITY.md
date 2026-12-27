@@ -1,0 +1,72 @@
+# SYMPHONY Desktop — Android v3.5 parity matrix
+
+**Source of truth:** Android `main`, SYMPHONY 3.5 / versionCode 60  
+**Android baseline commit:** `2c71ecea1406258d4a229194c429e1086efd36b5`  
+**Desktop integration branch:** `desktop-sync-v3.5`  
+**Windows targets:** Windows 10/11 x64, EXE and MSI
+
+This matrix deliberately distinguishes implemented behavior from a matching feature that still needs a Windows-native port. A green compile is not proof of full product parity.
+
+## Feature matrix
+
+| Android v3.5 area | Windows equivalent | Status |
+| --- | --- | --- |
+| Artwork-first Flow and swipe-led discovery | Compose Desktop Flow with vertical artwork feed, transport, favorite actions, Heartfall and aura | Partial — the platform-native Flow is present; Android's full rhythm analysis, all overlays and motion details still need parity review |
+| Home feed and recommendation shelves | Cross-market public Charts browse and interleaved regional chart list | Partial — charts are being ported; native Home shelves, mood/activity chips, continuation paging, mixes and personalized recommendations remain |
+| Regional chart mixing | Same market-position round-robin and duplicate-video suppression as Android | Implemented in the Desktop data layer and covered by an offline CI assertion; live YouTube market responses still need testing |
+| YouTube Music search | Signed-out WEB_REMIX search | Partial — search works through the desktop pipeline; Android cookie/account session, BotGuard PoToken, SABR/UMP and segmented/range transport are not yet ported |
+| Audio source resolution | InnerTubeX JVM provider first, NewPipe fallback, expiring resolver cache | Partial — current stable main versions are aligned; live extraction on Windows and authenticated playback still need device validation |
+| Local library and favorites | Windows file import, tag/cover art reading, stored library paths and favorites | Partial — core local library exists; watch folders, folder permissions, metadata edits and Android library parity remain |
+| Queue, Now Playing and transport | Shared local/online queue, seek, previous/next, repeat/shuffle, media-key hooks | Partial — core controls are ported; recovery/retry behavior and edge cases need parity tests |
+| SYMPHONY Jam rooms and chat | Shared Android Jam protocol, JVM WebSocket repository, room create/join, participants, chat and remote playback events | In progress — protocol/repository/UI and player event wiring are present; Windows-to-Android live room tests, reconnect tests and full queue/role moderation need verification |
+| Lyrics | LRCLIB lookup with synced line highlighting where available | Partial — Android provider aggregation, TTML variants, translation, word-level karaoke, style controls and source preference remain |
+| Downloads and offline library | Desktop download action for resolved online audio | Partial — current single-file path exists; Android-style queue, resumable transfers, persistent progress, format/codec selection, remux, tags and offline-library integration remain |
+| Sound Lab / DSP | 15-band EQ, bass enhancement, loudness normalization, peak protection and Studio Clarity | Partial — JVM PCM processing works; Android AutoEQ target catalog, full parametric EQ parity, native Oboe/libsoxr behavior, bit-perfect/exclusive USB and device sample-rate negotiation remain |
+| AutoMix | Two-deck crossfade scheduler | Partial — Android acoustic signatures, beat/key analysis, vocal checks, transition planner and deck automation remain |
+| Account sign-in and cloud sync | Windows-native auth adapter planned | Not ported — Firebase email/password, Google OAuth, Facebook login, token/session restore, profile sync and cloud library sync remain |
+| Profile | Windows profile/settings view planned | Not ported — desktop currently stores local preferences only; no authenticated public profile, cloud avatar sync or account details |
+| Backup and restore | Portable backup/restore package planned | Not ported — Android backup validation, migration and restore behavior need a Windows-native design |
+| Statistics | Local play count, last played and track counts | Partial — no Android-level listening history, time totals, streaks, scrobble aggregation or charts yet |
+| Settings and appearance | Local Windows preferences for Flow style, EQ and playback | Partial — language, theme parity, settings search, connected services, permissions and all Android settings groups remain |
+| Connected services and social | Desktop-native service adapters planned | Not ported — Spotify playlist import, Last.fm scrobbling, add-on ecosystem and Discord presence are not yet integrated |
+| Device-specific Android features | Windows equivalents where meaningful | Platform-specific — Android Auto, Cast sender integration, torch hardware and Android widgets are not copied; Windows media transport controls, tray, notifications and startup controls remain |
+
+## Dependency and toolchain baseline
+
+The desktop module is pinned against the current Android v3.5 source-of-truth versions where JVM compatibility permits. Desktop-only libraries are recorded separately rather than forcing Android-specific libraries into the Windows runtime.
+
+| Component | Desktop baseline |
+| --- | --- |
+| Gradle wrapper | 9.8.1 (shared repository wrapper) |
+| JDK | 21 for Windows packaging |
+| Kotlin / Compose compiler plugin | 2.5.0 (aligned with Android main) |
+| Compose Multiplatform | 1.13.0 stable |
+| Android Gradle Plugin | 9.4.1 for the Android module only |
+| InnerTubeX | 0.14.0 (JVM runtime) |
+| NewPipe Extractor | v0.27.2 |
+| OkHttp | 5.5.1 |
+| Ktor | 3.6.3 |
+| Coroutines | 1.11.0 |
+| Kotlin serialization | 1.13.0 |
+| JavaCV / FFmpeg | 1.5.14 / 8.1.2-1.5.14 |
+| Windows audio and integration | Java Sound, jnativehook 2.2.2, FFmpeg Windows x64 runtime |
+
+The AndroidX Compose BOM applies to the Android module; Compose Multiplatform uses its separate stable desktop artifacts. Android SDK-specific dependencies such as Media3, Credential Manager, Firebase Android SDK, Oboe and AndroidX navigation are not added to the Windows module simply to make version numbers look the same.
+
+## Required CI and acceptance gates
+
+- [ ] Android unit/regression workflow remains green with the desktop module included in Gradle settings.
+- [ ] Windows desktop compile succeeds on the current integration branch.
+- [ ] Desktop runtime verifier passes: InnerTubeX runtime construction, NewPipe classpath, resolver fallback/cache, DSP peak ceiling, Jam wire payload round-trip and cross-market chart interleaving.
+- [ ] Windows EXE and MSI packages are generated and uploaded as fresh CI artifacts.
+- [ ] Install MSI on a real Windows 10/11 x64 machine.
+- [ ] Verify local MP3/WAV/AIFF/FLAC playback, tags and artwork.
+- [ ] Verify YouTube Music chart/search/live extraction, play/pause, previous/next, seeking and extended listening.
+- [ ] Verify EQ, crossfade, volume, media keys, app sleep/resume and selected output device.
+- [ ] Verify Jam create/join/chat/leave, Android-to-Windows and Windows-to-Android playback sync, reconnect and role/cooldown behavior.
+- [ ] Verify backup/restore, account and cloud sync after those features are ported.
+- [ ] Complete the remaining feature-matrix items or explicitly agree on platform-specific exclusions before the Desktop preview is described as feature-complete.
+
+## Release policy
+
+Keep the Desktop integration PR in **draft** until Windows CI is green, fresh installers are available, and real Windows device checks pass. Do not merge the Desktop branch into Android `main` as part of this port. A public Desktop release should be a separately versioned preview (for example `SYMPHONY Desktop 0.1 Preview`) with its own changelog, installer checksums, license notices and known-limitations page.
