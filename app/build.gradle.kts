@@ -198,8 +198,12 @@ val ffmpegDecoderAvailable = configuredMinSdk >= 26
 
 android {
     namespace = "com.symphony.app"
-    // Android 17 / API 37.0; CI installs the 37.0 SDK package and aliases it for AGP.
-    compileSdk = 37
+    // Android 17 QPR2 / API 37.2; Compose 1.13.1 requires minor API level 2.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     val localProps = Properties().apply {
         val localPropsFile = rootProject.file("local.properties")
