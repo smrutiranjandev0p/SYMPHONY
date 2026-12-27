@@ -6,6 +6,13 @@ coreKtx = "1.20.0"
 lifecycle = "2.11.1"
 activityCompose = "1.13.1"
 composeBom = "2026.12.00"
+composeMultiplatform = "1.13.0"
+javaCv = "1.5.14"
+ffmpegDesktop = "8.1.2-1.5.14"
+mp3Spi = "1.9.5.4"
+jaudiotagger = "3.0.1"
+json = "20250517"
+jnativehook = "2.2.2"
 navigationCompose = "2.10.2"
 hilt = "2.61"
 hiltNavigationCompose = "1.4.0"
@@ -90,10 +97,26 @@ innertubex = { group = "com.github.MetrolistGroup.innertubex", name = "innertube
 jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" }
 guava = { group = "com.google.guava", name = "guava", version.ref = "guava" }
 
+kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "coroutines" }
+ktor-client-core = { group = "io.ktor", name = "ktor-client-core", version.ref = "ktor" }
+compose-desktop-jvm = { group = "org.jetbrains.compose.desktop", name = "desktop-jvm", version.ref = "composeMultiplatform" }
+compose-ui = { group = "org.jetbrains.compose.ui", name = "ui", version.ref = "composeMultiplatform" }
+compose-foundation = { group = "org.jetbrains.compose.foundation", name = "foundation", version.ref = "composeMultiplatform" }
+compose-material3 = { group = "org.jetbrains.compose.material3", name = "material3", version.ref = "composeMultiplatform" }
+compose-material-icons-extended = { group = "org.jetbrains.compose.material", name = "material-icons-extended", version.ref = "composeMultiplatform" }
+mp3spi = { group = "com.googlecode.soundlibs", name = "mp3spi", version.ref = "mp3Spi" }
+jaudiotagger = { group = "net.jthink", name = "jaudiotagger", version.ref = "jaudiotagger" }
+json = { group = "org.json", name = "json", version.ref = "json" }
+javacv = { group = "org.bytedeco", name = "javacv", version.ref = "javaCv" }
+ffmpeg = { group = "org.bytedeco", name = "ffmpeg", version.ref = "ffmpegDesktop" }
+jnativehook = { group = "com.github.kwhat", name = "jnativehook", version.ref = "jnativehook" }
+
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+jetbrains-compose = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
