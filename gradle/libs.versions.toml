@@ -7,6 +7,7 @@ lifecycle = "2.11.1"
 activityCompose = "1.13.1"
 composeBom = "2026.12.00"
 composeMultiplatform = "1.13.0"
+composeIcons = "1.7.3"
 javaCv = "1.5.14"
 ffmpegDesktop = "8.1.2-1.5.14"
 mp3Spi = "1.9.5.4"
@@ -103,7 +104,7 @@ compose-desktop-jvm = { group = "org.jetbrains.compose.desktop", name = "desktop
 compose-ui = { group = "org.jetbrains.compose.ui", name = "ui", version.ref = "composeMultiplatform" }
 compose-foundation = { group = "org.jetbrains.compose.foundation", name = "foundation", version.ref = "composeMultiplatform" }
 compose-material3 = { group = "org.jetbrains.compose.material3", name = "material3", version.ref = "composeMultiplatform" }
-compose-material-icons-extended = { group = "org.jetbrains.compose.material", name = "material-icons-extended", version.ref = "composeMultiplatform" }
+compose-material-icons-extended = { group = "org.jetbrains.compose.material", name = "material-icons-extended", version.ref = "composeIcons" }
 mp3spi = { group = "com.googlecode.soundlibs", name = "mp3spi", version.ref = "mp3Spi" }
 jaudiotagger = { group = "net.jthink", name = "jaudiotagger", version.ref = "jaudiotagger" }
 json = { group = "org.json", name = "json", version.ref = "json" }
