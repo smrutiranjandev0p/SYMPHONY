@@ -286,13 +286,13 @@ jobs:
           test -n "$APKSIGNER" || { echo "::error::apksigner not found"; exit 1; }
           "$APKSIGNER" verify --print-certs "$APK" > /tmp/playstore-apk-signature.txt
           mkdir -p play-store-apk-output
-          cp "$APK" play-store-apk-output/SYMPHONY-v3.1.3-play-store-test.apk
-          sha256sum play-store-apk-output/SYMPHONY-v3.1.3-play-store-test.apk > play-store-apk-output/SHA256SUMS.txt
+          cp "$APK" play-store-apk-output/SYMPHONY-v3.5-play-store-test.apk
+          sha256sum play-store-apk-output/SYMPHONY-v3.5-play-store-test.apk > play-store-apk-output/SHA256SUMS.txt
 
       - name: Upload Play Store APK test candidate
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: SYMPHONY-v3.1.3-Play-Store-APK
+          name: SYMPHONY-v3.5-Play-Store-APK
           path: play-store-apk-output/*
           if-no-files-found: error
           retention-days: 30
@@ -316,8 +316,8 @@ jobs:
             exit 1
           fi
           mkdir -p play-store-output
-          cp "$AAB" play-store-output/SYMPHONY-v3.1.3-play-store.aab
-          sha256sum play-store-output/SYMPHONY-v3.1.3-play-store.aab > play-store-output/SHA256SUMS.txt
+          cp "$AAB" play-store-output/SYMPHONY-v3.5-play-store.aab
+          sha256sum play-store-output/SYMPHONY-v3.5-play-store.aab > play-store-output/SHA256SUMS.txt
           python3 - <<'PY'
           import zipfile
 
@@ -348,7 +348,7 @@ jobs:
       - name: Upload Play Store AAB candidate
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: SYMPHONY-v3.1.3-Play-Store-AAB
+          name: SYMPHONY-v3.5-Play-Store-AAB
           path: play-store-output/*
           if-no-files-found: error
           retention-days: 30
