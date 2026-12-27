@@ -9,6 +9,18 @@ import java.util.prefs.Preferences
 class DesktopSettingsStore {
     private val prefs = Preferences.userRoot().node("com/symphony/desktop")
 
+    var profileDisplayName: String
+        get() = prefs.get("profileDisplayName", "")
+        set(value) = prefs.put("profileDisplayName", value.trim().take(64))
+
+    var profileEmail: String
+        get() = prefs.get("profileEmail", "")
+        set(value) = prefs.put("profileEmail", value.trim().take(254))
+
+    var profileAvatarPath: String
+        get() = prefs.get("profileAvatarPath", "")
+        set(value) = prefs.put("profileAvatarPath", value.trim())
+
     var jamDisplayName: String
         get() = prefs.get("jamDisplayName", "")
         set(value) = prefs.put("jamDisplayName", value.trim().take(48))

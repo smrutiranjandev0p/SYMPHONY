@@ -433,7 +433,7 @@ private fun SymphonyDesktop() {
                 Column { Text("SYMPHONY", fontWeight = FontWeight.Bold, letterSpacing = 2.sp); Text("WINDOWS", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp) }
             }
             Spacer(Modifier.height(25.dp))
-            listOf("Flow","Now Playing","Home","Discover","Queue","Jam","Lyrics","Downloads","Statistics","Library","Favorites","Sound Lab","Settings").forEach { item ->
+            listOf("Flow","Now Playing","Home","Discover","Queue","Jam","Lyrics","Downloads","Statistics","Library","Favorites","Sound Lab","Profile","Settings").forEach { item ->
                 val selected = page == item
                 Row(
                     Modifier.fillMaxWidth().padding(vertical = 2.dp)
@@ -441,7 +441,7 @@ private fun SymphonyDesktop() {
                         .clickable { page = item }.padding(horizontal = 13.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(when(item) { "Flow" -> "◉"; "Home" -> "⌂"; "Discover" -> "⌕"; "Queue" -> "≡"; "Jam" -> "♬"; "Lyrics" -> "♪"; "Downloads" -> "↓"; "Statistics" -> "▥"; "Favorites" -> "♥"; else -> "♫" }, color = if (selected) Violet else Muted)
+                    Text(when(item) { "Flow" -> "◉"; "Home" -> "⌂"; "Discover" -> "⌕"; "Queue" -> "≡"; "Jam" -> "♬"; "Profile" -> "♙"; "Lyrics" -> "♪"; "Downloads" -> "↓"; "Statistics" -> "▥"; "Favorites" -> "♥"; else -> "♫" }, color = if (selected) Violet else Muted)
                     Spacer(Modifier.width(12.dp))
                     Text(item, color = if (selected) Color.White else Muted, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
                 }
@@ -482,7 +482,7 @@ private fun SymphonyDesktop() {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column {
                         Text(page.uppercase(), color = Violet, fontSize = 11.sp, letterSpacing = 2.sp)
-                        Text(when(page) { "Discover" -> "Find your next favourite."; "Queue" -> "Your listening journey."; "Lyrics" -> "Every word, in time."; "Downloads" -> "Your offline collection."; "Sound Lab" -> "Shape the sound."; "Settings" -> "Make SYMPHONY yours."; "Statistics" -> "Your listening story."; "Now Playing" -> "All the details, one player."; "Jam" -> "Listen together, in sync."; else -> "Your music universe." }, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                        Text(when(page) { "Discover" -> "Find your next favourite."; "Queue" -> "Your listening journey."; "Lyrics" -> "Every word, in time."; "Downloads" -> "Your offline collection."; "Sound Lab" -> "Shape the sound."; "Settings" -> "Make SYMPHONY yours."; "Statistics" -> "Your listening story."; "Now Playing" -> "All the details, one player."; "Jam" -> "Listen together, in sync."; "Profile" -> "Your local listening identity."; else -> "Your music universe." }, fontSize = 27.sp, fontWeight = FontWeight.Bold)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(tracks.size.toString() + " TRACKS", color = Muted, fontSize = 11.sp)
@@ -648,6 +648,10 @@ private fun SymphonyDesktop() {
                     }
                     "Jam" -> DesktopJamScreen(
                         repository = jam,
+                        store = store,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                    )
+                    "Profile" -> DesktopProfileScreen(
                         store = store,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                     )

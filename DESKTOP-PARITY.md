@@ -24,7 +24,7 @@ This matrix deliberately distinguishes implemented behavior from a matching feat
 | Sound Lab / DSP | 15-band EQ, bass enhancement, loudness normalization, peak protection and Studio Clarity | Partial — JVM PCM processing works; Android AutoEQ target catalog, full parametric EQ parity, native Oboe/libsoxr behavior, bit-perfect/exclusive USB and device sample-rate negotiation remain |
 | AutoMix | Two-deck crossfade scheduler | Partial — Android acoustic signatures, beat/key analysis, vocal checks, transition planner and deck automation remain |
 | Account sign-in and cloud sync | Windows-native auth adapter planned | Not ported — Firebase email/password, Google OAuth, Facebook login, token/session restore, profile sync and cloud library sync remain |
-| Profile | Windows profile/settings view planned | Not ported — desktop currently stores local preferences only; no authenticated public profile, cloud avatar sync or account details |
+| Profile | Windows-native on-device display name, contact email and avatar path editor | Partial — local profile editor and persistence are ported; Firebase account sign-in, verified account email and cloud/profile sync remain |
 | Backup and restore | Portable backup/restore package planned | Not ported — Android backup validation, migration and restore behavior need a Windows-native design |
 | Statistics | Local play count, last played and track counts | Partial — no Android-level listening history, time totals, streaks, scrobble aggregation or charts yet |
 | Settings and appearance | Local Windows preferences for Flow style, EQ and playback | Partial — language, theme parity, settings search, connected services, permissions and all Android settings groups remain |

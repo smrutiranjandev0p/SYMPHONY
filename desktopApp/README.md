@@ -25,6 +25,8 @@ Requires JDK 21.
 .\\gradlew.bat :desktopApp:packageExe :desktopApp:packageMsi
 ```
 
+See [DESKTOP-PARITY.md](../DESKTOP-PARITY.md) for the Android v3.5 feature parity matrix and release acceptance checklist.
+
 ## Verification boundaries
 
 The Windows CI workflow compiles the Kotlin app, verifies that the runtime-only InnerTubeX dependency can construct its JVM extractor, checks that the NewPipe YouTube extractor classes are present, runs offline resolver/cache and DSP peak-protection checks, verifies the desktop entry point, and packages EXE/MSI installers.
