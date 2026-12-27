@@ -8,6 +8,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 
 /**
  * Signed-out YouTube Music WEB_REMIX search client.
@@ -25,8 +29,43 @@ class DesktopMusicRepository(
         .build(),
 ) {
     @Volatile private var bootstrap: Bootstrap? = null
+    private val chartsMutex = kotlinx.coroutines.sync.Mutex()
+    @Volatile private var regionalChartsCache: Pair<Long, List<DesktopTrack>>? = null
 
-    suspend fun search(query: String, limit: Int = 30): List<DesktopTrack> {
+    suspend fun search(query: String, limit: Int = 30): List<DesktopTrack> =
+        searchInMarket(query, limit, market = "IN")
+
+    /**
+     * Mirrors Android v3.5's public cross-market chart discovery:
+     * request the native FEmusic_charts browse for each market, then
+     * round-robin the chart positions so one region cannot dominate.
+     */
+    suspend fun searchRegionalCharts(
+        preferredMarket: String = "IN",
+        perMarketLimit: Int = 16,
+    ): List<DesktopTrack> = chartsMutex.withLock {
+        val now = System.currentTimeMillis()
+        regionalChartsCache?.let { (fetchedAt, tracks) ->
+            if (now - fetchedAt < CHARTS_CACHE_TTL_MS) return@withLock tracks
+        }
+        val markets = (listOf(preferredMarket) + CROSS_MARKET_REGIONS)
+            .map { it.uppercase() }
+            .distinct()
+            .take(MAX_CHART_MARKETS)
+        val regionalCharts = coroutineScope {
+            markets.map { market ->
+                async(Dispatchers.IO) {
+                    runCatching { browseChartTracks(market).take(perMarketLimit.coerceIn(1, 40)) }
+                        .getOrDefault(emptyList())
+                }
+            }.awaitAll()
+        }
+        val mixed = interleaveDesktopCharts(regionalCharts, perMarketLimit.coerceIn(1, 40))
+        if (mixed.isNotEmpty()) regionalChartsCache = now to mixed
+        mixed
+    }
+
+    private suspend fun searchInMarket(query: String, limit: Int, market: String): List<DesktopTrack> {
         val normalized = query.trim()
         require(normalized.isNotEmpty()) { "Enter a song, artist or album to search" }
         val config = bootstrap ?: fetchBootstrap().also { bootstrap = it }
@@ -39,7 +78,7 @@ class DesktopMusicRepository(
                         .put("clientName", "WEB_REMIX")
                         .put("clientVersion", config.clientVersion)
                         .put("hl", "en")
-                        .put("gl", "IN"),
+                        .put("gl", market),
                 ),
             )
             .put("query", normalized)
@@ -69,6 +108,47 @@ class DesktopMusicRepository(
             .mapNotNull(::toTrack)
             .distinctBy { it.videoId }
             .take(limit.coerceIn(1, 100))
+            .toList()
+    }
+
+    private fun browseChartTracks(market: String): List<DesktopTrack> {
+        val config = bootstrap ?: fetchBootstrap().also { bootstrap = it }
+        val body = JSONObject()
+            .put(
+                "context",
+                JSONObject().put(
+                    "client",
+                    JSONObject()
+                        .put("clientName", "WEB_REMIX")
+                        .put("clientVersion", config.clientVersion)
+                        .put("hl", "en")
+                        .put("gl", market),
+                ),
+            )
+            .put("browseId", CHARTS_BROWSE_ID)
+            .toString()
+        val request = Request.Builder()
+            .url("https://music.youtube.com/youtubei/v1/browse?key=${config.apiKey}&prettyPrint=false")
+            .post(body.toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .header("User-Agent", config.userAgent)
+            .header("Origin", "https://music.youtube.com")
+            .header("Referer", "https://music.youtube.com/")
+            .header("X-YouTube-Client-Name", "67")
+            .header("X-YouTube-Client-Version", config.clientVersion)
+            .build()
+        val responseText = http.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                if (response.code == 401 || response.code == 403) bootstrap = null
+                throw IOException("YouTube Music charts for $market returned HTTP ${response.code}")
+            }
+            response.body?.string() ?: throw IOException("YouTube Music returned an empty chart response")
+        }
+        val root = JSONObject(responseText)
+        val renderers = mutableListOf<JSONObject>()
+        collectObjects(root, "musicResponsiveListItemRenderer", renderers)
+        return renderers.asSequence()
+            .mapNotNull(::toTrack)
+            .distinctBy { it.videoId }
             .toList()
     }
 
@@ -197,7 +277,29 @@ class DesktopMusicRepository(
     private data class Bootstrap(val apiKey: String, val clientVersion: String, val userAgent: String)
 
     private companion object {
+        const val CHARTS_BROWSE_ID = "FEmusic_charts"
+        const val CHARTS_CACHE_TTL_MS = 10 * 60 * 1_000L
+        const val MAX_CHART_MARKETS = 8
+        val CROSS_MARKET_REGIONS = listOf("IN", "US", "GB", "KR", "JP", "BR", "ID", "MX")
         const val USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
         val VIDEO_ID = Regex("^[A-Za-z0-9_-]{11}$")
+    }
+}
+
+/** Mirrors Android's GlobalChartMixer: one item per market position per round. */
+internal fun interleaveDesktopCharts(
+    regionalCharts: List<List<DesktopTrack>>,
+    perMarketLimit: Int,
+): List<DesktopTrack> {
+    if (perMarketLimit <= 0 || regionalCharts.isEmpty()) return emptyList()
+    val seenVideoIds = mutableSetOf<String>()
+    return buildList {
+        repeat(perMarketLimit) { chartPosition ->
+            regionalCharts.forEach { chart ->
+                chart.getOrNull(chartPosition)
+                    ?.takeIf { !it.videoId.isNullOrBlank() && seenVideoIds.add(it.videoId) }
+                    ?.let(::add)
+            }
+        }
     }
 }
