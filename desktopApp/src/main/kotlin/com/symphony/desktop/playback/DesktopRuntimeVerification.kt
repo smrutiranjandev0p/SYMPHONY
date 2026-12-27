@@ -1,6 +1,15 @@
 package com.symphony.desktop.playback
 
+import com.symphony.desktop.DesktopTrack
+import com.symphony.desktop.jam.JamEnvelope
+import com.symphony.desktop.jam.JamProtocolConstants
+import com.symphony.desktop.jam.PlaybackActionPayload
+import com.symphony.desktop.jam.TrackInfoPayload
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlin.math.abs
 
 /**
@@ -20,9 +29,61 @@ fun main() = runBlocking {
     Class.forName("org.schabi.newpipe.extractor.services.youtube.YoutubeService")
     println("NewPipe YouTube extractor runtime classpath: PASS")
 
+    verifyJamWireContract()
+    verifyCrossMarketChartMix()
     verifyResolverFallbackAndCache()
     verifyDspPeakProtection()
     println("Desktop offline runtime verification: ALL CHECKS PASSED")
+}
+
+private fun verifyJamWireContract() {
+    val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
+    val envelope = JamEnvelope(
+        type = JamProtocolConstants.MSG_PLAYBACK_ACTION,
+        payload = json.encodeToJsonElement(
+            PlaybackActionPayload(
+                action = JamProtocolConstants.ACTION_CHANGE_TRACK,
+                track = TrackInfoPayload(
+                    id = "desktop-jam-video",
+                    title = "Jam protocol smoke test",
+                    artist = "SYMPHONY",
+                    durationMs = 180_000L,
+                    source = "youtube_music",
+                ),
+                positionMs = 12_500L,
+                isPlaying = true,
+                revision = 7L,
+            ),
+        ),
+    )
+    val wire = json.encodeToString(envelope)
+    val decoded = json.decodeFromString<JamEnvelope>(wire)
+    val action = decoded.payload?.let { json.decodeFromJsonElement<PlaybackActionPayload>(it) }
+    check(decoded.type == JamProtocolConstants.MSG_PLAYBACK_ACTION)
+    check(action?.action == JamProtocolConstants.ACTION_CHANGE_TRACK)
+    check(action?.track?.id == "desktop-jam-video")
+    check(action?.positionMs == 12_500L && action.isPlaying && action.revision == 7L)
+    println("Android-compatible SYMPHONY Jam wire payload round-trip: PASS")
+}
+
+private fun verifyCrossMarketChartMix() {
+    fun track(id: String, title: String) = DesktopTrack(
+        file = null,
+        title = title,
+        artist = "Chart artist",
+        album = "Regional charts",
+        artwork = null,
+        videoId = id,
+    )
+    val india = listOf(track("IN-1", "India 1"), track("SHARED", "Shared"), track("IN-3", "India 3"))
+    val us = listOf(track("US-1", "US 1"), track("SHARED", "Shared"), track("US-3", "US 3"))
+    val mixed = interleaveDesktopCharts(listOf(india, us), perMarketLimit = 3)
+    check(mixed.map { it.videoId } == listOf("IN-1", "US-1", "SHARED", "IN-3", "US-3")) {
+        "Regional chart interleaving or duplicate suppression changed: ${mixed.map { it.videoId }}"
+    }
+    check(interleaveDesktopCharts(emptyList(), 8).isEmpty())
+    check(interleaveDesktopCharts(listOf(india), 0).isEmpty())
+    println("Android-compatible regional chart interleaver and duplicate suppression: PASS")
 }
 
 private suspend fun verifyResolverFallbackAndCache() {
