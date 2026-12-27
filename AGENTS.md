@@ -18,7 +18,7 @@ and bit-perfect USB DAC output).
 
 ### Modules and build
 
-- **`:app`** — main Android application (`compileSdk 37`, default `minSdk 29` or
+- **`:app`** — main Android application (`compileSdk 37.2`, default `minSdk 29` or
   `-PminSdk=24`, `targetSdk 36`, JVM 17). Build types: `debug`, `release`
   (R8 + resource shrinking), `rawRelease` (release-signed without shrinking).
   `-PvivoOrigin=true` switches `applicationId` to `com.tencent.qqmusic`.
