@@ -29,8 +29,8 @@ dependencies {
     // FFmpeg-backed Windows decoding for Opus/WebM/AAC and streamed HTTPS sources.
     implementation(libs.javacv)
     implementation(libs.ffmpeg)
-    runtimeOnly(libs.javacpp.windows.x86.64)
-    runtimeOnly(libs.ffmpeg.windows.x86.64)
+    runtimeOnly("org.bytedeco:javacpp:1.5.14:windows-x86_64")
+    runtimeOnly("org.bytedeco:ffmpeg:8.1.2-1.5.14:windows-x86_64")
 
     // Global Windows media-key handling (Play/Pause, Next, Previous).
     implementation(libs.jnativehook)
