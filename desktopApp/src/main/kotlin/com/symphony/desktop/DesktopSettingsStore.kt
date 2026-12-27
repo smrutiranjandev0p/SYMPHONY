@@ -9,6 +9,18 @@ import java.util.prefs.Preferences
 class DesktopSettingsStore {
     private val prefs = Preferences.userRoot().node("com/symphony/desktop")
 
+    var jamDisplayName: String
+        get() = prefs.get("jamDisplayName", "")
+        set(value) = prefs.put("jamDisplayName", value.trim().take(48))
+
+    var jamServerUrl: String
+        get() = prefs.get("jamServerUrl", "wss://symphony-jam-pyqf.onrender.com/ws")
+        set(value) = prefs.put("jamServerUrl", value.trim())
+
+    var jamRoomMode: String
+        get() = prefs.get("jamRoomMode", "collaborative")
+        set(value) = prefs.put("jamRoomMode", value)
+
     var theme: String
         get() = prefs.get("theme", "dark")
         set(value) = prefs.put("theme", value)
