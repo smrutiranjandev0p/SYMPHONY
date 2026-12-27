@@ -1,15 +1,15 @@
 # SYMPHONY — Google Play launch checklist
 
-This checklist tracks Google Play publication. The current coordinated release candidate is SYMPHONY v3.5 with versionCode 60 for both the standard APK and the Play Store variant. The existing Play Store candidates v3.1.2 / 57 and v3.1.3 / 58 are superseded. The v3.5 candidate includes the Compose Navigation startup fix and current stable dependency/toolchain updates. GitHub Actions artifacts are not Play Console releases or submissions. This is not a declaration that the app is already policy-compliant or approved.
+This checklist tracks Google Play publication. The current coordinated release candidate is SYMPHONY v3.5 with versionCode 60 for both the standard APK and the Play Store variant. The existing Play Store candidates v3.1.2 / 57 and v3.1.3 / 58 are superseded. The v3.5 candidate includes the Compose Navigation startup fix and current stable dependency/toolchain updates. GitHub Actions artifacts are not Play Console releases or submissions. The v3.5 signed AAB has now been uploaded to Closed Testing and is in Google review; approval and tester availability are not yet confirmed. This is not a declaration that the app is already policy-compliant or approved.
 
 ## Build configuration
 
 - [x] Package ID: `com.symphony.app` (must remain unchanged after first Play upload)
-- [ ] Standard GitHub APK candidate: `3.5` / versionCode `60`
-- [ ] Play Store candidate: `3.5` / versionCode `60` (separate `playStore` build type; same release metadata as the standard APK)
+- [x] Standard GitHub APK candidate built by CI: `3.5` / versionCode `60`; final Vivo cold-launch test remains pending.
+- [x] Play Store candidate built by CI: `3.5` / versionCode `60` (separate `playStore` build type; same release metadata as the standard APK)
 - [x] Target SDK: Android 16 / API 36; compileSdk 37.2
-- [ ] Build and verify the signed v3.5 / 60 AAB from the release candidate; confirm upload certificate and merged manifest before uploading.
-- [ ] Merge the validated v3.5 release candidate only after APK and Play Store variant CI/device checks pass; the AAB CI artifact is not a Play Console submission.
+- [x] Build and verify the signed v3.5 / 60 AAB; upload certificate and merged manifest checks passed in CI.
+- [ ] Merge the validated v3.5 release candidate only after the exact APK candidates pass cold-launch/device checks; the Play Store AAB is uploaded to Closed Testing and currently in review.
 - [ ] Enrol in Play App Signing; securely retain the upload keystore and credentials outside source control
 - [ ] Verify signing certificate continuity and app bundle contents
 
