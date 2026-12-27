@@ -49,6 +49,7 @@ fun DesktopJamScreen(
     var roomCode by remember { mutableStateOf("") }
     var chatText by remember { mutableStateOf("") }
     var roomMode by remember { mutableStateOf(store.jamRoomMode) }
+    var serverUrl by remember { mutableStateOf(store.jamServerUrl) }
     var roomCounts by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var info by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -75,20 +76,39 @@ fun DesktopJamScreen(
                 Text("Join or create a room", fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(
                     value = displayName,
-                    onValueChange = { displayName = it.take(48); store.jamDisplayName = displayName },
+                    onValueChange = { next -> displayName = next.take(48); store.jamDisplayName = next.trim().take(48) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     label = { Text("Your display name") },
                 )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = serverUrl,
+                        onValueChange = { serverUrl = it },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        label = { Text("Jam WebSocket server") },
+                    )
+                    TextButton(onClick = {
+                        val normalized = serverUrl.trim()
+                        if (normalized.startsWith("wss://") || normalized.startsWith("ws://")) {
+                            store.jamServerUrl = normalized
+                            repository.serverUrl = normalized
+                            info = "Jam server saved."
+                        } else {
+                            info = "Use a secure wss:// server URL."
+                        }
+                    }) { Text("Save server") }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
                         selected = roomMode == "collaborative",
-                        onClick = { roomMode = "collaborative"; store.jamRoomMode = roomMode },
+                        onClick = { roomMode = "collaborative"; store.jamRoomMode = "collaborative" },
                         label = { Text("Collaborative") },
                     )
                     FilterChip(
                         selected = roomMode == "host_only",
-                        onClick = { roomMode = "host_only"; store.jamRoomMode = roomMode },
+                        onClick = { roomMode = "host_only"; store.jamRoomMode = "host_only" },
                         label = { Text("Host controls") },
                     )
                 }
