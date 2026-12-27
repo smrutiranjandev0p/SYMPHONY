@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.jetbrains.compose)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 dependencies {
@@ -14,6 +15,7 @@ dependencies {
     implementation(libs.mp3spi)
     implementation(libs.okhttp.core)
     implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.newpipe.extractor)
     // Embedded tag and cover-art reader used by the Windows Flow/library views.
     implementation(libs.jaudiotagger)
