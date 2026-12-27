@@ -193,10 +193,6 @@ abstract class PrepareNativeBridgeTask : DefaultTask() {
 
 // The optional Media3 FFmpeg decoder declares minSdk 26. Android 7 legacy builds
 // intentionally omit it and use the platform MediaCodec decoder instead.
-// Play Store uploads need a new monotonically increasing versionCode after v3.1.1 / 56.
-val isPlayStoreBuild = gradle.startParameter.taskNames.any {
-    it.contains("PlayStore", ignoreCase = true)
-}
 val configuredMinSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 29
 val ffmpegDecoderAvailable = configuredMinSdk >= 26
 
@@ -266,8 +262,8 @@ android {
         minSdk = configuredMinSdk
         buildConfigField("boolean", "FFMPEG_DECODER_AVAILABLE", ffmpegDecoderAvailable.toString())
         targetSdk = 36
-        versionCode = if (isPlayStoreBuild) 58 else 56
-        versionName = if (isPlayStoreBuild) "3.1.3" else "3.1.1"
+        versionCode = 60
+        versionName = "3.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resValue("string", "facebook_app_id", facebookAppId)
         resValue("string", "facebook_client_token", facebookClientToken)
@@ -487,8 +483,8 @@ dependencies {
     // Home-screen "Now Playing" widget (Glance — Compose-style APIs over
     // RemoteViews), driven by the same MediaController access the local
     // scrobbler (MediaScrobbleListenerService) already holds.
-    implementation("androidx.glance:glance-appwidget:1.1.1")
-    implementation("androidx.glance:glance-material3:1.1.1")
+    implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.glance.material3)
 
     // Required even in a Compose-only app: Theme.Material3.DayNight.NoActionBar
     // (used as the AndroidManifest/splash theme parent in themes.xml) is an XML
@@ -508,12 +504,6 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
-    // Keep the working sideload release on its existing AndroidX versions.
-    // The closed-track Play Store variant needs Navigation 2.10.2 + Lifecycle 2.10.0.
-    add("playStoreImplementation", libs.androidx.navigation.compose.playstore)
-    add("playStoreImplementation", libs.androidx.lifecycle.runtime.ktx.playstore)
-    add("playStoreImplementation", libs.androidx.lifecycle.viewmodel.compose.playstore)
-    add("playStoreImplementation", libs.androidx.lifecycle.runtime.compose.playstore)
     debugImplementation(libs.androidx.ui.tooling)
 
     implementation(libs.hilt.android)
@@ -576,7 +566,7 @@ dependencies {
     }
 
     // NIO also backports NewPipe's URL encoder/decoder overloads below API 33.
-    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.0.4")
+    coreLibraryDesugaring(libs.desugar.jdk.libs.nio)
 
     // Low-latency native output. Version 1.10 remains API-compatible with the
     // requested Oboe 1.8+ baseline and exposes its CMake target through Prefab.
@@ -592,8 +582,8 @@ dependencies {
     // InnerTubeX cipher-context fetches use Ktor's OkHttp engine so TLS follows
     // the same Android trust path as the app's working OkHttp requests. CIO
     // remains a fallback; the Android engine closed streams on cancellation.
-    runtimeOnly("io.ktor:ktor-client-okhttp:3.6.2")
-    runtimeOnly("io.ktor:ktor-client-cio:3.6.2")
+    runtimeOnly(libs.ktor.client.okhttp)
+    runtimeOnly(libs.ktor.client.cio)
 
     // Unit Testing dependencies
     testImplementation("junit:junit:4.13.2")
