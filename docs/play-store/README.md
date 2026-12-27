@@ -1,15 +1,15 @@
 # SYMPHONY — Google Play launch checklist
 
-This checklist tracks preparation for the first Google Play publication. The latest published GitHub APK release and current standard build are v3.1.1 (versionCode 56). A Play Store distribution candidate v3.1.2 (versionCode 57) has already been uploaded to Internal Testing. It is superseded by the new v3.1.3 (versionCode 58) candidate, which removes MediaProjection from the Play Store variant while preserving the GitHub APK implementation. GitHub Actions artifacts are not the same as Play Console releases. This is not a declaration that the app is already policy-compliant or approved.
+This checklist tracks Google Play publication. The current coordinated release candidate is SYMPHONY v3.5 with versionCode 60 for both the standard APK and the Play Store variant. The existing Play Store candidates v3.1.2 / 57 and v3.1.3 / 58 are superseded. The v3.5 candidate includes the Compose Navigation startup fix and current stable dependency/toolchain updates. GitHub Actions artifacts are not Play Console releases or submissions. This is not a declaration that the app is already policy-compliant or approved.
 
 ## Build configuration
 
 - [x] Package ID: `com.symphony.app` (must remain unchanged after first Play upload)
-- [x] Standard GitHub APK version: `3.1.1` / versionCode `56`
-- [ ] Next Play Store candidate: `3.1.3` / versionCode `58` (separate `playStore` build type); v3.1.2 / 57 is already uploaded to Internal Testing
+- [ ] Standard GitHub APK candidate: `3.5` / versionCode `60`
+- [ ] Play Store candidate: `3.5` / versionCode `60` (separate `playStore` build type; same release metadata as the standard APK)
 - [x] Target SDK: Android 16 / API 36; compileSdk 37
-- [ ] Build and verify signed v3.1.3 / 58 AAB from `main`; confirm upload certificate and merged manifest before uploading.
-- [ ] Merge the v3.1.3 Play Store-only MediaProjection update after CI passes, then build and verify its main-branch AAB; CI artifact upload is not a Play Console submission.
+- [ ] Build and verify the signed v3.5 / 60 AAB from the release candidate; confirm upload certificate and merged manifest before uploading.
+- [ ] Merge the validated v3.5 release candidate only after APK and Play Store variant CI/device checks pass; the AAB CI artifact is not a Play Console submission.
 - [ ] Enrol in Play App Signing; securely retain the upload keystore and credentials outside source control
 - [ ] Verify signing certificate continuity and app bundle contents
 
@@ -36,7 +36,7 @@ This checklist tracks preparation for the first Google Play publication. The lat
 - [ ] Complete content rating questionnaire
 - [ ] Set target audience and age group accurately
 - [ ] Complete app access instructions; provide reviewer access only if gated features require it
-- [ ] Complete the Advertising ID declaration based on the final merged manifest and a complete SDK/data-use audit. The current v3.1.3 Play Store candidate removes `com.google.android.gms.permission.AD_ID`; do not infer every ads/data-safety answer from permission removal alone.
+- [ ] Complete the Advertising ID declaration based on the final merged manifest and a complete SDK/data-use audit. The v3.5 Play Store candidate removes `com.google.android.gms.permission.AD_ID`; do not infer every ads/data-safety answer from permission removal alone.
 - [x] Remove `REQUEST_INSTALL_PACKAGES` from the Play Store variant. The GitHub APK distribution retains its own updater; the Play Store build opens its official listing for updates.
 - [ ] Review all remaining sensitive permissions and justify core functionality
 - [ ] Complete foreground service declarations and provide reviewer material:
@@ -69,8 +69,8 @@ This checklist tracks preparation for the first Google Play publication. The lat
 
 - PR #48: [policy-compliant distribution build](https://github.com/smrutiranjandev0p/SYMPHONY/pull/48).
 - PR CI: [#51823195653 — success](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51823195653). The run passed playback/download/scrobbler regression tests, all standard APK builds, signer verification, Play Store AAB build and merged-manifest checks.
-- The next AAB should be `SYMPHONY-v3.1.3-Main-Online-AAB`, built from `main` after the Play Store-only MediaProjection changes pass CI.
-- v3.1.2 / 57 is already in Internal Testing. Upload v3.1.3 / 58 as a new release after its AAB is built and verified.
+- The v3.5 AAB should be built from the validated v3.5 source with the existing upload certificate; confirm the artifact and manifest before uploading to Internal Testing.
+- Existing v3.1.2 / 57 is already in Internal Testing; v3.5 / 60 is the next candidate. Upload it only after the exact Play Store variant passes CI and Vivo cold-launch testing.
 
 ## Important
 
