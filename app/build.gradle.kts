@@ -508,6 +508,12 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
+    // Keep the working sideload release on its existing AndroidX versions.
+    // The closed-track Play Store variant needs Navigation 2.10.2 + Lifecycle 2.10.0.
+    add("playStoreImplementation", libs.androidx.navigation.compose.playstore)
+    add("playStoreImplementation", libs.androidx.lifecycle.runtime.ktx.playstore)
+    add("playStoreImplementation", libs.androidx.lifecycle.viewmodel.compose.playstore)
+    add("playStoreImplementation", libs.androidx.lifecycle.runtime.compose.playstore)
     debugImplementation(libs.androidx.ui.tooling)
 
     implementation(libs.hilt.android)
