@@ -13,8 +13,8 @@
 ### Distribution
 - **Standard APK:** Retains the existing GitHub distribution, updater and internal-audio recognition behaviour.
 - **Play Store variant:** Keeps the existing Play-delivery manifest restrictions and store-listing update path; Music Recognition remains microphone-based in this variant.
-- **Build targets:** targetSdk 36, compileSdk 37. Both APK and signed Play Store AAB must pass CI, signature and merged-manifest checks before release.
-- **Status:** v3.5 is a release candidate, not yet a published GitHub release or a Play Console submission. A GitHub Actions AAB artifact is not an upload to Google Play; closed-testing upload and review remain separate steps.
+- **Build targets:** targetSdk 36, compileSdk 37.2. Both APK and signed Play Store AAB must pass CI, signature and merged-manifest checks before release.
+- **Status:** v3.5 remains a release candidate, not a public GitHub or Google Play release. The signed AAB has been submitted to Play Console Closed Testing and is currently in Google review; availability to testers/public users is not confirmed yet. GitHub APK publication remains gated on exact v3.5 device validation.
 
 ---
 
