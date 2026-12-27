@@ -322,9 +322,11 @@ private fun SymphonyDesktop() {
                 }
                 is RemotePlaybackEvent.FullSync -> {
                     val playback = event.playback
-                    playback.currentTrack?.let {
-                        applyRemoteJamTrack(it, playback.positionMs, playback.isPlaying)
-                    } ?: if (!playback.isPlaying) player.pause()
+                    if (playback.currentTrack != null) {
+                        applyRemoteJamTrack(playback.currentTrack, playback.positionMs, playback.isPlaying)
+                    } else if (!playback.isPlaying) {
+                        player.pause()
+                    }
                 }
             }
         }
