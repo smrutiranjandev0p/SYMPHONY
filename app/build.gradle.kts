@@ -266,8 +266,8 @@ android {
         minSdk = configuredMinSdk
         buildConfigField("boolean", "FFMPEG_DECODER_AVAILABLE", ffmpegDecoderAvailable.toString())
         targetSdk = 36
-        versionCode = 60
-        versionName = "3.5"
+        versionCode = 63
+        versionName = "3.5.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resValue("string", "facebook_app_id", facebookAppId)
         resValue("string", "facebook_client_token", facebookClientToken)
@@ -417,7 +417,8 @@ android {
             // Resolve this app-only build type against its release library variant.
             matchingFallbacks += listOf("release")
             isMinifyEnabled = true
-            isShrinkResources = true
+            // Keep resources intact: v3.5.1 (no R8) and v3.5.2 (R8 on) both pass Vivo startup only when resource shrinking is off.
+            isShrinkResources = false
             signingConfig = signingConfigs.getByName("release_config")
             buildConfigField("boolean", "PLAY_STORE_DISTRIBUTION", "true")
         }
