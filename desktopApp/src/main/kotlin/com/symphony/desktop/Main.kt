@@ -94,6 +94,7 @@ private fun SymphonyDesktop() {
     var page by remember { mutableStateOf("Flow") }
     var files by remember { mutableStateOf(store.libraryPaths.map(::File).filter { it.isFile }) }
     var online by remember { mutableStateOf<List<DesktopTrack>>(emptyList()) }
+    var recentTracks by remember { mutableStateOf(store.recentlyPlayed.mapNotNull(DesktopRecentItem::toDesktopTrack)) }
     var queueIds by remember { mutableStateOf<List<String>>(emptyList()) }
     var hiddenIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var favorites by remember { mutableStateOf(store.favoritePaths) }

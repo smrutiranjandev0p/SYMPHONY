@@ -99,7 +99,7 @@ class DesktopAutoMixPlanner {
         val grabber = FFmpegFrameGrabber(file)
         return try {
             grabber.audioChannels = 1
-            grabber.audioSampleRate = TARGET_SAMPLE_RATE
+            grabber.setSampleRate(TARGET_SAMPLE_RATE)
             grabber.sampleFormat = AV_SAMPLE_FMT_S16
             grabber.start()
             val sampleRate = grabber.sampleRate.takeIf { it > 0 } ?: TARGET_SAMPLE_RATE
@@ -167,6 +167,7 @@ class DesktopAutoMixPlanner {
         private const val WINDOW_SECONDS = 30
         private const val WINDOW_MS = WINDOW_SECONDS * 1_000L
         private const val MIN_ANALYSIS_MS = 6_000L
+        private const val MIN_ANALYSIS_SECONDS = 6
         private const val MIN_GRID_CONFIDENCE = 0.55f
         private const val MIN_BAR_CONFIDENCE = 0.2f
         private const val MIN_HARMONIC_SCORE = 0.7f
