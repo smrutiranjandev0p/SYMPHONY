@@ -12,24 +12,24 @@ This matrix deliberately distinguishes implemented behavior from a matching feat
 | Android v3.5 area | Windows equivalent | Status |
 | --- | --- | --- |
 | Artwork-first Flow and swipe-led discovery | Compose Desktop Flow with vertical artwork feed, transport, favorite actions, Heartfall and aura | Partial — the platform-native Flow is present; Android's full rhythm analysis, all overlays and motion details still need parity review |
-| Home feed and recommendation shelves | Cross-market public Charts browse and interleaved regional chart list | Partial — charts are being ported; native Home shelves, mood/activity chips, continuation paging, mixes and personalized recommendations remain |
+| Home feed and recommendation shelves | Local Continue Listening and Favorites shelves plus cross-market public Charts shelf | Partial — local play history/favorites and refreshable chart shelves are implemented and backed up; Android cloud-personalized recommendations, mood/activity chips, mixes and continuation paging remain |
 | Regional chart mixing | Same market-position round-robin and duplicate-video suppression as Android | Implemented in the Desktop data layer and covered by an offline CI assertion; live YouTube market responses still need testing |
 | YouTube Music search | Signed-out WEB_REMIX search | Partial — search works through the desktop pipeline; Android cookie/account session, BotGuard PoToken, SABR/UMP and segmented/range transport are not yet ported |
 | Audio source resolution | InnerTubeX JVM provider first, NewPipe fallback, expiring resolver cache | Partial — current stable main versions are aligned; live extraction on Windows and authenticated playback still need device validation |
 | Local library and favorites | Windows file import, tag/cover art reading, stored library paths and favorites | Partial — core local library exists; watch folders, folder permissions, metadata edits and Android library parity remain |
 | Queue, Now Playing and transport | Shared local/online queue, seek, previous/next, repeat/shuffle, media-key hooks | Partial — core controls are ported; recovery/retry behavior and edge cases need parity tests |
 | SYMPHONY Jam rooms and chat | Shared Android Jam protocol, JVM WebSocket repository, room create/join, participants, chat and remote playback events | In progress — protocol/repository/UI and player event wiring are present; Windows-to-Android live room tests, reconnect tests and full queue/role moderation need verification |
-| Lyrics | LRCLIB lookup with synced line highlighting where available | Partial — Android provider aggregation, TTML variants, translation, word-level karaoke, style controls and source preference remain |
-| Downloads and offline library | Desktop download action for resolved online audio | Partial — current single-file path exists; Android-style queue, resumable transfers, persistent progress, format/codec selection, remux, tags and offline-library integration remain |
+| Lyrics | LRCLIB exact/search, Lyrics.ovh plain-text fallback, LRC offset/repeated-timestamp parsing, secure TTML line/word timing | Partial — provider fan-out and line/word-synced parsing are ported with offline fixtures; translation, additional providers, user-selectable provider priority and full karaoke styling remain |
+| Downloads and offline library | Persistent Desktop queue, `.part` resume files, HTTP Range validation, re-resolved stream URLs, progress/status/resume/remove UI | Partial — resumable single-stream downloads and queue persistence are implemented; format/codec selection, remux/tagging, batch queue scheduling and post-download metadata remain |
 | Sound Lab / DSP | 15-band EQ, bass enhancement, loudness normalization, peak protection and Studio Clarity | Partial — JVM PCM processing works; Android AutoEQ target catalog, full parametric EQ parity, native Oboe/libsoxr behavior, bit-perfect/exclusive USB and device sample-rate negotiation remain |
-| AutoMix | Two-deck crossfade scheduler | Partial — Android acoustic signatures, beat/key analysis, vocal checks, transition planner and deck automation remain |
+| AutoMix | Shared Android pure-Kotlin beat/key analyzer, FFmpeg local-file PCM analysis, Camelot compatibility, phrase cue points and cue-aware two-deck crossfade | Partial — local-file beat-grid analysis and conservative phrase-aware cue planning are implemented; vocal-span checks, tempo-stretch, automated bass swap/EQ curves and online-stream analysis remain |
 | Account sign-in and cloud sync | Windows-native auth adapter planned | Not ported — Firebase email/password, Google OAuth, Facebook login, token/session restore, profile sync and cloud library sync remain |
 | Profile | Windows-native on-device display name, contact email and avatar path editor | Partial — local profile editor and persistence are ported; Firebase account sign-in, verified account email and cloud/profile sync remain |
-| Backup and restore | Portable backup/restore package planned | Not ported — Android backup validation, migration and restore behavior need a Windows-native design |
+| Backup and restore | Versioned `.symphony-backup` archive with validated atomic export/import, profile/Flow/EQ/Jam settings, library paths, favorites and recent history | Implemented in code — media files and credentials are intentionally excluded; round-trip and malformed archive tests must pass Windows CI and be verified on a Windows install |
 | Statistics | Local play count, last played and track counts | Partial — no Android-level listening history, time totals, streaks, scrobble aggregation or charts yet |
 | Settings and appearance | Local Windows preferences for Flow style, EQ and playback | Partial — language, theme parity, settings search, connected services, permissions and all Android settings groups remain |
 | Connected services and social | Desktop-native service adapters planned | Not ported — Spotify playlist import, Last.fm scrobbling, add-on ecosystem and Discord presence are not yet integrated |
-| Device-specific Android features | Windows equivalents where meaningful | Platform-specific — Android Auto, Cast sender integration, torch hardware and Android widgets are not copied; Windows media transport controls, tray, notifications and startup controls remain |
+| Device-specific Android features | Global Windows play/pause/next/previous keyboard/media-key hooks via jnativehook | Partial — global media-key hook exists; Windows SMTC session metadata/transport, system tray, toast notifications and startup controls remain |
 
 ## Dependency and toolchain baseline
 
@@ -57,14 +57,14 @@ The AndroidX Compose BOM applies to the Android module; Compose Multiplatform us
 
 - [ ] Android unit/regression workflow remains green with the desktop module included in Gradle settings.
 - [ ] Windows desktop compile succeeds on the current integration branch.
-- [ ] Desktop runtime verifier passes: InnerTubeX runtime construction, NewPipe classpath, resolver fallback/cache, DSP peak ceiling, Jam wire payload round-trip and cross-market chart interleaving.
+- [ ] Desktop runtime verifier passes: InnerTubeX runtime construction, NewPipe classpath, resolver fallback/cache, DSP peak ceiling, Jam wire payload round-trip, cross-market chart interleaving, backup export/restore, LRC/TTML parser fixtures, download Range validation and synthetic beat-grid analysis.
 - [ ] Windows EXE and MSI packages are generated and uploaded as fresh CI artifacts.
 - [ ] Install MSI on a real Windows 10/11 x64 machine.
 - [ ] Verify local MP3/WAV/AIFF/FLAC playback, tags and artwork.
 - [ ] Verify YouTube Music chart/search/live extraction, play/pause, previous/next, seeking and extended listening.
 - [ ] Verify EQ, crossfade, volume, media keys, app sleep/resume and selected output device.
 - [ ] Verify Jam create/join/chat/leave, Android-to-Windows and Windows-to-Android playback sync, reconnect and role/cooldown behavior.
-- [ ] Verify backup/restore, account and cloud sync after those features are ported.
+- [ ] Verify backup/restore on a Windows install, including restore into a fresh Windows profile and missing-file relinking. Account and cloud sync remain gated on the secure auth implementation.
 - [ ] Complete the remaining feature-matrix items or explicitly agree on platform-specific exclusions before the Desktop preview is described as feature-complete.
 
 ## Release policy
