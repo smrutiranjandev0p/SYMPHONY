@@ -7,6 +7,9 @@ import com.symphony.desktop.jam.JamProtocolConstants
 import com.symphony.desktop.jam.PlaybackActionPayload
 import com.symphony.desktop.jam.TrackInfoPayload
 import kotlinx.coroutines.runBlocking
+import java.io.File
+import java.util.UUID
+import java.util.prefs.Preferences
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromJsonElement
@@ -33,8 +36,56 @@ fun main() = runBlocking {
     verifyJamWireContract()
     verifyCrossMarketChartMix()
     verifyResolverFallbackAndCache()
+    verifyDownloadRangeParsing()
+    verifyDesktopBackupRoundTrip()
     verifyDspPeakProtection()
     println("Desktop offline runtime verification: ALL CHECKS PASSED")
+}
+
+private fun verifyDownloadRangeParsing() {
+    check(DesktopDownloadManager.parseContentRangeStart("bytes 128-255/1024") == 128L)
+    check(DesktopDownloadManager.parseContentRangeTotal("bytes 128-255/1024") == 1_024L)
+    check(DesktopDownloadManager.parseContentRangeTotal("bytes 128-255/*") == null)
+    check(DesktopDownloadManager.parseUnsatisfiedContentRange("bytes */1024") == 1_024L)
+    check(DesktopDownloadManager.parseContentRangeStart("invalid") == null)
+    println("Resumable download Content-Range validation: PASS")
+}
+
+private fun verifyDesktopBackupRoundTrip() {
+    val id = "symphony-desktop-backup-test-" + UUID.randomUUID()
+    val preferences = Preferences.userRoot().node(id)
+    val folder = File(System.getProperty("java.io.tmpdir"), id).apply { mkdirs() }
+    val store = DesktopSettingsStore(preferences)
+    try {
+        store.profileDisplayName = "Desktop Backup Test"
+        store.profileEmail = "desktop@example.invalid"
+        store.jamDisplayName = "Test listener"
+        store.jamServerUrl = "wss://example.invalid/ws"
+        store.volume = 0.42f
+        store.shuffle = true
+        store.repeatMode = "all"
+        store.equalizerEnabled = true
+        store.equalizerGainsDb = FloatArray(15) { (it - 7).toFloat() }
+        store.libraryPaths = listOf("C:/Music/one.flac", "C:/Music/two.mp3")
+        store.favoritePaths = setOf("C:/Music/one.flac")
+        store.incrementPlayCount("C:/Music/one.flac")
+
+        val target = File(folder, "roundtrip.symphony-backup")
+        DesktopBackupManager().export(store, target)
+        val restored = DesktopBackupManager().restore(target)
+        check(restored.profileDisplayName == "Desktop Backup Test")
+        check(restored.profileEmail == "desktop@example.invalid")
+        check(restored.jamServerUrl == "wss://example.invalid/ws")
+        check(restored.volume in 0.419f..0.421f)
+        check(restored.shuffle && restored.repeatMode == "all" && restored.equalizerEnabled)
+        check(restored.equalizerGainsDb.size == 15)
+        check(restored.libraryPaths.size == 2 && restored.favoritePaths == listOf("C:/Music/one.flac"))
+        check(restored.totalPlays == 1)
+        println("Validated Desktop backup export/restore round-trip: PASS")
+    } finally {
+        runCatching { preferences.removeNode() }
+        folder.deleteRecursively()
+    }
 }
 
 private fun verifyJamWireContract() {

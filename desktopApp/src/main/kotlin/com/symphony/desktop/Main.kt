@@ -87,6 +87,7 @@ private fun SymphonyDesktop() {
     val lyricsSearch = remember { DesktopLyricsRepository() }
     val downloads = remember { DesktopDownloadManager() }
     val jam = remember { DesktopJamRepository(store) }
+    var downloadRecords by remember { mutableStateOf(downloads.records()) }
 
     var page by remember { mutableStateOf("Flow") }
     var files by remember { mutableStateOf(store.libraryPaths.map(::File).filter { it.isFile }) }
@@ -353,11 +354,35 @@ private fun SymphonyDesktop() {
             scope.launch {
                 infoText = "Downloading " + track.title + "…"
                 try {
-                    val saved = downloads.download(track, sources, target)
+                    val saved = downloads.download(track, sources, target) {
+                        scope.launch { downloadRecords = downloads.records() }
+                    }
                     files = (files + saved).distinctBy(File::getAbsolutePath)
                     store.libraryPaths = files.map(File::getAbsolutePath)
+                    downloadRecords = downloads.records()
                     infoText = "Saved " + saved.name
-                } catch (failure: Exception) { infoText = failure.message ?: "Download failed" }
+                } catch (failure: Exception) {
+                    downloadRecords = downloads.records()
+                    infoText = failure.message ?: "Download failed"
+                }
+            }
+        }
+    }
+
+    fun resumeDownload(record: DesktopDownloadRecord) {
+        scope.launch {
+            infoText = "Resuming " + record.title + "…"
+            try {
+                val saved = downloads.resume(record.id, sources) {
+                    scope.launch { downloadRecords = downloads.records() }
+                }
+                files = (files + saved).distinctBy(File::getAbsolutePath)
+                store.libraryPaths = files.map(File::getAbsolutePath)
+                downloadRecords = downloads.records()
+                infoText = "Saved " + saved.name
+            } catch (failure: Exception) {
+                downloadRecords = downloads.records()
+                infoText = failure.message ?: "Resume failed"
             }
         }
     }
@@ -608,11 +633,52 @@ private fun SymphonyDesktop() {
                     }
                     "Downloads" -> {
                         Card(Modifier.weight(1f).fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel)) {
-                            Column(Modifier.fillMaxSize().padding(28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                Text("Download online audio", fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                                Text(currentTrack?.title ?: "Nothing selected", color = Muted)
-                                Button(onClick = { currentTrack?.let(::downloadTrack) }, enabled = currentTrack?.isOnline == true) { Text("↓ Download current track") }
-                                infoText?.let { Text(it, color = Muted) }
+                            Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Column {
+                                        Text("OFFLINE DOWNLOADS", color = Violet, fontSize = 11.sp, letterSpacing = 2.sp)
+                                        Text("Resumable download queue", fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                    Button(onClick = { currentTrack?.let(::downloadTrack) }, enabled = currentTrack?.isOnline == true) {
+                                        Text("＋ Download current")
+                                    }
+                                }
+                                infoText?.let { Text(it, color = Muted, fontSize = 12.sp) }
+                                if (downloadRecords.isEmpty()) {
+                                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                        Text("Your offline queue is empty.", color = Muted)
+                                    }
+                                } else {
+                                    LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        itemsIndexed(downloadRecords, key = { _, record -> record.id }) { _, record ->
+                                            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF1D2231))) {
+                                                Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                                        Text(record.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                        Text(record.artist, color = Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                        Text(
+                                                            record.progress?.let { value ->
+                                                                record.status.uppercase() + " · " + (value * 100f).toInt() + "% · " + record.bytesDownloaded + " bytes"
+                                                            } ?: (record.status.uppercase() + " · " + record.bytesDownloaded + " bytes"),
+                                                            color = Muted,
+                                                            fontSize = 10.sp,
+                                                        )
+                                                        record.errorMessage?.let { Text(it, color = Color(0xFFFFB4AB), fontSize = 10.sp) }
+                                                    }
+                                                    if (record.status != DesktopDownloadRecord.STATUS_COMPLETED) {
+                                                        TextButton(onClick = { resumeDownload(record) }) { Text("Resume") }
+                                                    } else {
+                                                        Text("✓", color = Color(0xFF9BD6B2), modifier = Modifier.padding(horizontal = 10.dp))
+                                                    }
+                                                    TextButton(onClick = {
+                                                        downloads.remove(record.id, deletePartial = true)
+                                                        downloadRecords = downloads.records()
+                                                    }) { Text("Remove") }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

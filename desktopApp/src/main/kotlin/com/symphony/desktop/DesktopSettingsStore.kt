@@ -6,8 +6,9 @@ import java.util.prefs.Preferences
  * Small, per-user Windows/JVM preference store. No account or cloud service is
  * required; settings remain local to this Windows user profile.
  */
-class DesktopSettingsStore {
-    private val prefs = Preferences.userRoot().node("com/symphony/desktop")
+class DesktopSettingsStore(
+    private val prefs: Preferences = Preferences.userRoot().node("com/symphony/desktop"),
+)
 
     var profileDisplayName: String
         get() = prefs.get("profileDisplayName", "")
