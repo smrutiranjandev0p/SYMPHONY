@@ -10,6 +10,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
@@ -23,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowState
+import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.application
 import com.symphony.desktop.playback.DesktopAudioSourcePipeline
 import com.symphony.desktop.playback.DesktopDualDeckEngine
@@ -37,6 +43,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.awt.SystemTray
 import java.io.File
 import javax.swing.JFileChooser
 import javax.swing.filechooser.FileNameExtensionFilter
@@ -45,6 +52,23 @@ private val Night = Color(0xFF090B12)
 private val Panel = Color(0xFF141824)
 private val Violet = Color(0xFF9B7BFF)
 private val Muted = Color(0xFF9AA2B5)
+private object DesktopTrayActions {
+    @Volatile var togglePlayback: () -> Unit = {}
+    @Volatile var nextTrack: () -> Unit = {}
+}
+
+private object SymphonyTrayIcon : Painter() {
+    override val intrinsicSize = Size(128f, 128f)
+    override fun DrawScope.onDraw() {
+        drawCircle(Color(0xFF9B7BFF), radius = size.minDimension * 0.48f)
+        val barColor = Color(0xFF090B12)
+        drawRoundRect(barColor, Offset(size.width * 0.22f, size.height * 0.38f), Size(size.width * 0.11f, size.height * 0.35f), CornerRadius(8f, 8f))
+        drawRoundRect(barColor, Offset(size.width * 0.40f, size.height * 0.22f), Size(size.width * 0.11f, size.height * 0.56f), CornerRadius(8f, 8f))
+        drawRoundRect(barColor, Offset(size.width * 0.58f, size.height * 0.29f), Size(size.width * 0.11f, size.height * 0.49f), CornerRadius(8f, 8f))
+        drawRoundRect(barColor, Offset(size.width * 0.76f, size.height * 0.40f), Size(size.width * 0.08f, size.height * 0.30f), CornerRadius(8f, 8f))
+    }
+}
+
 private val EqLabels = listOf("25","40","63","100","160","250","400","630","1k","1.6k","2.5k","4k","6.3k","10k","16k")
 
 private fun DesktopTrack.toJamTrack(): TrackInfoPayload = TrackInfoPayload(
@@ -71,7 +95,29 @@ private fun TrackInfoPayload.toDesktopTrack(): DesktopTrack? {
 }
 
 fun main() = application {
-    Window(onCloseRequest = ::exitApplication, title = "SYMPHONY", state = WindowState(width = 1440.dp, height = 940.dp)) {
+    var windowVisible by remember { mutableStateOf(true) }
+    val traySupported = remember { SystemTray.isSupported() }
+
+    if (traySupported) {
+        Tray(
+            icon = SymphonyTrayIcon,
+            tooltip = "SYMPHONY — Your music. In motion.",
+            onAction = { windowVisible = true },
+            menu = {
+                Item("Open SYMPHONY", onClick = { windowVisible = true })
+                Item("Play / Pause", onClick = { DesktopTrayActions.togglePlayback() })
+                Item("Next track", onClick = { DesktopTrayActions.nextTrack() })
+                Item("Exit", onClick = ::exitApplication)
+            },
+        )
+    }
+
+    Window(
+        onCloseRequest = { if (traySupported) windowVisible = false else exitApplication() },
+        visible = windowVisible,
+        title = "SYMPHONY",
+        state = WindowState(width = 1440.dp, height = 940.dp),
+    ) {
         MaterialTheme(colorScheme = darkColorScheme(
             background = Night, surface = Panel, primary = Violet,
             secondary = Color(0xFFE7B8BD), onBackground = Color(0xFFF5F4FA), onSurface = Color(0xFFF5F4FA),
@@ -412,7 +458,11 @@ private fun SymphonyDesktop() {
     }
 
     DisposableEffect(player, sources, jam) {
+        DesktopTrayActions.togglePlayback = { togglePlayback() }
+        DesktopTrayActions.nextTrack = { nextTrack() }
         onDispose {
+            DesktopTrayActions.togglePlayback = {}
+            DesktopTrayActions.nextTrack = {}
             DesktopMediaKeyService.stop()
             jam.close()
             player.close()

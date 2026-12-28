@@ -29,7 +29,7 @@ This matrix deliberately distinguishes implemented behavior from a matching feat
 | Statistics | Local play count, last played and track counts | Partial — no Android-level listening history, time totals, streaks, scrobble aggregation or charts yet |
 | Settings and appearance | Local Windows preferences for Flow style, EQ and playback | Partial — language, theme parity, settings search, connected services, permissions and all Android settings groups remain |
 | Connected services and social | Desktop-native service adapters planned | Not ported — Spotify playlist import, Last.fm scrobbling, add-on ecosystem and Discord presence are not yet integrated |
-| Device-specific Android features | Global Windows play/pause/next/previous keyboard/media-key hooks via jnativehook | Partial — global media-key hook exists; Windows SMTC session metadata/transport, system tray, toast notifications and startup controls remain |
+| Device-specific Android features | Global Windows play/pause/next/previous media-key hook plus Compose system-tray Open/Play-Pause/Next/Exit menu; closing the window minimizes to tray | Partial — tray and global media-key actions are implemented; native Windows SMTC session metadata/transport, OS toast notifications and startup controls remain |
 
 ## Dependency and toolchain baseline
 
@@ -62,7 +62,7 @@ The AndroidX Compose BOM applies to the Android module; Compose Multiplatform us
 - [ ] Install MSI on a real Windows 10/11 x64 machine.
 - [ ] Verify local MP3/WAV/AIFF/FLAC playback, tags and artwork.
 - [ ] Verify YouTube Music chart/search/live extraction, play/pause, previous/next, seeking and extended listening.
-- [ ] Verify EQ, crossfade, volume, media keys, app sleep/resume and selected output device.
+- [ ] Verify EQ, crossfade, volume, media keys, system-tray Open/Play-Pause/Next/Exit actions, app close-to-tray/reopen, app sleep/resume and selected output device.
 - [ ] Verify Jam create/join/chat/leave, Android-to-Windows and Windows-to-Android playback sync, reconnect and role/cooldown behavior.
 - [ ] Verify backup/restore on a Windows install, including restore into a fresh Windows profile and missing-file relinking.
 - [ ] Run the DPAPI vault round-trip in Windows CI and verify Firebase sign-up/email verification/password reset, token restore and Firestore owner-only access against the configured SYMPHONY project.
