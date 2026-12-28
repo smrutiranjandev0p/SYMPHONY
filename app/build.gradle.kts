@@ -266,8 +266,8 @@ android {
         minSdk = configuredMinSdk
         buildConfigField("boolean", "FFMPEG_DECODER_AVAILABLE", ffmpegDecoderAvailable.toString())
         targetSdk = 36
-        versionCode = 60
-        versionName = "3.5"
+        versionCode = 65
+        versionName = "3.5.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resValue("string", "facebook_app_id", facebookAppId)
         resValue("string", "facebook_client_token", facebookClientToken)
@@ -394,6 +394,9 @@ android {
     nativeVaultCertPrefix = effectiveCertPrefix
     nativeVaultSecret = addonClientSecret
 
+    // Branch-only startup diagnostic: pass -PdiagnosticNoR8=true for the Play Store test AAB.
+    val diagnosticNoR8 = (project.findProperty("diagnosticNoR8") as? String)?.toBoolean() == true
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -416,10 +419,11 @@ android {
             // The USB audio library has debug/release/rawRelease variants only.
             // Resolve this app-only build type against its release library variant.
             matchingFallbacks += listOf("release")
-            isMinifyEnabled = true
-            isShrinkResources = true
+            isMinifyEnabled = !diagnosticNoR8
+            isShrinkResources = !diagnosticNoR8
             signingConfig = signingConfigs.getByName("release_config")
             buildConfigField("boolean", "PLAY_STORE_DISTRIBUTION", "true")
+            buildConfigField("boolean", "DIAGNOSTIC_NO_R8", diagnosticNoR8.toString())
         }
         debug {
             isDebuggable = true
