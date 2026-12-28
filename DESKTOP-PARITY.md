@@ -29,7 +29,7 @@ This matrix deliberately distinguishes implemented behavior from a matching feat
 | Statistics | Local play count, last played and track counts | Partial — no Android-level listening history, time totals, streaks, scrobble aggregation or charts yet |
 | Settings and appearance | Local Windows preferences for Flow style, EQ and playback | Partial — language, theme parity, settings search, connected services, permissions and all Android settings groups remain |
 | Connected services and social | Desktop-native service adapters planned | Not ported — Spotify playlist import, Last.fm scrobbling, add-on ecosystem and Discord presence are not yet integrated |
-| Device-specific Android features | Global Windows media-key hook; Compose system tray with Open/Play-Pause/Next/Exit, close-to-tray, and OS notifications for track start, completed downloads and cloud sync | Partial — tray, global media keys and Compose system notifications are implemented; native Windows SMTC session metadata/transport and startup controls remain |
+| Device-specific Android features | Global Windows media-key hook; Compose system tray with Open/Play-Pause/Next/Exit, close-to-tray, and OS notifications for track start, completed downloads and cloud sync | Partial — tray, global media keys and AWT system-tray notifications are implemented; native Windows SMTC session metadata/transport and startup controls remain |
 
 ## Dependency and toolchain baseline
 

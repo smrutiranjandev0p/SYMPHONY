@@ -10,11 +10,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
@@ -28,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowState
-import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.application
 import com.symphony.desktop.playback.DesktopAudioSourcePipeline
 import com.symphony.desktop.playback.DesktopDualDeckEngine
@@ -43,7 +37,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.awt.SystemTray
 import java.io.File
 import javax.swing.JFileChooser
 import javax.swing.filechooser.FileNameExtensionFilter
@@ -52,22 +45,11 @@ private val Night = Color(0xFF090B12)
 private val Panel = Color(0xFF141824)
 private val Violet = Color(0xFF9B7BFF)
 private val Muted = Color(0xFF9AA2B5)
-private object DesktopTrayActions {
+internal object DesktopTrayActions {
+    @Volatile var openWindow: () -> Unit = {}
     @Volatile var togglePlayback: () -> Unit = {}
     @Volatile var nextTrack: () -> Unit = {}
     @Volatile var notify: (String, String) -> Unit = { _, _ -> }
-}
-
-private object SymphonyTrayIcon : Painter() {
-    override val intrinsicSize = Size(128f, 128f)
-    override fun DrawScope.onDraw() {
-        drawCircle(Color(0xFF9B7BFF), radius = size.minDimension * 0.48f)
-        val barColor = Color(0xFF090B12)
-        drawRoundRect(barColor, Offset(size.width * 0.22f, size.height * 0.38f), Size(size.width * 0.11f, size.height * 0.35f), CornerRadius(8f, 8f))
-        drawRoundRect(barColor, Offset(size.width * 0.40f, size.height * 0.22f), Size(size.width * 0.11f, size.height * 0.56f), CornerRadius(8f, 8f))
-        drawRoundRect(barColor, Offset(size.width * 0.58f, size.height * 0.29f), Size(size.width * 0.11f, size.height * 0.49f), CornerRadius(8f, 8f))
-        drawRoundRect(barColor, Offset(size.width * 0.76f, size.height * 0.40f), Size(size.width * 0.08f, size.height * 0.30f), CornerRadius(8f, 8f))
-    }
 }
 
 private val EqLabels = listOf("25","40","63","100","160","250","400","630","1k","1.6k","2.5k","4k","6.3k","10k","16k")
@@ -97,36 +79,21 @@ private fun TrackInfoPayload.toDesktopTrack(): DesktopTrack? {
 
 fun main() = application {
     var windowVisible by remember { mutableStateOf(true) }
-    val traySupported = remember { SystemTray.isSupported() }
-    val trayState = rememberTrayState()
-    var pendingNotification by remember { mutableStateOf<Pair<String, String>?>(null) }
-    val notification = rememberNotification(
-        pendingNotification?.first ?: "SYMPHONY",
-        pendingNotification?.second ?: "Ready",
-    )
-    SideEffect {
-        DesktopTrayActions.notify = { title, message -> pendingNotification = title to message }
-    }
-    LaunchedEffect(pendingNotification) {
-        if (traySupported && pendingNotification != null) {
-            trayState.sendNotification(notification)
-            pendingNotification = null
-        }
-    }
-
-    if (traySupported) {
-        Tray(
-            state = trayState,
-            icon = SymphonyTrayIcon,
-            tooltip = "SYMPHONY — Your music. In motion.",
-            onAction = { windowVisible = true },
-            menu = {
-                Item("Open SYMPHONY", onClick = { windowVisible = true })
-                Item("Play / Pause", onClick = { DesktopTrayActions.togglePlayback() })
-                Item("Next track", onClick = { DesktopTrayActions.nextTrack() })
-                Item("Exit", onClick = ::exitApplication)
-            },
+    val traySupported = remember {
+        DesktopSystemTrayService.install(
+            onOpen = { windowVisible = true },
+            onTogglePlayback = { DesktopTrayActions.togglePlayback() },
+            onNextTrack = { DesktopTrayActions.nextTrack() },
         )
+    }
+    SideEffect {
+        DesktopTrayActions.openWindow = { windowVisible = true }
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            DesktopTrayActions.openWindow = {}
+            DesktopSystemTrayService.dispose()
+        }
     }
 
     Window(
@@ -274,7 +241,7 @@ private fun SymphonyDesktop() {
                 store.incrementPlayCount(track.stableId)
                 store.recordRecent(track)
                 recentTracks = store.recentlyPlayed.mapNotNull(DesktopRecentItem::toDesktopTrack)
-                DesktopTrayActions.notify("Now playing", track.title + " — " + track.artist)
+                DesktopSystemTrayService.notify("Now playing", track.title + " — " + track.artist)
                 playCount = store.totalPlays
             } catch (failure: Exception) {
                 if (requestId == playbackRequestId) {

@@ -152,7 +152,7 @@ fun DesktopAccountScreen(
                                 runCatching { auth.syncCurrentSettings(session!!, store) }
                                     .onSuccess {
                                         status = "Your profile and portable settings were uploaded to your private Firestore document."
-                                        DesktopTrayActions.notify("Cloud backup complete", "SYMPHONY settings uploaded.")
+                                        DesktopSystemTrayService.notify("Cloud backup complete", "SYMPHONY settings uploaded.")
                                     }
                                     .onFailure { failure -> error = failure.message ?: "Cloud upload failed." }
                                 busy = false
