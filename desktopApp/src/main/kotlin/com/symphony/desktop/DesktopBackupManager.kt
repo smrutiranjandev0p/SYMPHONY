@@ -39,6 +39,7 @@ data class DesktopBackupSnapshot(
     val studioClarityEnabled: Boolean = false,
     val crossfadeSeconds: Int = 5,
     val autoMixEnabled: Boolean = false,
+    val recentlyPlayed: List<DesktopRecentItem> = emptyList(),
     val libraryPaths: List<String> = emptyList(),
     val favoritePaths: List<String> = emptyList(),
     val totalPlays: Int = 0,
@@ -162,6 +163,10 @@ class DesktopBackupManager {
             snapshot.equalizerGainsDb.size != 15 ||
             snapshot.equalizerGainsDb.any { !it.isFinite() || it !in -12f..12f }
         ) throw IOException("Backup contains invalid audio settings")
+        if (snapshot.recentlyPlayed.size > 15) throw IOException("Backup contains too many recent tracks")
+        if (snapshot.recentlyPlayed.any { it.id.length > MAX_PATH_LENGTH || it.title.length > 512 || it.artist.length > 512 }) {
+            throw IOException("Backup contains invalid recent track metadata")
+        }
         if (snapshot.libraryPaths.size > MAX_PATHS || snapshot.favoritePaths.size > MAX_PATHS) {
             throw IOException("Backup contains too many library entries")
         }

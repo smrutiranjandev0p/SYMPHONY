@@ -24,6 +24,7 @@ data class DesktopTrack(
     val videoId: String? = null,
     val sourceUrl: String? = null,
     val durationMs: Long? = null,
+    val artworkUrl: String? = null,
 ) {
     val stableId: String get() = videoId ?: file?.absolutePath ?: title + "|" + artist
     val isOnline: Boolean get() = !videoId.isNullOrBlank()
@@ -87,6 +88,7 @@ object DesktopTrackMetadata {
             videoId = videoId,
             sourceUrl = "https://music.youtube.com/watch?v=$videoId",
             durationMs = durationMs,
+            artworkUrl = artworkUrl,
         )
     }
 }

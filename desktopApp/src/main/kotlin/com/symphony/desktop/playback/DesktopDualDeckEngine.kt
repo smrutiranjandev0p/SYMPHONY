@@ -43,18 +43,20 @@ class DesktopDualDeckEngine : AutoCloseable {
     }
 
     @Synchronized
-    fun crossfadeTo(file: File, durationMs: Long = 5_000L) {
+    fun crossfadeTo(file: File, durationMs: Long = 5_000L, incomingStartMs: Long = 0L) {
         val next = 1 - activeDeck
         decks[next].stop()
         decks[next].load(file)
+        if (incomingStartMs > 0L) decks[next].seekTo(incomingStartMs)
         beginTransition(next, durationMs)
     }
 
     @Synchronized
-    fun crossfadeTo(source: ResolvedAudioSource, durationMs: Long = 5_000L) {
+    fun crossfadeTo(source: ResolvedAudioSource, durationMs: Long = 5_000L, incomingStartMs: Long = 0L) {
         val next = 1 - activeDeck
         decks[next].stop()
         decks[next].load(source)
+        if (incomingStartMs > 0L) decks[next].seekTo(incomingStartMs)
         beginTransition(next, durationMs)
     }
 

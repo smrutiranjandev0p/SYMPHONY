@@ -1,6 +1,7 @@
 package com.symphony.desktop.playback
 
 import com.symphony.desktop.DesktopTrack
+import com.symphony.desktop.automix.TrackAnalyzer
 import com.symphony.desktop.interleaveDesktopCharts
 import com.symphony.desktop.jam.JamEnvelope
 import com.symphony.desktop.jam.JamProtocolConstants
@@ -39,8 +40,26 @@ fun main() = runBlocking {
     verifyDownloadRangeParsing()
     verifyDesktopBackupRoundTrip()
     verifyDesktopLyricsParsing()
+    verifyAutoMixBeatGrid()
     verifyDspPeakProtection()
     println("Desktop offline runtime verification: ALL CHECKS PASSED")
+}
+
+private fun verifyAutoMixBeatGrid() {
+    val sampleRate = 11_025
+    val pcm = FloatArray(sampleRate * 12)
+    val beatStride = sampleRate / 2
+    for (beat in 0 until 24) {
+        val start = beat * beatStride
+        for (sample in 0 until 240) {
+            val envelope = kotlin.math.exp(-sample / 55.0)
+            pcm[start + sample] = (kotlin.math.sin(2.0 * Math.PI * 110.0 * sample / sampleRate) * envelope * 0.95).toFloat()
+        }
+    }
+    val analysis = TrackAnalyzer.analyze(pcm, sampleRate, 0.0)
+    check(analysis.grid != null) { "Synthetic 120 BPM pulse did not produce a beat grid" }
+    check(analysis.grid!!.bpm in 110f..130f) { "Expected a 120 BPM estimate, got ${analysis.grid!!.bpm}" }
+    println("Shared Android AutoMix PCM beat-grid analyser (synthetic 120 BPM): PASS")
 }
 
 private fun verifyDesktopLyricsParsing() {

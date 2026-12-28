@@ -1,14 +1,73 @@
 package com.symphony.desktop
 
 import java.util.prefs.Preferences
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 /**
  * Small, per-user Windows/JVM preference store. No account or cloud service is
  * required; settings remain local to this Windows user profile.
  */
+@Serializable
+data class DesktopRecentItem(
+    val id: String,
+    val title: String,
+    val artist: String,
+    val album: String,
+    val filePath: String? = null,
+    val videoId: String? = null,
+    val durationMs: Long? = null,
+    val artworkUrl: String? = null,
+    val playedAtEpochMs: Long = System.currentTimeMillis(),
+) {
+    fun toDesktopTrack(): DesktopTrack? {
+        val localFile = filePath?.let(::File)
+        if (localFile != null) return localFile.takeIf(File::isFile)?.let(DesktopTrackMetadata::read)
+        val onlineId = videoId ?: return null
+        return DesktopTrack(
+            file = null,
+            title = title,
+            artist = artist,
+            album = album,
+            artwork = null,
+            videoId = onlineId,
+            sourceUrl = "https://music.youtube.com/watch?v=$onlineId",
+            durationMs = durationMs,
+            artworkUrl = artworkUrl,
+        )
+    }
+
+    companion object {
+        fun from(track: DesktopTrack): DesktopRecentItem = DesktopRecentItem(
+            id = track.stableId,
+            title = track.title,
+            artist = track.artist,
+            album = track.album,
+            filePath = track.file?.absolutePath,
+            videoId = track.videoId,
+            durationMs = track.durationMs,
+            artworkUrl = track.artworkUrl,
+        )
+    }
+}
+
 class DesktopSettingsStore(
     private val prefs: Preferences = Preferences.userRoot().node("com/symphony/desktop"),
-)
+) {
+    private val recentJson = Json { ignoreUnknownKeys = true }
+
+    var recentlyPlayed: List<DesktopRecentItem>
+        get() = runCatching {
+            recentJson.decodeFromString<List<DesktopRecentItem>>(prefs.get("recentlyPlayed", "[]"))
+        }.getOrDefault(emptyList()).take(MAX_RECENT_ITEMS)
+        set(value) = prefs.put("recentlyPlayed", recentJson.encodeToString(value.take(MAX_RECENT_ITEMS)))
+
+    fun recordRecent(track: DesktopTrack) {
+        recentlyPlayed = listOf(DesktopRecentItem.from(track)) +
+            recentlyPlayed.filterNot { it.id == track.stableId }
+    }
 
     var profileDisplayName: String
         get() = prefs.get("profileDisplayName", "")
@@ -105,6 +164,7 @@ class DesktopSettingsStore(
 
     fun exportBackupSnapshot(): DesktopBackupSnapshot = DesktopBackupSnapshot(
         createdAtEpochMs = System.currentTimeMillis(),
+        recentlyPlayed = recentlyPlayed,
         profileDisplayName = profileDisplayName,
         profileEmail = profileEmail,
         profileAvatarPath = profileAvatarPath,
@@ -157,6 +217,7 @@ class DesktopSettingsStore(
         autoMixEnabled = snapshot.autoMixEnabled
         libraryPaths = snapshot.libraryPaths
         favoritePaths = snapshot.favoritePaths.toSet()
+        recentlyPlayed = snapshot.recentlyPlayed
         prefs.putInt("totalPlays", snapshot.totalPlays.coerceAtLeast(0))
         snapshot.lastPlayedPath?.let { prefs.put("lastPlayed", it) } ?: prefs.remove("lastPlayed")
         prefs.putLong("lastPlayedAt", snapshot.lastPlayedAt.coerceAtLeast(0L))
@@ -174,6 +235,10 @@ class DesktopSettingsStore(
     val totalPlays: Int get() = prefs.getInt("totalPlays", 0)
     val lastPlayedPath: String? get() = prefs.get("lastPlayed", null)
     val lastPlayedAt: Long get() = prefs.getLong("lastPlayedAt", 0L)
+
+    private companion object {
+        const val MAX_RECENT_ITEMS = 15
+    }
 
     fun playCount(path: String): Int {
         val key = "plays." + path.hashCode().toUInt().toString(16)

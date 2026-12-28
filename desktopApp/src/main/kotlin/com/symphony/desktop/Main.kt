@@ -26,6 +26,7 @@ import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.application
 import com.symphony.desktop.playback.DesktopAudioSourcePipeline
 import com.symphony.desktop.playback.DesktopDualDeckEngine
+import com.symphony.desktop.automix.DesktopAutoMixPlanner
 import com.symphony.desktop.jam.DesktopJamRepository
 import com.symphony.desktop.jam.JamSessionState
 import com.symphony.desktop.jam.RemotePlaybackEvent
@@ -86,6 +87,7 @@ private fun SymphonyDesktop() {
     val musicSearch = remember { DesktopMusicRepository() }
     val lyricsSearch = remember { DesktopLyricsRepository() }
     val downloads = remember { DesktopDownloadManager() }
+    val autoMixPlanner = remember { DesktopAutoMixPlanner() }
     val jam = remember { DesktopJamRepository(store) }
     var downloadRecords by remember { mutableStateOf(downloads.records()) }
 
@@ -128,6 +130,7 @@ private fun SymphonyDesktop() {
     var clarity by remember { mutableStateOf(store.studioClarityEnabled) }
     var crossfadeSeconds by remember { mutableIntStateOf(store.crossfadeSeconds) }
     var autoMix by remember { mutableStateOf(store.autoMixEnabled) }
+    var autoMixStatus by remember { mutableStateOf("AutoMix is ready for local-track analysis.") }
 
     val localTracks = remember(files) { files.map(DesktopTrackMetadata::read) }
     val pool = remember(localTracks, online) { (localTracks + online).distinctBy(DesktopTrack::stableId) }
@@ -159,26 +162,42 @@ private fun SymphonyDesktop() {
 
     fun playTrack(track: DesktopTrack, withTransition: Boolean = true, broadcastJam: Boolean = true, afterLoad: (() -> Unit)? = null) {
         val previous = currentId
+        val previousTrack = tracks.firstOrNull { it.stableId == previous }
         val requestId = playbackRequestId + 1L
         playbackRequestId = requestId
         val shouldFade = withTransition && player.isPlaying() && previous != null &&
             (crossfadeSeconds > 0 || autoMix)
-        currentId = track.stableId
         errorText = null
         scope.launch {
             try {
                 player.setVolume(volume)
                 player.setEqualizer(eqGains, eqEnabled)
                 player.setEffects(bassEnabled, normalization, peakProtection, clarity)
+
+                val mixPlan = if (shouldFade && autoMix && previousTrack != null) {
+                    withContext(Dispatchers.IO) {
+                        autoMixPlanner.plan(previousTrack, track, player.positionMs())
+                    }
+                } else null
+                if (mixPlan != null) {
+                    autoMixStatus = mixPlan.summary
+                    if (mixPlan.waitForOutgoingBeatMs > 0L) delay(mixPlan.waitForOutgoingBeatMs)
+                }
+                if (requestId != playbackRequestId) return@launch
+                currentId = track.stableId
+                val overlapMs = mixPlan?.overlapMs
+                    ?: (maxOf(crossfadeSeconds, if (autoMix) 5 else 3) * 1_000L)
+                val incomingCueMs = mixPlan?.incomingCueMs ?: 0L
+
                 if (track.isOnline) {
                     val source = sources.resolve(track)
                     if (requestId != playbackRequestId) return@launch
-                    if (shouldFade) player.crossfadeTo(source, maxOf(crossfadeSeconds, if (autoMix) 5 else 3) * 1_000L)
+                    if (shouldFade) player.crossfadeTo(source, overlapMs, incomingCueMs)
                     else { player.load(source); player.play() }
                 } else {
                     val mediaFile = track.file ?: error("Local media path is missing")
                     if (requestId != playbackRequestId) return@launch
-                    if (shouldFade) player.crossfadeTo(mediaFile, maxOf(crossfadeSeconds, if (autoMix) 5 else 3) * 1_000L)
+                    if (shouldFade) player.crossfadeTo(mediaFile, overlapMs, incomingCueMs)
                     else { player.load(mediaFile); player.play() }
                 }
                 if (requestId != playbackRequestId) return@launch
@@ -187,6 +206,8 @@ private fun SymphonyDesktop() {
                     jam.broadcastChangeTrack(track.toJamTrack(), positionMs = 0L, isPlaying = true)
                 }
                 store.incrementPlayCount(track.stableId)
+                store.recordRecent(track)
+                recentTracks = store.recentlyPlayed.mapNotNull(DesktopRecentItem::toDesktopTrack)
                 playCount = store.totalPlays
             } catch (failure: Exception) {
                 if (requestId == playbackRequestId) {
@@ -414,7 +435,7 @@ private fun SymphonyDesktop() {
             duration = player.durationMs().toFloat().coerceAtLeast(1f)
             level = if (active) player.audioLevel() else 0f
             playing = active
-            val fadeWindow = (if (autoMix) maxOf(crossfadeSeconds, 5) else crossfadeSeconds) * 1_000L
+            val fadeWindow = (if (autoMix) maxOf(crossfadeSeconds, 8) else crossfadeSeconds) * 1_000L
             val remaining = (duration - position).toLong()
             if (active && fadeWindow > 0 && remaining in 1..fadeWindow &&
                 currentId != null && fadingTrack != currentId && !player.isCrossfading()
@@ -712,7 +733,8 @@ private fun SymphonyDesktop() {
                                     Slider(value = crossfadeSeconds.toFloat(), onValueChange = { crossfadeSeconds = it.toInt(); store.crossfadeSeconds = crossfadeSeconds }, valueRange = 0f..12f, steps = 11)
                                 }
                                 DspOption("AutoMix (automatic crossfade)", autoMix) { autoMix = it; store.autoMixEnabled = it }
-                                Text("AutoMix currently uses two-deck crossfade. Beat/key analysis and the full Android transition planner remain to be ported.", color = Muted, fontSize = 10.sp)
+                                Text(autoMixStatus, color = Violet, fontSize = 10.sp)
+                                Text("Local tracks are analysed from FFmpeg-decoded PCM. High-confidence phrase and Camelot compatibility guides cue points; online streams use a safe crossfade fallback. Tempo-stretch, bass-swap automation and cloud analysis remain platform gaps.", color = Muted, fontSize = 10.sp)
                             }
                         }
                     }
