@@ -13,6 +13,7 @@ on:
       - main
       - diagnostic/playstore-no-r8
       - diagnostic/playstore-r8-no-resource-shrink
+      - diagnostic/rebuild-known-good-3.5.4
     paths:
       - "app/**"
       - "audio/**"
@@ -36,7 +37,7 @@ jobs:
     name: Build signed Play Store App Bundle
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    if: ${{ github.event_name != 'pull_request' || github.head_ref == 'diagnostic/playstore-no-r8' || github.head_ref == 'diagnostic/playstore-r8-no-resource-shrink' }}
+    if: ${{ github.event_name != 'pull_request' || github.head_ref == 'diagnostic/playstore-no-r8' || github.head_ref == 'diagnostic/playstore-r8-no-resource-shrink' || github.head_ref == 'diagnostic/rebuild-known-good-3.5.4' }}
     env:
       SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
       ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
@@ -47,7 +48,7 @@ jobs:
       FACEBOOK_APP_ID: ${{ secrets.FACEBOOK_APP_ID }}
       FACEBOOK_CLIENT_TOKEN: ${{ secrets.FACEBOOK_CLIENT_TOKEN }}
       DIAGNOSTIC_NO_R8: ${{ (github.head_ref == 'diagnostic/playstore-no-r8' || github.ref == 'refs/heads/diagnostic/playstore-no-r8') && 'true' || 'false' }}
-      DIAGNOSTIC_NO_RESOURCE_SHRINK: ${{ (github.head_ref == 'diagnostic/playstore-r8-no-resource-shrink' || github.ref == 'refs/heads/diagnostic/playstore-r8-no-resource-shrink') && 'true' || 'false' }}
+      DIAGNOSTIC_NO_RESOURCE_SHRINK: ${{ (github.head_ref == 'diagnostic/playstore-r8-no-resource-shrink' || github.ref == 'refs/heads/diagnostic/playstore-r8-no-resource-shrink' || github.head_ref == 'diagnostic/rebuild-known-good-3.5.4' || github.ref == 'refs/heads/diagnostic/rebuild-known-good-3.5.4') && 'true' || 'false' }}
     steps:
       - name: Checkout source
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
@@ -90,8 +91,13 @@ jobs:
             grep -q 'isMinifyEnabled = !diagnosticNoR8' app/build.gradle.kts
             grep -q 'isShrinkResources = !diagnosticNoR8' app/build.gradle.kts
           elif [[ "$DIAGNOSTIC_NO_RESOURCE_SHRINK" == "true" ]]; then
-            EXPECTED_VERSION_CODE=62
-            EXPECTED_VERSION_NAME=3.5.2
+            if [[ "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" == "diagnostic/rebuild-known-good-3.5.4" ]]; then
+              EXPECTED_VERSION_CODE=64
+              EXPECTED_VERSION_NAME=3.5.4
+            else
+              EXPECTED_VERSION_CODE=62
+              EXPECTED_VERSION_NAME=3.5.2
+            fi
             grep -q 'isMinifyEnabled = true' app/build.gradle.kts
             grep -q 'isShrinkResources = !diagnosticNoResourceShrink' app/build.gradle.kts
           else
@@ -144,8 +150,13 @@ jobs:
               echo "::error::R8 mapping is missing; minification did not run"
               exit 1
             fi
-            BUNDLE_NAME="SYMPHONY-v3.5.2-r8-no-resource-shrink-play-store.aab"
-            ARTIFACT_NAME="SYMPHONY-v3.5.2-R8-No-Resource-Shrink-Play-Store-AAB"
+            if [[ "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" == "diagnostic/rebuild-known-good-3.5.4" ]]; then
+              BUNDLE_NAME="SYMPHONY-v3.5.4-known-good-r8-no-resource-shrink-play-store.aab"
+              ARTIFACT_NAME="SYMPHONY-v3.5.4-Known-Good-Play-Store-AAB"
+            else
+              BUNDLE_NAME="SYMPHONY-v3.5.2-r8-no-resource-shrink-play-store.aab"
+              ARTIFACT_NAME="SYMPHONY-v3.5.2-R8-No-Resource-Shrink-Play-Store-AAB"
+            fi
           else
             BUNDLE_NAME="SYMPHONY-v3.5-play-store.aab"
             ARTIFACT_NAME="SYMPHONY-v3.5-Play-Store-AAB"
