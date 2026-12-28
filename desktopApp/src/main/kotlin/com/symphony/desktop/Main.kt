@@ -27,6 +27,7 @@ import androidx.compose.ui.window.application
 import com.symphony.desktop.playback.DesktopAudioSourcePipeline
 import com.symphony.desktop.playback.DesktopDualDeckEngine
 import com.symphony.desktop.automix.DesktopAutoMixPlanner
+import com.symphony.desktop.auth.DesktopFirebaseAuthRepository
 import com.symphony.desktop.jam.DesktopJamRepository
 import com.symphony.desktop.jam.JamSessionState
 import com.symphony.desktop.jam.RemotePlaybackEvent
@@ -88,6 +89,7 @@ private fun SymphonyDesktop() {
     val lyricsSearch = remember { DesktopLyricsRepository() }
     val downloads = remember { DesktopDownloadManager() }
     val autoMixPlanner = remember { DesktopAutoMixPlanner() }
+    val firebaseAuth = remember { DesktopFirebaseAuthRepository() }
     val jam = remember { DesktopJamRepository(store) }
     var downloadRecords by remember { mutableStateOf(downloads.records()) }
 
@@ -483,7 +485,7 @@ private fun SymphonyDesktop() {
                 Column { Text("SYMPHONY", fontWeight = FontWeight.Bold, letterSpacing = 2.sp); Text("WINDOWS", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp) }
             }
             Spacer(Modifier.height(25.dp))
-            listOf("Flow","Now Playing","Home","Discover","Queue","Jam","Lyrics","Downloads","Statistics","Library","Favorites","Sound Lab","Profile","Backup & Restore","Settings").forEach { item ->
+            listOf("Flow","Now Playing","Home","Discover","Queue","Jam","Lyrics","Downloads","Statistics","Library","Favorites","Sound Lab","Profile","Account","Backup & Restore","Settings").forEach { item ->
                 val selected = page == item
                 Row(
                     Modifier.fillMaxWidth().padding(vertical = 2.dp)
@@ -491,7 +493,7 @@ private fun SymphonyDesktop() {
                         .clickable { page = item }.padding(horizontal = 13.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(when(item) { "Flow" -> "◉"; "Home" -> "⌂"; "Discover" -> "⌕"; "Queue" -> "≡"; "Jam" -> "♬"; "Profile" -> "♙"; "Lyrics" -> "♪"; "Downloads" -> "↓"; "Statistics" -> "▥"; "Favorites" -> "♥"; else -> "♫" }, color = if (selected) Violet else Muted)
+                    Text(when(item) { "Flow" -> "◉"; "Home" -> "⌂"; "Discover" -> "⌕"; "Queue" -> "≡"; "Jam" -> "♬"; "Profile" -> "♙"; "Account" -> "◎"; "Lyrics" -> "♪"; "Downloads" -> "↓"; "Statistics" -> "▥"; "Favorites" -> "♥"; else -> "♫" }, color = if (selected) Violet else Muted)
                     Spacer(Modifier.width(12.dp))
                     Text(item, color = if (selected) Color.White else Muted, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
                 }
@@ -532,7 +534,7 @@ private fun SymphonyDesktop() {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column {
                         Text(page.uppercase(), color = Violet, fontSize = 11.sp, letterSpacing = 2.sp)
-                        Text(when(page) { "Discover" -> "Find your next favourite."; "Queue" -> "Your listening journey."; "Lyrics" -> "Every word, in time."; "Downloads" -> "Your offline collection."; "Sound Lab" -> "Shape the sound."; "Settings" -> "Make SYMPHONY yours."; "Statistics" -> "Your listening story."; "Now Playing" -> "All the details, one player."; "Jam" -> "Listen together, in sync."; "Profile" -> "Your local listening identity."; else -> "Your music universe." }, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                        Text(when(page) { "Discover" -> "Find your next favourite."; "Queue" -> "Your listening journey."; "Lyrics" -> "Every word, in time."; "Downloads" -> "Your offline collection."; "Sound Lab" -> "Shape the sound."; "Settings" -> "Make SYMPHONY yours."; "Statistics" -> "Your listening story."; "Now Playing" -> "All the details, one player."; "Jam" -> "Listen together, in sync."; "Profile" -> "Your local listening identity."; "Account" -> "Sign in and sync your settings."; else -> "Your music universe." }, fontSize = 27.sp, fontWeight = FontWeight.Bold)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(tracks.size.toString() + " TRACKS", color = Muted, fontSize = 11.sp)
@@ -747,6 +749,33 @@ private fun SymphonyDesktop() {
                     "Profile" -> DesktopProfileScreen(
                         store = store,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
+                    )
+                    "Account" -> DesktopAccountScreen(
+                        store = store,
+                        auth = firebaseAuth,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        onRestored = {
+                            files = store.libraryPaths.map(::File).filter { it.isFile }
+                            recentTracks = store.recentlyPlayed.mapNotNull(DesktopRecentItem::toDesktopTrack)
+                            favorites = store.favoritePaths
+                            volume = store.volume
+                            shuffle = store.shuffle
+                            repeatMode = store.repeatMode
+                            artworkStyle = store.flowArtworkStyle
+                            heartfall = store.flowHeartfallEnabled
+                            aura = store.flowAuraEnabled
+                            eqEnabled = store.equalizerEnabled
+                            eqGains = store.equalizerGainsDb
+                            bassEnabled = store.bassEnhancementEnabled
+                            normalization = store.normalizationEnabled
+                            peakProtection = store.peakProtectionEnabled
+                            clarity = store.studioClarityEnabled
+                            crossfadeSeconds = store.crossfadeSeconds
+                            autoMix = store.autoMixEnabled
+                            player.setVolume(volume)
+                            player.setEqualizer(eqGains, eqEnabled)
+                            player.setEffects(bassEnabled, normalization, peakProtection, clarity)
+                        },
                     )
                     "Backup & Restore" -> DesktopBackupScreen(
                         store = store,

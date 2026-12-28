@@ -5,6 +5,7 @@ import com.symphony.desktop.DesktopLyricsParser
 import com.symphony.desktop.DesktopDownloadManager
 import com.symphony.desktop.DesktopSettingsStore
 import com.symphony.desktop.DesktopBackupManager
+import com.symphony.desktop.auth.WindowsCredentialVault
 import com.symphony.desktop.automix.TrackAnalyzer
 import com.symphony.desktop.interleaveDesktopCharts
 import com.symphony.desktop.jam.JamEnvelope
@@ -43,6 +44,7 @@ fun main() = runBlocking {
     verifyResolverFallbackAndCache()
     verifyDownloadRangeParsing()
     verifyDesktopBackupRoundTrip()
+    verifyWindowsDpapiVault()
     verifyDesktopLyricsParsing()
     verifyAutoMixBeatGrid()
     verifyDspPeakProtection()
@@ -64,6 +66,30 @@ private fun verifyAutoMixBeatGrid() {
     check(analysis.grid != null) { "Synthetic 120 BPM pulse did not produce a beat grid" }
     check(analysis.grid!!.bpm in 110f..130f) { "Expected a 120 BPM estimate, got ${analysis.grid!!.bpm}" }
     println("Shared Android AutoMix PCM beat-grid analyser (synthetic 120 BPM): PASS")
+}
+
+private fun verifyWindowsDpapiVault() {
+    if (!WindowsCredentialVault.isWindows()) return
+    val folder = File(System.getProperty("java.io.tmpdir"), "symphony-dpapi-test-${UUID.randomUUID()}").apply { mkdirs() }
+    val file = File(folder, "session.dpapi")
+    val vault = WindowsCredentialVault(file)
+    val secret = "firebase-refresh-token-test".toByteArray(Charsets.UTF_8)
+    try {
+        vault.save(secret)
+        check(file.isFile && file.readBytes().isNotEmpty())
+        val restored = vault.load() ?: error("DPAPI did not return a stored value")
+        try {
+            check(restored.contentEquals(secret))
+        } finally {
+            restored.fill(0)
+        }
+        vault.clear()
+        check(!file.exists())
+        println("Windows DPAPI credential-vault round-trip: PASS")
+    } finally {
+        secret.fill(0)
+        folder.deleteRecursively()
+    }
 }
 
 private fun verifyDesktopLyricsParsing() {

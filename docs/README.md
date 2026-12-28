@@ -24,7 +24,8 @@ This directory contains setup, architecture, design, distribution and developmen
 ## Development and setup
 
 - [Release and publishing procedure](development/RELEASING.md)
-- [SYMPHONY account authentication setup](account-auth-setup.md)
+- [Android account authentication setup](account-auth-setup.md)
+- [Windows Desktop Firebase account and cloud setup](desktop-account-setup.md)
 - [Community daily-discover Gradle init script](development/community-daily-discover.init.gradle)
 
 ## Distribution

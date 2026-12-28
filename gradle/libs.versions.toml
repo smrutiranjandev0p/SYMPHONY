@@ -13,6 +13,7 @@ ffmpegDesktop = "8.1.2-1.5.14"
 mp3Spi = "1.9.5.4"
 jaudiotagger = "3.0.1"
 json = "20250517"
+jna = "5.19.1"
 jnativehook = "2.2.2"
 navigationCompose = "2.10.2"
 hilt = "2.61"
@@ -108,6 +109,7 @@ compose-material-icons-extended = { group = "org.jetbrains.compose.material", na
 mp3spi = { group = "com.googlecode.soundlibs", name = "mp3spi", version.ref = "mp3Spi" }
 jaudiotagger = { group = "net.jthink", name = "jaudiotagger", version.ref = "jaudiotagger" }
 json = { group = "org.json", name = "json", version.ref = "json" }
+jna-platform = { group = "net.java.dev.jna", name = "jna-platform", version.ref = "jna" }
 javacv = { group = "org.bytedeco", name = "javacv", version.ref = "javaCv" }
 ffmpeg = { group = "org.bytedeco", name = "ffmpeg", version.ref = "ffmpegDesktop" }
 jnativehook = { group = "com.github.kwhat", name = "jnativehook", version.ref = "jnativehook" }

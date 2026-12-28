@@ -23,7 +23,7 @@ This matrix deliberately distinguishes implemented behavior from a matching feat
 | Downloads and offline library | Persistent Desktop queue, `.part` resume files, HTTP Range validation, re-resolved stream URLs, progress/status/resume/remove UI | Partial — resumable single-stream downloads and queue persistence are implemented; format/codec selection, remux/tagging, batch queue scheduling and post-download metadata remain |
 | Sound Lab / DSP | 15-band EQ, bass enhancement, loudness normalization, peak protection and Studio Clarity | Partial — JVM PCM processing works; Android AutoEQ target catalog, full parametric EQ parity, native Oboe/libsoxr behavior, bit-perfect/exclusive USB and device sample-rate negotiation remain |
 | AutoMix | Shared Android pure-Kotlin beat/key analyzer, FFmpeg local-file PCM analysis, Camelot compatibility, phrase cue points and cue-aware two-deck crossfade | Partial — local-file beat-grid analysis and conservative phrase-aware cue planning are implemented; vocal-span checks, tempo-stretch, automated bass swap/EQ curves and online-stream analysis remain |
-| Account sign-in and cloud sync | Windows-native auth adapter planned | Not ported — Firebase email/password, Google OAuth, Facebook login, token/session restore, profile sync and cloud library sync remain |
+| Account sign-in and cloud sync | Firebase email/password sign-up + verification, verified sign-in, password reset, DPAPI-encrypted Windows refresh-token/session restore, explicit Firestore settings upload/restore | Partial — email/password and settings sync are implemented behind local Firebase config and owner-only Firestore rules; Google/Facebook OAuth, automatic background sync and live-project validation remain |
 | Profile | Windows-native on-device display name, contact email and avatar path editor | Partial — local profile editor and persistence are ported; Firebase account sign-in, verified account email and cloud/profile sync remain |
 | Backup and restore | Versioned `.symphony-backup` archive with validated atomic export/import, profile/Flow/EQ/Jam settings, library paths, favorites and recent history | Implemented in code — media files and credentials are intentionally excluded; round-trip and malformed archive tests must pass Windows CI and be verified on a Windows install |
 | Statistics | Local play count, last played and track counts | Partial — no Android-level listening history, time totals, streaks, scrobble aggregation or charts yet |
@@ -64,7 +64,8 @@ The AndroidX Compose BOM applies to the Android module; Compose Multiplatform us
 - [ ] Verify YouTube Music chart/search/live extraction, play/pause, previous/next, seeking and extended listening.
 - [ ] Verify EQ, crossfade, volume, media keys, app sleep/resume and selected output device.
 - [ ] Verify Jam create/join/chat/leave, Android-to-Windows and Windows-to-Android playback sync, reconnect and role/cooldown behavior.
-- [ ] Verify backup/restore on a Windows install, including restore into a fresh Windows profile and missing-file relinking. Account and cloud sync remain gated on the secure auth implementation.
+- [ ] Verify backup/restore on a Windows install, including restore into a fresh Windows profile and missing-file relinking.
+- [ ] Run the DPAPI vault round-trip in Windows CI and verify Firebase sign-up/email verification/password reset, token restore and Firestore owner-only access against the configured SYMPHONY project.
 - [ ] Complete the remaining feature-matrix items or explicitly agree on platform-specific exclusions before the Desktop preview is described as feature-complete.
 
 ## Release policy

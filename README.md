@@ -87,6 +87,8 @@ The signed **v3.5 / versionCode 60 AAB** has been submitted to Google Play Conso
 
 ## Windows Desktop companion
 
+The Windows Desktop branch now includes an optional Firebase email/password account screen and explicit Firestore settings upload/restore when configured locally. Google/Facebook OAuth and native Windows SMTC/tray/notification integration remain incomplete. See [Windows Desktop Firebase account and cloud setup](docs/desktop-account-setup.md).
+
 A Windows Desktop companion is being developed in [draft PR #53](https://github.com/smrutiranjandev0p/SYMPHONY/pull/53). It is not included in the Android v3.5 APK release and is not yet a public stable Desktop release. The draft's [parity matrix](https://github.com/smrutiranjandev0p/SYMPHONY/blob/desktop-sync-v3.5/DESKTOP-PARITY.md) tracks platform gaps and Windows validation work.
 
 ## Technology

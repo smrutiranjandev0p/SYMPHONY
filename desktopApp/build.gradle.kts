@@ -36,6 +36,8 @@ dependencies {
 
     // Global Windows media-key handling (Play/Pause, Next, Previous).
     implementation(libs.jnativehook)
+    // Windows DPAPI for per-user encrypted Firebase refresh-token storage.
+    implementation(libs.jna.platform)
 }
 
 compose.desktop {
