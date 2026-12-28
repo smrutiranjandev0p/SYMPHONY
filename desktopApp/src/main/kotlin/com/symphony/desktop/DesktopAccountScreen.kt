@@ -150,7 +150,10 @@ fun DesktopAccountScreen(
                                 error = null
                                 status = null
                                 runCatching { auth.syncCurrentSettings(session!!, store) }
-                                    .onSuccess { status = "Your profile and portable settings were uploaded to your private Firestore document." }
+                                    .onSuccess {
+                                        status = "Your profile and portable settings were uploaded to your private Firestore document."
+                                        DesktopTrayActions.notify("Cloud backup complete", "SYMPHONY settings uploaded.")
+                                    }
                                     .onFailure { failure -> error = failure.message ?: "Cloud upload failed." }
                                 busy = false
                             }
@@ -164,6 +167,7 @@ fun DesktopAccountScreen(
                                     .onSuccess { restored ->
                                         if (restored) {
                                             status = "Cloud settings restored on this PC. Re-link any library files whose paths differ."
+                                            DesktopTrayActions.notify("Settings restored", "Cloud settings applied to this PC.")
                                             onRestored()
                                         } else {
                                             status = "No cloud backup exists for this account yet."

@@ -55,6 +55,7 @@ private val Muted = Color(0xFF9AA2B5)
 private object DesktopTrayActions {
     @Volatile var togglePlayback: () -> Unit = {}
     @Volatile var nextTrack: () -> Unit = {}
+    @Volatile var notify: (String, String) -> Unit = { _, _ -> }
 }
 
 private object SymphonyTrayIcon : Painter() {
@@ -97,9 +98,25 @@ private fun TrackInfoPayload.toDesktopTrack(): DesktopTrack? {
 fun main() = application {
     var windowVisible by remember { mutableStateOf(true) }
     val traySupported = remember { SystemTray.isSupported() }
+    val trayState = rememberTrayState()
+    var pendingNotification by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val notification = rememberNotification(
+        pendingNotification?.first ?: "SYMPHONY",
+        pendingNotification?.second ?: "Ready",
+    )
+    SideEffect {
+        DesktopTrayActions.notify = { title, message -> pendingNotification = title to message }
+    }
+    LaunchedEffect(pendingNotification) {
+        if (traySupported && pendingNotification != null) {
+            trayState.sendNotification(notification)
+            pendingNotification = null
+        }
+    }
 
     if (traySupported) {
         Tray(
+            state = trayState,
             icon = SymphonyTrayIcon,
             tooltip = "SYMPHONY — Your music. In motion.",
             onAction = { windowVisible = true },
@@ -257,6 +274,7 @@ private fun SymphonyDesktop() {
                 store.incrementPlayCount(track.stableId)
                 store.recordRecent(track)
                 recentTracks = store.recentlyPlayed.mapNotNull(DesktopRecentItem::toDesktopTrack)
+                DesktopTrayActions.notify("Now playing", track.title + " — " + track.artist)
                 playCount = store.totalPlays
             } catch (failure: Exception) {
                 if (requestId == playbackRequestId) {
@@ -431,6 +449,7 @@ private fun SymphonyDesktop() {
                     store.libraryPaths = files.map(File::getAbsolutePath)
                     downloadRecords = downloads.records()
                     infoText = "Saved " + saved.name
+                    DesktopTrayActions.notify("Download complete", saved.name)
                 } catch (failure: Exception) {
                     downloadRecords = downloads.records()
                     infoText = failure.message ?: "Download failed"
