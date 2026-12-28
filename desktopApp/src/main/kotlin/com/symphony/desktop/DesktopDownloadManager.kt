@@ -16,6 +16,7 @@ import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.IOException
+import java.io.FileOutputStream
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -187,7 +188,7 @@ class DesktopDownloadManager(
                 var written = startingBytes
                 var lastPublish = System.currentTimeMillis()
                 BufferedInputStream(body.byteStream()).use { input ->
-                    BufferedOutputStream(part.outputStream(append)).use { output ->
+                    BufferedOutputStream(FileOutputStream(part, append)).use { output ->
                         val buffer = ByteArray(DEFAULT_BUFFER_SIZE * 4)
                         while (true) {
                             currentCoroutineContext().ensureActive()

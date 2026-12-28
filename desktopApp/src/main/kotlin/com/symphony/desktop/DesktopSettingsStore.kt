@@ -1,6 +1,7 @@
 package com.symphony.desktop
 
 import java.util.prefs.Preferences
+import java.io.File
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString

@@ -1,6 +1,11 @@
 package com.symphony.desktop.playback
 
 import com.symphony.desktop.DesktopTrack
+import com.symphony.desktop.DesktopLyricsParser
+import com.symphony.desktop.DesktopDownloadManager
+import com.symphony.desktop.DesktopSettingsStore
+import com.symphony.desktop.DesktopBackupManager
+import com.symphony.desktop.automix.TrackAnalyzer
 import com.symphony.desktop.automix.TrackAnalyzer
 import com.symphony.desktop.interleaveDesktopCharts
 import com.symphony.desktop.jam.JamEnvelope
