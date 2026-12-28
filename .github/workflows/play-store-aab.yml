@@ -37,11 +37,12 @@ jobs:
       FIREBASE_GOOGLE_SERVICES_JSON_B64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
       FACEBOOK_APP_ID: ${{ secrets.FACEBOOK_APP_ID }}
       FACEBOOK_CLIENT_TOKEN: ${{ secrets.FACEBOOK_CLIENT_TOKEN }}
+      DIAGNOSTIC_NO_R8: ${{ github.ref == 'refs/heads/diagnostic/playstore-no-r8' && 'true' || 'false' }}
     steps:
       - name: Checkout source
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
         with:
-          ref: main
+          ref: ${{ github.ref }}
 
       - name: Configure Firebase project (optional during development)
         shell: bash
@@ -73,8 +74,17 @@ jobs:
         run: |
           grep -q 'targetSdk = 36' app/build.gradle.kts
           grep -q 'minorApiLevel = 2' app/build.gradle.kts
-          grep -q 'versionCode = 60' app/build.gradle.kts
-          grep -q 'versionName = "3.5"' app/build.gradle.kts
+          if [[ "$DIAGNOSTIC_NO_R8" == "true" ]]; then
+            EXPECTED_VERSION_CODE=61
+            EXPECTED_VERSION_NAME=3.5.1
+            grep -q 'isMinifyEnabled = !diagnosticNoR8' app/build.gradle.kts
+            grep -q 'isShrinkResources = !diagnosticNoR8' app/build.gradle.kts
+          else
+            EXPECTED_VERSION_CODE=60
+            EXPECTED_VERSION_NAME=3.5
+          fi
+          grep -Eq "versionCode = ${EXPECTED_VERSION_CODE}([[:space:]]|$)" app/build.gradle.kts
+          grep -Fq "versionName = \"${EXPECTED_VERSION_NAME}\"" app/build.gradle.kts
           test -n "$SIGNING_KEY" || { echo "::error::SIGNING_KEY secret is required for a signed Play Store bundle"; exit 1; }
           test -n "$RELEASE_STORE_PASSWORD" || { echo "::error::Release keystore password secret is missing"; exit 1; }
 
@@ -82,7 +92,12 @@ jobs:
         env:
           RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
           RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon :app:bundlePlayStore --stacktrace
+        run: |
+          if [[ "$DIAGNOSTIC_NO_R8" == "true" ]]; then
+            ./gradlew --no-daemon :app:bundlePlayStore -PdiagnosticNoR8=true --stacktrace
+          else
+            ./gradlew --no-daemon :app:bundlePlayStore --stacktrace
+          fi
 
       - name: Verify AAB signature and metadata
         shell: bash
@@ -98,9 +113,22 @@ jobs:
             echo "::error::AAB signer does not match the existing Play upload certificate"
             exit 1
           fi
+          if [[ "$DIAGNOSTIC_NO_R8" == "true" ]]; then
+            # A non-minified diagnostic build must not emit an R8 mapping file.
+            if [ -f "app/build/outputs/mapping/playStore/mapping.txt" ]; then
+              echo "::error::R8 mapping found in no-R8 diagnostic build"
+              exit 1
+            fi
+            BUNDLE_NAME="SYMPHONY-v3.5.1-diagnostic-play-store.aab"
+            ARTIFACT_NAME="SYMPHONY-v3.5.1-diagnostic-Play-Store-AAB"
+          else
+            BUNDLE_NAME="SYMPHONY-v3.5-play-store.aab"
+            ARTIFACT_NAME="SYMPHONY-v3.5-Play-Store-AAB"
+          fi
           mkdir -p play-store-output
-          cp "$AAB" play-store-output/SYMPHONY-v3.5-play-store.aab
-          sha256sum play-store-output/SYMPHONY-v3.5-play-store.aab > play-store-output/SHA256SUMS.txt
+          cp "$AAB" "play-store-output/$BUNDLE_NAME"
+          sha256sum "play-store-output/$BUNDLE_NAME" > play-store-output/SHA256SUMS.txt
+          echo "PLAY_STORE_AAB_ARTIFACT_NAME=$ARTIFACT_NAME" >> "$GITHUB_ENV"
           ls -lh play-store-output/
 
       - name: Verify Play Store merged manifest permissions
@@ -137,7 +165,7 @@ jobs:
       - name: Upload Play Store AAB
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          name: SYMPHONY-v3.5-Play-Store-AAB
+          name: ${{ env.PLAY_STORE_AAB_ARTIFACT_NAME }}
           path: play-store-output/*
           if-no-files-found: error
           retention-days: 30
