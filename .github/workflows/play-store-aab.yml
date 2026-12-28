@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - diagnostic/playstore-no-r8
     paths:
       - "app/**"
       - "audio/**"
