@@ -672,6 +672,15 @@ class DesktopJamRepository(
         }
     }
 
+    /**
+     * Stop network timers and close the WebSocket when the desktop window is
+     * disposed. The repository owns its IO scope, so it must be cancelled too.
+     */
+    fun close() {
+        disconnect()
+        scope.coroutineContext[Job]?.cancel()
+    }
+
     private fun disconnect() {
         // Invalidate any listener/timer belonging to the previous connection.
         connectionAttemptId += 1L

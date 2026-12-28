@@ -294,7 +294,7 @@ private fun SymphonyDesktop() {
     }
 
     LaunchedEffect(page) {
-        if (page == "Home" && chartTracks.isEmpty() && !chartLoading) loadRegionalCharts()
+        if ((page == "Home" || page == "Flow") && chartTracks.isEmpty() && !chartLoading) loadRegionalCharts()
     }
 
     LaunchedEffect(jam) {
@@ -362,9 +362,10 @@ private fun SymphonyDesktop() {
         }
     }
 
-    DisposableEffect(player, sources) {
+    DisposableEffect(player, sources, jam) {
         onDispose {
             DesktopMediaKeyService.stop()
+            jam.close()
             player.close()
             sources.close()
         }
@@ -435,7 +436,7 @@ private fun SymphonyDesktop() {
                 Column { Text("SYMPHONY", fontWeight = FontWeight.Bold, letterSpacing = 2.sp); Text("WINDOWS", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp) }
             }
             Spacer(Modifier.height(25.dp))
-            listOf("Flow","Now Playing","Home","Discover","Queue","Jam","Lyrics","Downloads","Statistics","Library","Favorites","Sound Lab","Profile","Settings").forEach { item ->
+            listOf("Flow","Now Playing","Home","Discover","Queue","Jam","Lyrics","Downloads","Statistics","Library","Favorites","Sound Lab","Profile","Backup & Restore","Settings").forEach { item ->
                 val selected = page == item
                 Row(
                     Modifier.fillMaxWidth().padding(vertical = 2.dp)
@@ -656,6 +657,31 @@ private fun SymphonyDesktop() {
                     "Profile" -> DesktopProfileScreen(
                         store = store,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
+                    )
+                    "Backup & Restore" -> DesktopBackupScreen(
+                        store = store,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        onRestored = {
+                            files = store.libraryPaths.map(::File).filter { it.isFile }
+                            favorites = store.favoritePaths
+                            volume = store.volume
+                            shuffle = store.shuffle
+                            repeatMode = store.repeatMode
+                            eqEnabled = store.equalizerEnabled
+                            eqGains = store.equalizerGainsDb
+                            bassEnabled = store.bassEnhancementEnabled
+                            normalization = store.normalizationEnabled
+                            peakProtection = store.peakProtectionEnabled
+                            clarity = store.studioClarityEnabled
+                            crossfadeSeconds = store.crossfadeSeconds
+                            autoMix = store.autoMixEnabled
+                            artworkStyle = store.flowArtworkStyle
+                            heartfall = store.flowHeartfallEnabled
+                            aura = store.flowAuraEnabled
+                            player.setVolume(volume)
+                            player.setEqualizer(eqGains, eqEnabled)
+                            player.setEffects(bassEnabled, normalization, peakProtection, clarity)
+                        },
                     )
                     "Settings" -> {
                         Card(Modifier.weight(1f).fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel)) {

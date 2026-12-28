@@ -102,6 +102,66 @@ class DesktopSettingsStore {
         get() = prefs.get("favoritePaths", "").split('\n').filter(String::isNotBlank).toSet()
         set(value) = prefs.put("favoritePaths", value.joinToString("\n"))
 
+    fun exportBackupSnapshot(): DesktopBackupSnapshot = DesktopBackupSnapshot(
+        createdAtEpochMs = System.currentTimeMillis(),
+        profileDisplayName = profileDisplayName,
+        profileEmail = profileEmail,
+        profileAvatarPath = profileAvatarPath,
+        jamDisplayName = jamDisplayName,
+        jamServerUrl = jamServerUrl,
+        jamRoomMode = jamRoomMode,
+        theme = theme,
+        flowArtworkStyle = flowArtworkStyle,
+        flowHeartfallEnabled = flowHeartfallEnabled,
+        flowAuraEnabled = flowAuraEnabled,
+        volume = volume,
+        shuffle = shuffle,
+        repeatMode = repeatMode,
+        equalizerEnabled = equalizerEnabled,
+        equalizerGainsDb = equalizerGainsDb.toList(),
+        bassEnhancementEnabled = bassEnhancementEnabled,
+        normalizationEnabled = normalizationEnabled,
+        peakProtectionEnabled = peakProtectionEnabled,
+        studioClarityEnabled = studioClarityEnabled,
+        crossfadeSeconds = crossfadeSeconds,
+        autoMixEnabled = autoMixEnabled,
+        libraryPaths = libraryPaths,
+        favoritePaths = favoritePaths.toList(),
+        totalPlays = totalPlays,
+        lastPlayedPath = lastPlayedPath,
+        lastPlayedAt = lastPlayedAt,
+    )
+
+    fun restoreBackupSnapshot(snapshot: DesktopBackupSnapshot) {
+        profileDisplayName = snapshot.profileDisplayName
+        profileEmail = snapshot.profileEmail
+        profileAvatarPath = snapshot.profileAvatarPath
+        jamDisplayName = snapshot.jamDisplayName
+        jamServerUrl = snapshot.jamServerUrl
+        jamRoomMode = snapshot.jamRoomMode
+        theme = snapshot.theme
+        flowArtworkStyle = snapshot.flowArtworkStyle
+        flowHeartfallEnabled = snapshot.flowHeartfallEnabled
+        flowAuraEnabled = snapshot.flowAuraEnabled
+        volume = snapshot.volume
+        shuffle = snapshot.shuffle
+        repeatMode = snapshot.repeatMode
+        equalizerEnabled = snapshot.equalizerEnabled
+        equalizerGainsDb = snapshot.equalizerGainsDb.toFloatArray()
+        bassEnhancementEnabled = snapshot.bassEnhancementEnabled
+        normalizationEnabled = snapshot.normalizationEnabled
+        peakProtectionEnabled = snapshot.peakProtectionEnabled
+        studioClarityEnabled = snapshot.studioClarityEnabled
+        crossfadeSeconds = snapshot.crossfadeSeconds
+        autoMixEnabled = snapshot.autoMixEnabled
+        libraryPaths = snapshot.libraryPaths
+        favoritePaths = snapshot.favoritePaths.toSet()
+        prefs.putInt("totalPlays", snapshot.totalPlays.coerceAtLeast(0))
+        snapshot.lastPlayedPath?.let { prefs.put("lastPlayed", it) } ?: prefs.remove("lastPlayed")
+        prefs.putLong("lastPlayedAt", snapshot.lastPlayedAt.coerceAtLeast(0L))
+        prefs.flush()
+    }
+
     fun incrementPlayCount(path: String) {
         val key = "plays." + path.hashCode().toUInt().toString(16)
         prefs.putInt(key, prefs.getInt(key, 0) + 1)
