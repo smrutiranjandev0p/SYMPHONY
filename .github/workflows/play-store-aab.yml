@@ -2,9 +2,17 @@ name: Build SYMPHONY Play Store AAB
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "app/**"
+      - "audio/**"
+      - ".github/workflows/play-store-aab.yml"
   push:
     branches:
       - main
+      - fix/playstore-disable-resource-shrinking
     paths:
       - "app/**"
       - "audio/**"
@@ -28,6 +36,7 @@ jobs:
     name: Build signed Play Store App Bundle
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    if: ${{ github.event_name != 'pull_request' || github.head_ref == 'fix/playstore-disable-resource-shrinking' }}
     env:
       SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
       ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
@@ -41,7 +50,7 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
         with:
-          ref: main
+          ref: ${{ github.head_ref || github.ref }}
 
       - name: Configure Firebase project (optional during development)
         shell: bash
@@ -73,8 +82,15 @@ jobs:
         run: |
           grep -q 'targetSdk = 36' app/build.gradle.kts
           grep -q 'minorApiLevel = 2' app/build.gradle.kts
-          grep -q 'versionCode = 60' app/build.gradle.kts
-          grep -q 'versionName = "3.5"' app/build.gradle.kts
+          if [[ "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" == "fix/playstore-disable-resource-shrinking" ]]; then
+            grep -q 'versionCode = 63' app/build.gradle.kts
+            grep -q 'versionName = "3.5.3"' app/build.gradle.kts
+            grep -q 'isMinifyEnabled = true' app/build.gradle.kts
+            grep -q 'isShrinkResources = false' app/build.gradle.kts
+          else
+            grep -q 'versionCode = 60' app/build.gradle.kts
+            grep -q 'versionName = "3.5"' app/build.gradle.kts
+          fi
           test -n "$SIGNING_KEY" || { echo "::error::SIGNING_KEY secret is required for a signed Play Store bundle"; exit 1; }
           test -n "$RELEASE_STORE_PASSWORD" || { echo "::error::Release keystore password secret is missing"; exit 1; }
 
@@ -98,9 +114,19 @@ jobs:
             echo "::error::AAB signer does not match the existing Play upload certificate"
             exit 1
           fi
+          if [[ "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" == "fix/playstore-disable-resource-shrinking" ]]; then
+            # Keep the optimized code but verify R8 ran; only resource shrinking is disabled.
+            test -s "app/build/outputs/mapping/playStore/mapping.txt" || { echo "::error::R8 mapping is missing; code minification did not run"; exit 1; }
+            BUNDLE_NAME="SYMPHONY-v3.5.3-play-store.aab"
+            ARTIFACT_NAME="SYMPHONY-v3.5.3-Play-Store-AAB"
+          else
+            BUNDLE_NAME="SYMPHONY-v3.5-play-store.aab"
+            ARTIFACT_NAME="SYMPHONY-v3.5-Play-Store-AAB"
+          fi
           mkdir -p play-store-output
-          cp "$AAB" play-store-output/SYMPHONY-v3.5-play-store.aab
-          sha256sum play-store-output/SYMPHONY-v3.5-play-store.aab > play-store-output/SHA256SUMS.txt
+          cp "$AAB" "play-store-output/$BUNDLE_NAME"
+          sha256sum "play-store-output/$BUNDLE_NAME" > play-store-output/SHA256SUMS.txt
+          echo "PLAY_STORE_AAB_ARTIFACT_NAME=$ARTIFACT_NAME" >> "$GITHUB_ENV"
           ls -lh play-store-output/
 
       - name: Verify Play Store merged manifest permissions
@@ -137,7 +163,7 @@ jobs:
       - name: Upload Play Store AAB
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          name: SYMPHONY-v3.5-Play-Store-AAB
+          name: ${{ env.PLAY_STORE_AAB_ARTIFACT_NAME }}
           path: play-store-output/*
           if-no-files-found: error
           retention-days: 30
