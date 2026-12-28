@@ -71,9 +71,25 @@ jobs:
           cache: gradle
 
       - name: Install Android SDK
+        shell: bash
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --channel=3 --install "platforms;android-37.2" "platform-tools"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          installed=false
+          for attempt in 1 2 3; do
+            echo "Android SDK/NDK install attempt $attempt/3"
+            if "$SDKMANAGER" --channel=3 --install "platforms;android-37.2" "platform-tools" "ndk;28.2.13676358"; then
+              installed=true
+              break
+            fi
+            echo "SDK/NDK download failed; retrying after a clean partial NDK removal."
+            rm -rf "$ANDROID_HOME/ndk/28.2.13676358"
+            sleep 15
+          done
+          if [[ "$installed" != "true" ]]; then
+            echo "::error::Android SDK/NDK installation failed after 3 attempts"
+            exit 1
+          fi
 
       - name: Grant Gradle execute permission
         run: chmod +x ./gradlew
