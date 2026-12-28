@@ -17,11 +17,11 @@ Please read:
 
 - Android Studio (current stable version recommended)
 - JDK 17
-- Android SDK Platform 37
+- Android SDK with compile API 37, minor API level 2 (37.2)
 - Android SDK Build-Tools and the NDK/CMake versions required by the project
 - Git
 
-The app's default minimum Android version is Android 10 (API 29). The project also has a legacy build configuration; check the current Gradle configuration before changing supported Android versions.
+The standard app configuration uses Android 10 / API 29 as its minimum SDK. A separate Android 7 legacy build uses minSdk 24. Check the current Gradle configuration before changing supported Android versions.
 
 ### Clone this repository
 

@@ -1,6 +1,6 @@
 # SYMPHONY account authentication setup
 
-This branch implements the Android client for first-party SYMPHONY authentication using Firebase Authentication.
+This guide describes the Android client's first-party SYMPHONY account setup using Firebase Authentication.
 
 ## Included client flows
 

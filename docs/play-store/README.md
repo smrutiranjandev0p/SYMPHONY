@@ -1,6 +1,6 @@
 # SYMPHONY — Google Play launch checklist
 
-This checklist tracks Google Play publication. The current coordinated release candidate is SYMPHONY v3.5 with versionCode 60 for both the standard APK and the Play Store variant. The existing Play Store candidates v3.1.2 / 57 and v3.1.3 / 58 are superseded. The v3.5 candidate includes the Compose Navigation startup fix and current stable dependency/toolchain updates. GitHub Actions artifacts are not Play Console releases or submissions. The v3.5 signed AAB has now been uploaded to Closed Testing and is in Google review; approval and tester availability are not yet confirmed. This is not a declaration that the app is already policy-compliant or approved.
+This checklist tracks the Google Play distribution separately from the GitHub APK channel. SYMPHONY v3.5 (versionCode 60) is merged into main and published on GitHub. Its signed Play Store AAB has been submitted to Closed Testing; Google review and tester availability are still pending. GitHub APK publication does not mean Google Play approval or production availability.
 
 ## Build configuration
 
@@ -9,7 +9,7 @@ This checklist tracks Google Play publication. The current coordinated release c
 - [x] Play Store candidate built by CI: `3.5` / versionCode `60` (separate `playStore` build type; same release metadata as the standard APK)
 - [x] Target SDK: Android 16 / API 36; compileSdk 37.2
 - [x] Build and verify the signed v3.5 / 60 AAB; upload certificate and merged manifest checks passed in CI.
-- [ ] Merge the validated v3.5 release candidate only after the exact APK candidates pass cold-launch/device checks; the Play Store AAB is uploaded to Closed Testing and currently in review.
+- [x] Merge v3.5 into main and publish the GitHub v3.5 release with all four APK variants and SHA-256 checksums. The mainline merge records device validation of the standard APK and Play Store test APK.
 - [ ] Enrol in Play App Signing; securely retain the upload keystore and credentials outside source control
 - [ ] Verify signing certificate continuity and app bundle contents
 
@@ -50,8 +50,8 @@ This checklist tracks Google Play publication. The current coordinated release c
 
 ## Testing and rollout
 
-- [ ] Upload AAB to Internal testing and install from Play
-- [ ] Run closed test with at least 12 opted-in testers continuously for 14 days (new personal developer account requirement)
+- [x] Submit the signed v3.5 / 60 AAB to Play Console Closed Testing; Google review and tester availability remain pending.
+- [ ] Complete the required closed test with at least 12 opted-in testers continuously for 14 days before applying for production access ([Google Play testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en-IN)).
 - [ ] Collect tester feedback and fix issues
 - [ ] Apply for production access and answer testing/readiness questions
 - [ ] Submit production release for review
@@ -67,10 +67,10 @@ This checklist tracks Google Play publication. The current coordinated release c
 
 ## Current build evidence
 
-- PR #48: [policy-compliant distribution build](https://github.com/smrutiranjandev0p/SYMPHONY/pull/48).
-- PR CI: [#51823195653 — success](https://github.com/smrutiranjandev0p/SYMPHONY/actions/runs/51823195653). The run passed playback/download/scrobbler regression tests, all standard APK builds, signer verification, Play Store AAB build and merged-manifest checks.
-- The v3.5 AAB should be built from the validated v3.5 source with the existing upload certificate; confirm the artifact and manifest before uploading to Internal Testing.
-- Existing v3.1.2 / 57 is already in Internal Testing; v3.5 / 60 is the next candidate. Upload it only after the exact Play Store variant passes CI and Vivo cold-launch testing.
+- **Mainline release commit:** [v3.5 coordinated release commit](https://github.com/smrutiranjandev0p/SYMPHONY/commit/2c71ecea1406258d4a229194c429e1086efd36b5). Its commit record states that regression tests, APK variants, signing/checksums, Play Store APK and signed AAB CI passed, and that the standard APK and Play Store test APK were validated on-device.
+- **GitHub APK release:** [SYMPHONY v3.5](https://github.com/smrutiranjandev0p/SYMPHONY/releases/tag/3.5) is public and includes the four APK variants plus `SHA256SUMS.txt`.
+- **Google Play:** The signed v3.5 / 60 AAB has been submitted separately to Closed Testing. Google review and tester availability remain outside GitHub Actions and are not represented as approved.
+- **Do not treat an Actions artifact or GitHub release as a Play Console publication.** Complete the account, listing, Data safety, content rating, app access and policy checks above before seeking production access.
 
 ## Important
 
