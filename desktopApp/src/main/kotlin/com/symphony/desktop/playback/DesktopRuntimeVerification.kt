@@ -38,8 +38,25 @@ fun main() = runBlocking {
     verifyResolverFallbackAndCache()
     verifyDownloadRangeParsing()
     verifyDesktopBackupRoundTrip()
+    verifyDesktopLyricsParsing()
     verifyDspPeakProtection()
     println("Desktop offline runtime verification: ALL CHECKS PASSED")
+}
+
+private fun verifyDesktopLyricsParsing() {
+    val lrc = DesktopLyricsParser.parseLrc(
+        "[ti:Range Test]\n[offset:150]\n[00:01.00][00:02.50]First line\n[00:04.250]Second line",
+        "Offline fixture",
+    ) ?: error("LRC parser returned no lyrics")
+    check(lrc.synced)
+    check(lrc.timestampsMs == listOf(1_150L, 2_650L, 4_400L))
+    check(lrc.lines == listOf("First line", "First line", "Second line"))
+    val ttml = """<?xml version="1.0"?><tt xmlns="http://www.w3.org/ns/ttml"><body><div><p begin="00:00:01.000" end="00:00:02.000"><span begin="00:00:01.000" end="00:00:01.500">Hello</span><span begin="00:00:01.500" end="00:00:02.000">world</span></p></div></body></tt>"""
+    val timed = DesktopLyricsParser.parseTtml(ttml, "TTML fixture") ?: error("TTML parser returned no lyrics")
+    check(timed.lines == listOf("Helloworld"))
+    check(timed.wordTimings.map { it.text } == listOf("Hello", "world"))
+    check(timed.wordTimings.map { it.timeMs } == listOf(1_000L, 1_500L))
+    println("LRCLIB-style LRC offsets/repeated tags and secure TTML word timings: PASS")
 }
 
 private fun verifyDownloadRangeParsing() {

@@ -436,7 +436,7 @@ private fun SymphonyDesktop() {
         lyrics = null
         if (selected == null) { lyricsLoading = false; return@LaunchedEffect }
         lyricsLoading = true
-        try { lyrics = withContext(Dispatchers.IO) { lyricsSearch.find(selected.artist, selected.title) } }
+        try { lyrics = withContext(Dispatchers.IO) { lyricsSearch.find(selected.artist, selected.title, selected.album, selected.durationMs) } }
         catch (_: Exception) { lyrics = null }
         finally { lyricsLoading = false }
     }
@@ -611,6 +611,7 @@ private fun SymphonyDesktop() {
                             Column(Modifier.fillMaxSize().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(currentTrack?.title ?: "Nothing playing", fontSize = 22.sp, fontWeight = FontWeight.Bold)
                                 Text(currentTrack?.artist ?: "Choose a track", color = Muted)
+                                lyrics?.let { Text("Source · " + it.source + if (it.wordTimings.isNotEmpty()) " · Word-synced" else if (it.synced) " · Line-synced" else " · Plain", color = Violet, fontSize = 10.sp) }
                                 Spacer(Modifier.height(18.dp))
                                 when {
                                     lyricsLoading -> CircularProgressIndicator()
