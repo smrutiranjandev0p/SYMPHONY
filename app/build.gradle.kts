@@ -413,6 +413,10 @@ android {
             // Separate distribution build: strips sideload-only permissions while
             // keeping the normal app package, UI, playback and signing identity.
             initWith(getByName("release"))
+            // The normal release APK keeps its original no-obfuscation rules.
+            // The Play Store AAB uses separate rules so R8 can selectively rename eligible classes.
+            proguardFiles.remove(file("proguard-rules.pro"))
+            proguardFiles.add(file("proguard-play-store-rules.pro"))
             // The USB audio library has debug/release/rawRelease variants only.
             // Resolve this app-only build type against its release library variant.
             matchingFallbacks += listOf("release")
