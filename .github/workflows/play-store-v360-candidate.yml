@@ -122,7 +122,7 @@ jobs:
           import re
 
           gradle = Path("app/build.gradle.kts").read_text(encoding="utf-8")
-          rules = Path("app/proguard-rules.pro").read_text(encoding="utf-8")
+          rules = Path("app/proguard-play-store-rules.pro").read_text(encoding="utf-8")
           match = re.search(r'create\("playStore"\)\s*\{(.*?)\n\s*\}', gradle, re.S)
           if not match:
               raise SystemExit("::error::Play Store build type block not found")
