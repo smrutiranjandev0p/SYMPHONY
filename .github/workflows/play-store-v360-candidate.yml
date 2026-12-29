@@ -185,7 +185,44 @@ jobs:
         env:
           RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
           RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon :app:bundlePlayStore --stacktrace
+        run: ./gradlew --no-daemon :app:bundlePlayStore :app:assemblePlayStore --stacktrace
+
+      - name: Enable KVM for Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Cold-launch optimized Play Store APK on Android 15
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            APK="app/build/outputs/apk/playStore/app-playStore.apk"
+            test -s "$APK" || { echo "::error::Optimized Play Store APK missing for emulator smoke test"; exit 1; }
+            adb install "$APK"
+            adb shell am force-stop com.symphony.app
+            adb logcat -c
+            adb shell monkey -p com.symphony.app 1
+            sleep 25
+            if ! adb shell pidof com.symphony.app >/dev/null; then
+              echo "::error::SYMPHONY process exited during Android 15 cold-launch smoke test"
+              adb logcat -d -t 2500 | tail -n 500
+              exit 1
+            fi
+            adb shell dumpsys activity activities > /tmp/symphony-activity.txt
+            if ! grep -E 'mResumedActivity.*com.symphony.app|topResumedActivity.*com.symphony.app' /tmp/symphony-activity.txt; then
+              echo "::error::SYMPHONY did not remain the resumed foreground activity"
+              adb logcat -d -t 2500 | tail -n 500
+              exit 1
+            fi
+            echo "Android 15 cold launch passed; app process stayed alive and SYMPHONY remained foregrounded for 25 seconds."
 
       - name: Verify AAB signature, mapping and build metadata
         shell: bash
