@@ -98,8 +98,11 @@
 -keepclassmembers class com.symphony.app.data.podcast.** { *; }
 
 
-# Shrink and optimize, but do not rename classes/members. SYMPHONY is open
-# source, so renaming hides nothing, and the scrambled single-letter names
-# (a.b.c) are what Huorong's static TrojanDropper/Android.Agent heuristic
-# matched: the unobfuscated rawRelease build of the same code scans clean.
--dontobfuscate
+# Play Store release optimization policy:
+# - Keep application package namespaces stable to avoid repackaging into short a.b.c namespaces.
+# - Allow R8 to obfuscate eligible class/member names so Play's DEX obfuscation metric is non-zero.
+# - Preserve JNI entry points; the optimized Android default rules also protect native methods.
+-keeppackagenames com.symphony.app.**
+-keepclasseswithmembernames,includedescriptorclasses class * {
+    native <methods>;
+}
