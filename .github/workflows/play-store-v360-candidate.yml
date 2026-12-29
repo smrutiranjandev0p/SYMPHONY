@@ -123,6 +123,7 @@ jobs:
 
           gradle = Path("app/build.gradle.kts").read_text(encoding="utf-8")
           rules = Path("app/proguard-play-store-rules.pro").read_text(encoding="utf-8")
+          normal_rules = Path("app/proguard-rules.pro").read_text(encoding="utf-8")
           match = re.search(r'create\("playStore"\)\s*\{(.*?)\n\s*\}', gradle, re.S)
           if not match:
               raise SystemExit("::error::Play Store build type block not found")
@@ -131,11 +132,15 @@ jobs:
               raise SystemExit("::error::R8 minification must remain enabled")
           if not re.search(r'isShrinkResources\s*=\s*false', block):
               raise SystemExit("::error::Resource shrinking must stay disabled in this stability candidate")
+          if 'proguardFiles.remove(file("proguard-rules.pro"))' not in block or 'proguardFiles.add(file("proguard-play-store-rules.pro"))' not in block:
+              raise SystemExit("::error::Play Store must use the isolated Play-specific ProGuard file")
           if re.search(r'^\s*-dontobfuscate\s*$', rules, re.M):
               raise SystemExit("::error::Global -dontobfuscate prevents Play DEX obfuscation coverage")
+          if not re.search(r'^\s*-dontobfuscate\s*$', normal_rules, re.M):
+              raise SystemExit("::error::Normal release APK must preserve its existing no-obfuscation policy")
           if "-keeppackagenames com.symphony.app.**" not in rules:
               raise SystemExit("::error::Stable app package names must remain configured")
-          print("R8 policy verified: code shrinking/optimization enabled, resource shrinking disabled, selective obfuscation permitted.")
+          print("Play Store R8 policy verified; non-Play APK obfuscation policy preserved.")
           PY
           test -n "$SIGNING_KEY" || { echo "::error::SIGNING_KEY secret is required"; exit 1; }
           test -n "$RELEASE_STORE_PASSWORD" || { echo "::error::Release keystore password secret is missing"; exit 1; }
@@ -147,28 +152,22 @@ jobs:
           from pathlib import Path
           import re
 
-          targets = {
-              "app/src/main/java/com/symphony/app/MainActivity.kt": [
-                  r"androidx\.activity\.enableEdgeToEdge",
-                  r"(?<!WindowCompat\.)enableEdgeToEdge\s*\(",
-                  r"\bstatusBarColor\b", r"\bnavigationBarColor\b",
-              ],
-              "app/src/main/java/com/symphony/app/ui/theme/Theme.kt": [
-                  r"\bstatusBarColor\b", r"\bnavigationBarColor\b",
-                  r"isStatusBarContrastEnforced", r"isNavigationBarContrastEnforced",
-              ],
-              "app/src/main/java/com/symphony/app/ui/common/EdgeToEdge.kt": [
-                  r"\bstatusBarColor\b", r"\bnavigationBarColor\b",
-                  r"isStatusBarContrastEnforced", r"isNavigationBarContrastEnforced",
-              ],
-              "app/src/main/res/values/themes.xml": [
-                  r"android:statusBarColor", r"android:navigationBarColor",
-                  r"android:enforceStatusBarContrast",
-              ],
-          }
+          root = Path("app/src/main")
+          patterns = [
+              r"androidx\.activity\.enableEdgeToEdge",
+              r"(?<!WindowCompat\.)enableEdgeToEdge\s*\(",
+              r"\.\s*(?:statusBarColor|navigationBarColor)\s*=",
+              r"\.\s*(?:isStatusBarContrastEnforced|isNavigationBarContrastEnforced)\s*=",
+              r"\.\s*(?:setStatusBarColor|setNavigationBarColor|setStatusBarContrastEnforced|setNavigationBarContrastEnforced)\s*\(",
+              r"android:(?:statusBarColor|navigationBarColor|enforceStatusBarContrast)\b",
+          ]
           failed = []
-          for file, patterns in targets.items():
-              content = Path(file).read_text(encoding="utf-8")
+          scanned = 0
+          for file in root.rglob("*"):
+              if file.suffix not in {".kt", ".java", ".xml"}:
+                  continue
+              scanned += 1
+              content = file.read_text(encoding="utf-8", errors="replace")
               for pattern in patterns:
                   if re.search(pattern, content):
                       failed.append(f"{file}: deprecated edge-to-edge pattern {pattern}")
@@ -177,8 +176,7 @@ jobs:
           activity = Path("app/src/main/java/com/symphony/app/MainActivity.kt").read_text(encoding="utf-8")
           if "WindowCompat.enableEdgeToEdge(window)" not in activity:
               raise SystemExit("::error::MainActivity must use WindowCompat.enableEdgeToEdge(window)")
-          print("Edge-to-edge source audit passed.")
-          PY
+          print(f"Edge-to-edge source audit passed across {scanned} Kotlin/Java/XML files.")          PY
 
       - name: Run complete app unit-test suite
         run: ./gradlew --no-daemon :app:testDebugUnitTest --stacktrace
