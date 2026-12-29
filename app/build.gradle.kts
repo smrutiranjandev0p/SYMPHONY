@@ -266,8 +266,8 @@ android {
         minSdk = configuredMinSdk
         buildConfigField("boolean", "FFMPEG_DECODER_AVAILABLE", ffmpegDecoderAvailable.toString())
         targetSdk = 36
-        versionCode = 60
-        versionName = "3.5"
+        versionCode = 66
+        versionName = "3.6.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resValue("string", "facebook_app_id", facebookAppId)
         resValue("string", "facebook_client_token", facebookClientToken)
@@ -417,7 +417,8 @@ android {
             // Resolve this app-only build type against its release library variant.
             matchingFallbacks += listOf("release")
             isMinifyEnabled = true
-            isShrinkResources = true
+            // Keep resource shrinking disabled for the first optimized candidate; R8 code shrinking remains enabled.
+            isShrinkResources = false
             signingConfig = signingConfigs.getByName("release_config")
             buildConfigField("boolean", "PLAY_STORE_DISTRIBUTION", "true")
         }
