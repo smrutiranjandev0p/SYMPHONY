@@ -49,7 +49,7 @@ androidx-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
 androidx-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
 androidx-glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", version.ref = "glance" }
 androidx-glance-material3 = { group = "androidx.glance", name = "glance-material3", version.ref = "glance" }
-kyant-backdrop = { module = "io.github.kyant0:backdrop", version = "2.0.1" }
+kyant-backdrop = { module = "io.github.kyant0:backdrop", version = "2.0.2" }
 kyant-shapes = { module = "io.github.kyant0:shapes", version = "1.2.1" }
 fletchmckee-liquid = { module = "io.github.fletchmckee.liquid:liquid", version = "1.1.1" }
 androidx-material3 = { group = "androidx.compose.material3", name = "material3" }
