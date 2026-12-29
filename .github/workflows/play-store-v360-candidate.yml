@@ -185,6 +185,16 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
         run: ./gradlew --no-daemon :app:assemblePlayStore --stacktrace
 
+      - name: Stage Play Store APK before AAB build
+        shell: bash
+        run: |
+          APK="app/build/outputs/apk/playStore/app-playStore.apk"
+          test -s "$APK" || { echo "::error::Play Store APK was not produced before staging"; exit 1; }
+          mkdir -p play-store-smoke-input
+          cp "$APK" play-store-smoke-input/app-playStore.apk
+          sha256sum play-store-smoke-input/app-playStore.apk > play-store-smoke-input/SHA256SUMS.txt
+          ls -lh play-store-smoke-input/
+
       - name: Build signed Play Store App Bundle
         env:
           RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
@@ -208,7 +218,7 @@ jobs:
           disable-animations: true
           script: |
             set -euo pipefail
-            APK="app/build/outputs/apk/playStore/app-playStore.apk"
+            APK="play-store-smoke-input/app-playStore.apk"
             test -s "$APK" || { echo "::error::Optimized Play Store APK missing for emulator smoke test"; exit 1; }
             adb install "$APK"
             adb shell am force-stop com.symphony.app
