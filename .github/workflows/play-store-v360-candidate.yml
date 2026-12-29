@@ -231,14 +231,17 @@ jobs:
             app/build/test-results/testDebugUnitTest/
           if-no-files-found: error
           retention-days: 30
+      - name: Build signed Play Store APK for emulator smoke test
+        env:
+          RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon :app:assemblePlayStore --stacktrace
+
       - name: Build signed Play Store App Bundle
         env:
           RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
           RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
-        run: |
-          # Use the same separately validated tasks as the repository's successful Android CI.
-          ./gradlew --no-daemon :app:assemblePlayStore --stacktrace
-          ./gradlew --no-daemon :app:bundlePlayStore --stacktrace
+        run: ./gradlew --no-daemon :app:bundlePlayStore --stacktrace
 
       - name: Enable KVM for Android emulator
         run: |
