@@ -2,23 +2,14 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base theme while Compose hosts the UI: no action bar, transparent bars. -->
     <style name="Theme.SYMPHONY" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar" tools:targetApi="q">false</item>
-        <item name="android:enforceNavigationBarContrast" tools:targetApi="q">false</item>
-        <item name="android:enforceStatusBarContrast" tools:targetApi="q">false</item>
-        <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
+                                        <item name="android:enforceNavigationBarContrast" tools:targetApi="q">false</item>
+                <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
         <item name="bottomSheetDialogTheme">@style/ThemeOverlay.SYMPHONY.BottomSheetDialog</item>
     </style>
 
     <style name="ThemeOverlay.SYMPHONY.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
-        <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:windowLightNavigationBar" tools:targetApi="q">false</item>
-        <item name="android:enforceNavigationBarContrast" tools:targetApi="q">false</item>
-        <item name="android:enforceStatusBarContrast" tools:targetApi="q">false</item>
-        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+                                <item name="android:enforceNavigationBarContrast" tools:targetApi="q">false</item>
+                <item name="android:windowDrawsSystemBarBackgrounds">true</item>
     </style>
 
     <!-- Splash theme: matches the app's dark hue-0 background (the md
