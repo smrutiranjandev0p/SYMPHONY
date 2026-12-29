@@ -217,28 +217,8 @@ jobs:
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           disable-animations: true
           working-directory: ${{ github.workspace }}
-          script: |
-            set -euo pipefail
-            echo "Smoke test workspace: $PWD"
-            APK="$GITHUB_WORKSPACE/play-store-smoke-input/app-playStore.apk"
-            test -s "$APK" || { echo "::error::Optimized Play Store APK missing for emulator smoke test"; exit 1; }
-            adb install "$APK"
-            adb shell am force-stop com.symphony.app
-            adb logcat -c
-            adb shell monkey -p com.symphony.app 1
-            sleep 25
-            if ! adb shell pidof com.symphony.app >/dev/null; then
-              echo "::error::SYMPHONY process exited during Android 15 cold-launch smoke test"
-              adb logcat -d -t 2500 | tail -n 500
-              exit 1
-            fi
-            adb shell dumpsys activity activities > /tmp/symphony-activity.txt
-            if ! grep -E 'mResumedActivity.*com.symphony.app|topResumedActivity.*com.symphony.app' /tmp/symphony-activity.txt; then
-              echo "::error::SYMPHONY did not remain the resumed foreground activity"
-              adb logcat -d -t 2500 | tail -n 500
-              exit 1
-            fi
-            echo "Android 15 cold launch passed; app process stayed alive and SYMPHONY remained foregrounded for 25 seconds."
+          script: >-
+            set -euo pipefail; echo "Smoke test workspace: $PWD"; APK="$GITHUB_WORKSPACE/play-store-smoke-input/app-playStore.apk"; test -s "$APK" || { echo "::error::Optimized Play Store APK missing for emulator smoke test"; exit 1; }; adb install "$APK"; adb shell am force-stop com.symphony.app; adb logcat -c; adb shell monkey -p com.symphony.app 1; sleep 25; if ! adb shell pidof com.symphony.app >/dev/null; then echo "::error::SYMPHONY process exited during Android 15 cold-launch smoke test"; adb logcat -d -t 2500 | tail -n 500; exit 1; fi; adb shell dumpsys activity activities > /tmp/symphony-activity.txt; if ! grep -E 'mResumedActivity.*com.symphony.app|topResumedActivity.*com.symphony.app' /tmp/symphony-activity.txt; then echo "::error::SYMPHONY did not remain the resumed foreground activity"; adb logcat -d -t 2500 | tail -n 500; exit 1; fi; echo "Android 15 cold launch passed; app process stayed alive and SYMPHONY remained foregrounded for 25 seconds."
 
       - name: Verify AAB signature, mapping and build metadata
         shell: bash
