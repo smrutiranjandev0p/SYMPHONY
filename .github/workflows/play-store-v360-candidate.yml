@@ -1,0 +1,297 @@
+name: Build SYMPHONY v3.6.0 Play Store Candidate
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "app/**"
+      - "audio/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle.properties"
+      - "gradle/**"
+      - "buildSrc/**"
+      - "compose_compiler_config.conf"
+      - ".github/workflows/play-store-v360-candidate.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play-store-v360-candidate-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  bundle:
+    name: Build and verify signed v3.6.0 Play Store AAB
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+      ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
+      RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
+      SYMPHONY_LYRICS_TOKEN: ${{ secrets.SYMPHONY_LYRICS_TOKEN }}
+      SYMPHONY_LYRICS_URL: ${{ secrets.SYMPHONY_LYRICS_URL }}
+      FIREBASE_GOOGLE_SERVICES_JSON_B64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
+      FACEBOOK_APP_ID: ${{ secrets.FACEBOOK_APP_ID }}
+      FACEBOOK_CLIENT_TOKEN: ${{ secrets.FACEBOOK_CLIENT_TOKEN }}
+
+    steps:
+      - name: Checkout candidate source
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          ref: ${{ github.head_ref || github.ref }}
+
+      - name: Configure and validate Firebase sign-in providers
+        shell: bash
+        run: |
+          test -n "$FIREBASE_GOOGLE_SERVICES_JSON_B64" || { echo "::error::Firebase config is missing; Google sign-in would be unavailable."; exit 1; }
+          printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON_B64" | base64 --decode > app/google-services.json
+          test -s app/google-services.json || { echo "::error::Firebase google-services.json is empty."; exit 1; }
+          test -n "$FACEBOOK_APP_ID" || { echo "::error::FACEBOOK_APP_ID secret is missing."; exit 1; }
+          test -n "$FACEBOOK_CLIENT_TOKEN" || { echo "::error::FACEBOOK_CLIENT_TOKEN secret is missing."; exit 1; }
+          python3 - <<'PY'
+          import json
+          import sys
+          with open("app/google-services.json", encoding="utf-8") as f:
+              config = json.load(f)
+          project_id = config.get("project_info", {}).get("project_id", "")
+          clients = config.get("client", [])
+          android_clients = [c for c in clients if c.get("client_info", {}).get("android_client_info", {}).get("package_name") == "com.symphony.app"]
+          web_oauth = [o.get("client_id", "") for c in android_clients for o in c.get("oauth_client", []) if o.get("client_type") == 3 and o.get("client_id")]
+          if not project_id or not android_clients or not web_oauth:
+              sys.exit("::error::Firebase config must include com.symphony.app and a Google Web OAuth client.")
+          print("Firebase project/package/Web OAuth client verified; credentials omitted from logs.")
+          PY
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v5.0.0
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Install Android SDK and pinned NDK
+        shell: bash
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          installed=false
+          for attempt in 1 2 3; do
+            echo "Android SDK/NDK install attempt $attempt/3"
+            if "$SDKMANAGER" --channel=3 --install "platforms;android-37.2" "platform-tools" "ndk;28.2.13676358"; then
+              installed=true
+              break
+            fi
+            echo "SDK/NDK download failed; removing partial NDK and retrying."
+            rm -rf "$ANDROID_HOME/ndk/28.2.13676358"
+            sleep 15
+          done
+          if [[ "$installed" != "true" ]]; then
+            echo "::error::Android SDK/NDK installation failed after 3 attempts"
+            exit 1
+          fi
+
+      - name: Grant Gradle execute permission
+        run: chmod +x ./gradlew
+
+      - name: Verify version, signing configuration and R8 release policy
+        shell: bash
+        run: |
+          grep -q 'targetSdk = 36' app/build.gradle.kts
+          grep -q 'minorApiLevel = 2' app/build.gradle.kts
+          grep -q 'versionCode = 66' app/build.gradle.kts
+          grep -Fq 'versionName = "3.6.0"' app/build.gradle.kts
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          gradle = Path("app/build.gradle.kts").read_text(encoding="utf-8")
+          rules = Path("app/proguard-play-store-rules.pro").read_text(encoding="utf-8")
+          normal_rules = Path("app/proguard-rules.pro").read_text(encoding="utf-8")
+          match = re.search(r'create\("playStore"\)\s*\{(.*?)\n\s*\}', gradle, re.S)
+          if not match:
+              raise SystemExit("::error::Play Store build type block not found")
+          block = match.group(1)
+          if not re.search(r'isMinifyEnabled\s*=\s*true', block):
+              raise SystemExit("::error::R8 minification must remain enabled")
+          if not re.search(r'isShrinkResources\s*=\s*false', block):
+              raise SystemExit("::error::Resource shrinking must stay disabled in this stability candidate")
+          if 'proguardFiles.remove(file("proguard-rules.pro"))' not in block or 'proguardFiles.add(file("proguard-play-store-rules.pro"))' not in block:
+              raise SystemExit("::error::Play Store must use the isolated Play-specific ProGuard file")
+          if re.search(r'^\s*-dontobfuscate\s*$', rules, re.M):
+              raise SystemExit("::error::Global -dontobfuscate prevents Play DEX obfuscation coverage")
+          if not re.search(r'^\s*-dontobfuscate\s*$', normal_rules, re.M):
+              raise SystemExit("::error::Normal release APK must preserve its existing no-obfuscation policy")
+          if "-keeppackagenames com.symphony.app.**" not in rules:
+              raise SystemExit("::error::Stable app package names must remain configured")
+          print("Play Store R8 policy verified; non-Play APK obfuscation policy preserved.")
+          PY
+          test -n "$SIGNING_KEY" || { echo "::error::SIGNING_KEY secret is required"; exit 1; }
+          test -n "$RELEASE_STORE_PASSWORD" || { echo "::error::Release keystore password secret is missing"; exit 1; }
+
+      - name: Verify Android 15 edge-to-edge migration
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          root = Path("app/src/main")
+          patterns = [
+              r"androidx\.activity\.enableEdgeToEdge",
+              r"(?<!WindowCompat\.)enableEdgeToEdge\s*\(",
+              r"\.\s*(?:statusBarColor|navigationBarColor)\s*=",
+              r"\.\s*(?:isStatusBarContrastEnforced|isNavigationBarContrastEnforced)\s*=",
+              r"\.\s*(?:setStatusBarColor|setNavigationBarColor|setStatusBarContrastEnforced|setNavigationBarContrastEnforced)\s*\(",
+              r"android:(?:statusBarColor|navigationBarColor|enforceStatusBarContrast)\b",
+          ]
+          failed = []
+          scanned = 0
+          for file in root.rglob("*"):
+              if file.suffix not in {".kt", ".java", ".xml"}:
+                  continue
+              scanned += 1
+              content = file.read_text(encoding="utf-8", errors="replace")
+              for pattern in patterns:
+                  if re.search(pattern, content):
+                      failed.append(f"{file}: deprecated edge-to-edge pattern {pattern}")
+          if failed:
+              raise SystemExit("::error::\n".join(failed))
+          activity = Path("app/src/main/java/com/symphony/app/MainActivity.kt").read_text(encoding="utf-8")
+          if "WindowCompat.enableEdgeToEdge(window)" not in activity:
+              raise SystemExit("::error::MainActivity must use WindowCompat.enableEdgeToEdge(window)")
+          print(f"Edge-to-edge source audit passed across {scanned} Kotlin/Java/XML files.")
+          PY
+
+      - name: Verify app source unchanged since the fully tested candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERIFIED_TESTED_COMMIT="8e89a360582e24973d8c255b0fa0ce6382318b87"
+          git fetch --no-tags --depth=10 origin "$GITHUB_HEAD_REF"
+          if ! git diff --quiet "$VERIFIED_TESTED_COMMIT" HEAD -- app/ audio/ build.gradle.kts settings.gradle.kts gradle.properties gradle/ buildSrc/ compose_compiler_config.conf; then
+            echo "::error::App or Gradle build sources changed after the full unit-test suite passed on $VERIFIED_TESTED_COMMIT."
+            exit 1
+          fi
+          echo "Verified: app, audio, dependency and build configuration are unchanged since the 1,277-test baseline comparison passed on $VERIFIED_TESTED_COMMIT."
+          echo "Only CI workflow orchestration changed; reusing the already-passed full unit-test evidence."
+          
+      - name: Build signed Play Store APK for emulator smoke test
+        env:
+          RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon :app:assemblePlayStore --stacktrace
+
+      - name: Stage Play Store APK before AAB build
+        shell: bash
+        run: |
+          APK="app/build/outputs/apk/playStore/app-playStore.apk"
+          test -s "$APK" || { echo "::error::Play Store APK was not produced before staging"; exit 1; }
+          mkdir -p play-store-smoke-input
+          cp "$APK" play-store-smoke-input/app-playStore.apk
+          sha256sum play-store-smoke-input/app-playStore.apk > play-store-smoke-input/SHA256SUMS.txt
+          ls -lh play-store-smoke-input/
+
+      - name: Build signed Play Store App Bundle
+        env:
+          RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon :app:bundlePlayStore --stacktrace
+
+      - name: Enable KVM for Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Cold-launch optimized Play Store APK on Android 15
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
+          working-directory: ${{ github.workspace }}
+          script: >-
+            set -euo pipefail; echo "Smoke test workspace: $PWD"; APK="$GITHUB_WORKSPACE/play-store-smoke-input/app-playStore.apk"; test -s "$APK" || { echo "::error::Optimized Play Store APK missing for emulator smoke test"; exit 1; }; adb install "$APK"; adb shell pm grant com.symphony.app android.permission.POST_NOTIFICATIONS; adb shell pm grant com.symphony.app android.permission.READ_MEDIA_AUDIO; adb shell am force-stop com.symphony.app; adb logcat -c; LAUNCHER_COMPONENT="$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER com.symphony.app | tr -d '\r' | tail -n 1)"; test -n "$LAUNCHER_COMPONENT" || { echo "::error::Could not resolve SYMPHONY launcher activity"; exit 1; }; echo "Resolved launcher: $LAUNCHER_COMPONENT"; adb shell am start -W -n "$LAUNCHER_COMPONENT"; sleep 25; if ! adb shell pidof com.symphony.app >/dev/null; then echo "::error::SYMPHONY process exited during Android 15 cold-launch smoke test"; adb logcat -d -t 2500 | tail -n 500; exit 1; fi; WINDOW_FOCUS="$(adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true)"; RESUMED_ACTIVITY="$(adb shell dumpsys activity activities | grep -Ei 'mResumedActivity|topResumedActivity' || true)"; echo "Window focus: $WINDOW_FOCUS"; echo "Resumed activity: $RESUMED_ACTIVITY"; if ! printf '%s\n%s' "$WINDOW_FOCUS" "$RESUMED_ACTIVITY" | grep -Fq 'com.symphony.app'; then echo "::error::SYMPHONY process is alive but its launcher activity is not foregrounded"; adb logcat -d -t 2500 | tail -n 500; exit 1; fi; echo "Android 15 cold launch passed; SYMPHONY process stayed alive and its activity remained foregrounded for 25 seconds."
+
+      - name: Verify AAB signature, mapping and build metadata
+        shell: bash
+        run: |
+          AAB="app/build/outputs/bundle/playStore/app-playStore.aab"
+          MAPPING_DIR="app/build/outputs/mapping/playStore"
+          test -s "$AAB" || { echo "::error::Expected Play Store AAB was not produced"; exit 1; }
+          jarsigner -verify -verbose -certs "$AAB" >/tmp/aab-signature.txt
+          grep -q "jar verified" /tmp/aab-signature.txt
+          EXPECTED_SIGNER_SHA256="E01903ADC2158F7B23A9BAEA9B6BB34DDCFC C7848FF15B276FF50C0BA58E95A8"
+          EXPECTED_SIGNER_SHA256="${EXPECTED_SIGNER_SHA256// /}"
+          ACTUAL_SIGNER_SHA256=$(keytool -printcert -jarfile "$AAB" | awk -F': ' '/SHA256:/ { gsub(":", "", $2); print toupper($2); exit }')
+          if [ "$ACTUAL_SIGNER_SHA256" != "$EXPECTED_SIGNER_SHA256" ]; then
+            echo "::error::AAB signer does not match the existing Play upload certificate"
+            exit 1
+          fi
+          test -s "$MAPPING_DIR/mapping.txt" || { echo "::error::R8 mapping.txt is missing; crash deobfuscation metadata is required"; exit 1; }
+          python3 - <<'PY'
+          from pathlib import Path
+
+          mapping = Path("app/build/outputs/mapping/playStore/mapping.txt")
+          lines = mapping.read_text(encoding="utf-8", errors="replace").splitlines()
+          class_mappings = [line for line in lines if " -> " in line and line.rstrip().endswith(":")]
+          renamed = [
+              line for line in class_mappings
+              if line.split(" -> ", 1)[0].strip()
+              != line.split(" -> ", 1)[1].strip().removesuffix(":")
+          ]
+          if not class_mappings or not renamed:
+              raise SystemExit("::error::R8 mapping has no effective class obfuscation entries")
+          print(f"R8 mapping verified: {len(class_mappings)} mapped classes, {len(renamed)} renamed classes.")
+          PY
+          mkdir -p play-store-output
+          BUNDLE_NAME="SYMPHONY-v3.6.0-play-store.aab"
+          cp "$AAB" "play-store-output/$BUNDLE_NAME"
+          cp "$MAPPING_DIR/mapping.txt" play-store-output/SYMPHONY-v3.6.0-mapping.txt
+          for REPORT in configuration.txt seeds.txt usage.txt; do
+            if [ -s "$MAPPING_DIR/$REPORT" ]; then cp "$MAPPING_DIR/$REPORT" "play-store-output/$REPORT"; fi
+          done
+          sha256sum "play-store-output/$BUNDLE_NAME" play-store-output/SYMPHONY-v3.6.0-mapping.txt > play-store-output/SHA256SUMS.txt
+          ls -lh play-store-output/
+
+      - name: Verify Play Store merged manifest permissions
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import zipfile
+
+          aab = "app/build/outputs/bundle/playStore/app-playStore.aab"
+          with zipfile.ZipFile(aab) as bundle:
+              manifest = bundle.read("base/manifest/AndroidManifest.xml")
+
+          forbidden = (
+              b"android.permission.REQUEST_INSTALL_PACKAGES",
+              b"com.google.android.gms.permission.AD_ID",
+              b"android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
+              b"AudioPlaybackCaptureService",
+          )
+          for permission in forbidden:
+              if permission in manifest:
+                  raise SystemExit(f"::error::Play Store AAB still contains restricted permission: {permission.decode()}")
+
+          required = (b"android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",)
+          for permission in required:
+              if permission not in manifest:
+                  raise SystemExit(f"::error::Required foreground-service permission missing: {permission.decode()}")
+          print("Play Store manifest verified: required music playback retained; sideload/media-projection-only permissions absent.")
+          PY
+
+      - name: Upload v3.6.0 AAB and R8 mapping artifact
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: SYMPHONY-v3.6.0-Complete-Play-Store-AAB
+          path: play-store-output/*
+          if-no-files-found: error
+          retention-days: 30

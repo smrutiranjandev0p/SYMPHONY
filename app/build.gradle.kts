@@ -266,8 +266,8 @@ android {
         minSdk = configuredMinSdk
         buildConfigField("boolean", "FFMPEG_DECODER_AVAILABLE", ffmpegDecoderAvailable.toString())
         targetSdk = 36
-        versionCode = 60
-        versionName = "3.5"
+        versionCode = 66
+        versionName = "3.6.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resValue("string", "facebook_app_id", facebookAppId)
         resValue("string", "facebook_client_token", facebookClientToken)
@@ -413,11 +413,16 @@ android {
             // Separate distribution build: strips sideload-only permissions while
             // keeping the normal app package, UI, playback and signing identity.
             initWith(getByName("release"))
+            // The normal release APK keeps its original no-obfuscation rules.
+            // The Play Store AAB uses separate rules so R8 can selectively rename eligible classes.
+            proguardFiles.remove(file("proguard-rules.pro"))
+            proguardFiles.add(file("proguard-play-store-rules.pro"))
             // The USB audio library has debug/release/rawRelease variants only.
             // Resolve this app-only build type against its release library variant.
             matchingFallbacks += listOf("release")
             isMinifyEnabled = true
-            isShrinkResources = true
+            // Keep resource shrinking disabled for the first optimized candidate; R8 code shrinking remains enabled.
+            isShrinkResources = false
             signingConfig = signingConfigs.getByName("release_config")
             buildConfigField("boolean", "PLAY_STORE_DISTRIBUTION", "true")
         }

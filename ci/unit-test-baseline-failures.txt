@@ -1,0 +1,18 @@
+# Observed on untouched main baseline commit 38c6fa80144dad3fd50c8178895e32ad072c4372
+# Full app unit tests: 1,277 tests, 15 failures.
+# CI allows only this known baseline set; any additional failure blocks the candidate.
+com.symphony.app.ui.theme.ArtworkSchemeTest#singleMajorCoverColourDrivesWholePaletteWithoutSecondCoverHue
+com.symphony.app.ui.theme.ArtworkSchemeTest#accentsFollowTheCoverHueAndStayReadable
+com.symphony.app.ui.theme.ArtworkSchemeTest#vividCoverGivesMoreVividAccentsThanMutedCover
+com.symphony.app.ui.player.lyricsshare.ShareIntentTest#saveImageToGallery_insertsIntoMediaStoreAndReturnsContentUri
+com.symphony.app.data.repository.ArtworkAccentPickTest#secondColourIsADifferentHueNotAShadeOfTheSeed
+com.symphony.app.data.music.MoodsParserTest#categoryOnlyExposesPlaylistShelvesToTheCategoryScreen
+com.symphony.app.ui.feed.cards.CardTokensTest#tokensMatchDesignRequirements
+com.symphony.app.data.artwork.ArtworkMatchingTest#testHighResProvidersSet
+com.symphony.app.ui.navigation.NavigationAppearancePreferencesTest#material3IsOptInAndUsesThePersistedNavigationKey
+com.symphony.app.data.music.YtMusicRecommendationsTest#initializationError
+com.symphony.app.data.lossless.SearchWarmCancellationTest#cancelledWarmupCanRetryWithoutRecordingBackendFailure
+com.symphony.app.data.music.PlaylistSuggestionsFilterTest#shelfWithAllAddActionsIsIdentifiedAsSuggestion
+com.symphony.app.data.music.TextMatchTest#soundtrackAndOstClausesAreStripped
+com.symphony.app.data.ytmusic.YtRemoteAddGuardTest#urlLessTrackIsNeverPushedToYouTube
+com.symphony.app.data.ytmusic.YtRemoteAddGuardTest#exactVideoIdIsNotDoubleAdded

@@ -24,6 +24,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
+import com.symphony.app.ui.theme.LocalIsDarkTheme
 
 /** Keeps interactive content clear of side cutouts while its parent remains full-bleed. */
 @Composable
@@ -36,14 +37,15 @@ fun safeDrawingBottomPadding(): Dp =
     WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
 
 /**
- * Ensures a Dialog or ModalBottomSheet window properly renders edge-to-edge
- * with transparent navigation and status bars, disabled contrast scrims,
- * and hardware blur-behind on supported Android versions (API 31+).
+ * Ensures a Dialog or ModalBottomSheet uses the app's edge-to-edge inset policy
+ * and matching light/dark system-bar icon contrast, with optional hardware blur
+ * behind the window on supported Android versions (API 31+).
  */
 @Composable
 fun EdgeToEdgeDialogWindow(blurBehind: Boolean = true) {
     val view = LocalView.current
-    DisposableEffect(view, blurBehind) {
+    val isDark = LocalIsDarkTheme.current
+    DisposableEffect(view, blurBehind, isDark) {
         var dialogWindow: Window? = null
         var isDialog = false
 
@@ -89,13 +91,10 @@ fun EdgeToEdgeDialogWindow(blurBehind: Boolean = true) {
         val targetWindow = dialogWindow ?: activity?.window
         targetWindow?.let { w ->
             runCatching {
-                WindowCompat.setDecorFitsSystemWindows(w, false)
-                w.navigationBarColor = android.graphics.Color.TRANSPARENT
-                w.statusBarColor = android.graphics.Color.TRANSPARENT
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    w.isNavigationBarContrastEnforced = false
-                    w.isStatusBarContrastEnforced = false
-                }
+                WindowCompat.enableEdgeToEdge(w)
+                val insetsController = WindowCompat.getInsetsController(w, view)
+                insetsController.isAppearanceLightStatusBars = !isDark
+                insetsController.isAppearanceLightNavigationBars = !isDark
                 if (isDialog) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         val lp = w.attributes

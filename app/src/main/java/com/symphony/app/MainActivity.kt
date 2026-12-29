@@ -8,11 +8,11 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.WindowCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -138,18 +138,10 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                 }
             }
         }.onFailure { android.util.Log.w(STARTUP_TAG, "Splash exit listener unavailable", it) }
-        runCatching {
-            enableEdgeToEdge(
-                statusBarStyle = androidx.activity.SystemBarStyle.auto(
-                    android.graphics.Color.TRANSPARENT,
-                    android.graphics.Color.TRANSPARENT,
-                ),
-                navigationBarStyle = androidx.activity.SystemBarStyle.auto(
-                    android.graphics.Color.TRANSPARENT,
-                    android.graphics.Color.TRANSPARENT,
-                ),
-            )
-        }
+        // Use the current AndroidX Core edge-to-edge API. Theme icon contrast
+        // is updated from Compose when the selected in-app theme is known.
+        runCatching { WindowCompat.enableEdgeToEdge(window) }
+            .onFailure { android.util.Log.w(STARTUP_TAG, "Edge-to-edge setup skipped", it) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             runCatching {
                 val currentDisplay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
