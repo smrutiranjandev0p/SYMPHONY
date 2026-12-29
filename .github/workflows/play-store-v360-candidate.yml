@@ -235,7 +235,10 @@ jobs:
         env:
           RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
           RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon :app:bundlePlayStore :app:assemblePlayStore --stacktrace
+        run: |
+          # Use the same separately validated tasks as the repository's successful Android CI.
+          ./gradlew --no-daemon :app:assemblePlayStore --stacktrace
+          ./gradlew --no-daemon :app:bundlePlayStore --stacktrace
 
       - name: Enable KVM for Android emulator
         run: |
