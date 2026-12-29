@@ -176,7 +176,8 @@ jobs:
           activity = Path("app/src/main/java/com/symphony/app/MainActivity.kt").read_text(encoding="utf-8")
           if "WindowCompat.enableEdgeToEdge(window)" not in activity:
               raise SystemExit("::error::MainActivity must use WindowCompat.enableEdgeToEdge(window)")
-          print(f"Edge-to-edge source audit passed across {scanned} Kotlin/Java/XML files.")          PY
+          print(f"Edge-to-edge source audit passed across {scanned} Kotlin/Java/XML files.")
+          PY
 
       - name: Run complete app unit-test suite
         run: ./gradlew --no-daemon :app:testDebugUnitTest --stacktrace
