@@ -216,9 +216,11 @@ jobs:
           profile: pixel_5
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           disable-animations: true
+          working-directory: ${{ github.workspace }}
           script: |
             set -euo pipefail
-            APK="play-store-smoke-input/app-playStore.apk"
+            echo "Smoke test workspace: $PWD"
+            APK="$GITHUB_WORKSPACE/play-store-smoke-input/app-playStore.apk"
             test -s "$APK" || { echo "::error::Optimized Play Store APK missing for emulator smoke test"; exit 1; }
             adb install "$APK"
             adb shell am force-stop com.symphony.app
