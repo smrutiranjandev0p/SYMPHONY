@@ -24,6 +24,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
+import com.symphony.app.ui.theme.LocalIsDarkTheme
 
 /** Keeps interactive content clear of side cutouts while its parent remains full-bleed. */
 @Composable
@@ -43,6 +44,7 @@ fun safeDrawingBottomPadding(): Dp =
 @Composable
 fun EdgeToEdgeDialogWindow(blurBehind: Boolean = true) {
     val view = LocalView.current
+    val isDark = LocalIsDarkTheme.current
     DisposableEffect(view, blurBehind) {
         var dialogWindow: Window? = null
         var isDialog = false
@@ -89,13 +91,10 @@ fun EdgeToEdgeDialogWindow(blurBehind: Boolean = true) {
         val targetWindow = dialogWindow ?: activity?.window
         targetWindow?.let { w ->
             runCatching {
-                WindowCompat.setDecorFitsSystemWindows(w, false)
-                w.navigationBarColor = android.graphics.Color.TRANSPARENT
-                w.statusBarColor = android.graphics.Color.TRANSPARENT
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    w.isNavigationBarContrastEnforced = false
-                    w.isStatusBarContrastEnforced = false
-                }
+                WindowCompat.enableEdgeToEdge(w)
+                val insetsController = WindowCompat.getInsetsController(w, view)
+                insetsController.isAppearanceLightStatusBars = !isDark
+                insetsController.isAppearanceLightNavigationBars = !isDark
                 if (isDialog) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         val lp = w.attributes
