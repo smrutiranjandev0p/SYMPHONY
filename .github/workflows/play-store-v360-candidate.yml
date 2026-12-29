@@ -2,19 +2,6 @@ name: Build SYMPHONY v3.6.0 Play Store Candidate
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - release/v3.6.0-complete-quality-candidate
-    paths:
-      - "app/**"
-      - "audio/**"
-      - "build.gradle.kts"
-      - "settings.gradle.kts"
-      - "gradle.properties"
-      - "gradle/**"
-      - "buildSrc/**"
-      - "compose_compiler_config.conf"
-      - ".github/workflows/play-store-v360-candidate.yml"
   pull_request:
     branches:
       - main
@@ -33,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: play-store-v360-candidate-${{ github.ref }}
+  group: play-store-v360-candidate-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
