@@ -1,44 +1,48 @@
 # SYMPHONY Desktop — Windows Edition
 
-Integration branch: `desktop-sync-v3.5` (created from Android `main` v3.5). Legacy `Desktop-SYMPHONY` is retained as the original port history.
+Integration branch: desktop-sync-v3.5, based on Android main v3.5 and kept separate from the Android release branch.
 
-Android `main` v3.5 is the feature and dependency source of truth. Windows implementations must provide desktop-native equivalents; Android-only APIs are not copied blindly.
+Android main remains the feature/dependency source of truth. Desktop-specific implementations are used instead of copying Android-only APIs.
 
-## Ported desktop capabilities
+## Ported Windows capabilities
 
-- Compose Desktop shell with Flow, Home, Discover, Queue, Lyrics, Downloads, Statistics, Library, Favorites, Sound Lab and Settings.
-- Artwork-first vertical Flow with the Android-style centred transport, track metadata, favorites, cinematic overlay, artwork borders and Heartfall.
-- Local music import and embedded tag/cover-art extraction.
-- YouTube Music WEB_REMIX search using the live signed-out web bootstrap configuration.
-- Shared online/local track model and queue used by Flow, search, library and player controls.
-- InnerTubeX JVM extractor adapter as primary provider, with NewPipe Extractor fallback through one expiring source resolver.
-- FFmpeg decoding for local and HTTPS media streams, with request-header forwarding and Windows audio output through Java Sound's `SourceDataLine`.
-- Dedicated 15-band EQ matching Android's frequency centres, bass enhancement, loudness adjustment using source loudness metadata when available, peak protection and Studio Clarity stage.
-- Two-deck overlap/crossfade transport.
-- LRCLIB lyrics lookup, current-track lyrics screen and an audio download path that reuses the stream resolver.
-- Global Windows media-key hooks for Play/Pause, Previous and Next, plus keyboard controls.
-- Per-user persistence for library paths, favorites, volume, EQ, Flow effects, shuffle/repeat, crossfade and AutoMix toggle.
-- Windows EXE/MSI packaging workflow.
+- Compose Desktop shell with Flow, Home, Discover, Queue, Jam, Lyrics, Downloads, Statistics, Library, Favorites, Sound Lab, Profile, Account, Backup & Restore and Settings.
+- Artwork-first vertical Flow, transport controls, favorites, Heartfall, artwork treatment and audio-level aura.
+- Local media import, metadata/cover-art extraction, persistent library paths and favorite tracks.
+- Continue Listening and Favorites Home shelves plus regional chart discovery across markets.
+- Signed-out YouTube Music search, InnerTubeX JVM extraction, NewPipe fallback and expiring source resolution.
+- FFmpeg PCM decoding for local and HTTPS sources; Java Sound Windows output.
+- 15-band EQ, bass enhancement, loudness normalization, peak protection and Studio Clarity.
+- Android pure-Kotlin AutoMix beat/key analysis reused on local decoded PCM, Camelot compatibility and conservative phrase-aware cue/crossfade planner.
+- LRCLIB exact/search and Lyrics.ovh fallback; LRC parsing, secure TTML line/word timing and plain-text rendering.
+- Persistent download queue, partial-file resume, HTTP Range validation, progress and retry actions.
+- Shared Jam wire protocol, WebSocket room repository, participants/chat and remote playback event wiring.
+- Local profile preferences and versioned backup export/import with path validation; secrets and audio files are excluded.
+- Optional Firebase email/password sign-up, verification, verified sign-in, password reset, Windows DPAPI refresh-token vault and explicit Firestore settings upload/restore.
+- Global Windows media-key hooks, tray Open/Play-Pause/Next/Exit, close-to-tray and notifications.
+- EXE/MSI packaging.
 
-## Current limitations — do not treat as full Android parity yet
+## Known platform gaps
 
-- InnerTubeX is hosted through its JVM runtime API and uses a signed-out session. Android's account-cookie/token provider, BotGuard PoToken generation and authenticated library features are not yet ported.
-- Windows FFmpeg reads the resolved URL directly. Android-specific bounded-range/SABR/segmented paths are not all implemented in the desktop transport.
-- LRCLIB lyrics are fetched, but Android's full karaoke line timing, translation/source selection and lyric styling are not yet ported.
-- AutoMix currently schedules a two-deck crossfade. Android's acoustic signature extraction, beat/key analysis, transition planning, deck EQ and vocal checks are not yet ported.
-- The desktop DSP is a working JVM PCM implementation, not a bit-identical port of every Android native Oboe/libsoxr/direct-output path. Bit-perfect USB output, device-specific sample-rate negotiation, exclusive output and full signal-path diagnostics are not yet ported.
-- Downloaded streams are saved as audio files, but the complete Android download stack (format/codec remux, tags, playlist management, progress persistence, resume, notifications and offline library integration) is not yet ported.
-- Windows media keys are handled through a keyboard hook. Windows System Media Transport Controls, lock-screen metadata, tray integration, notifications and startup controls are not yet ported.
-- Cloud/account sync, Android Cast, Android Auto, torch hardware integration, phone widgets, sharing and other Android-only services need separate Windows product decisions.
-- The artwork aura uses the desktop decoder's PCM level. It is not yet the same full Android Flow rhythm analyser.
+- No Google/Facebook desktop OAuth yet. Firebase email/password requires local Web API key/Project ID configuration and live verification against the project's Authentication/Firestore settings.
+- The Firestore settings snapshot is explicitly uploaded/restored; continuous automatic cloud sync and conflict resolution are not implemented.
+- Full authenticated Android YouTube session/cookie, BotGuard PoToken, SABR/UMP and segmented streaming paths are not yet ported.
+- Android Home recommendation shelves, activity/mood chips, remote mixes and cloud-personalized continuation are only partially represented by local recent/favorite/chart shelves.
+- Android's full lyrics provider ecosystem, provider priority, translation/transliteration, duet/background vocal roles and karaoke styling are not all ported.
+- AutoMix local beat/key analysis is in place, but vocal detection, tempo-stretch, bass swaps and per-track EQ automation remain.
+- Download queue resume is present, but batch scheduler policy, codecs/format selection, remux, tag writing and deep offline-library reconciliation remain.
+- Native Windows System Media Transport Controls metadata/transport and startup controls are not implemented. Keyboard media hooks, system tray and app notifications are present.
+- The desktop DSP is a JVM PCM implementation, not a bit-identical port of every Android native Oboe/libsoxr/bit-perfect path. Exclusive USB and device sample-rate negotiation remain platform-specific.
+- Jam cross-device/reconnect/moderation, tray/toasts, physical sound devices, suspend/resume and long-session behavior require real Windows device testing.
 
 ## Android v3.5 synchronization baseline
 
-- Android baseline: v3.5 / versionCode 60 / commit `2c71ecea1406258d4a229194c429e1086efd36b5`.
-- Kotlin, Compose compiler and Android Gradle Plugin stay aligned with the main version catalogue.
-- Compose Multiplatform uses a stable desktop UI dependency set and does not use deprecated `compose.desktop.currentOs`.
-- InnerTubeX, NewPipe Extractor, Ktor, OkHttp and coroutines follow the current main stable versions where JVM compatibility permits.
+- Android baseline: v3.5 / versionCode 60 / main commit 2c71ecea1406258d4a229194c429e1086efd36b5.
+- Shared Kotlin/Gradle and media dependencies follow Android main where JVM-compatible.
+- Desktop-only dependencies are pinned separately; AndroidX Firebase/Media3/Oboe APIs are not forced into Windows sources.
 
 ## Verification and release gate
 
-A green CI run proves that the Windows code compiles and the installer packages. It does not prove that online extraction works against live YouTube sessions, every codec plays on every sound device, EQ is perceptually matched, or the application behaves correctly across suspend/resume and extended listening. Keep the Desktop integration PR in draft until CI passes and current Windows EXE/MSI artifacts are installed and tested on a real Windows machine.
+A successful Windows CI run verifies compilation, offline runtime contracts and EXE/MSI packaging. It does not validate a user's Firebase configuration or prove live extractor/device behavior. Keep PR #53 in draft until CI is green, the MSI is installed on Windows 10/11 x64, and real device tests cover playback, download resume, lyrics, AutoMix, Jam, account/cloud flows and tray/media controls.
+
+See DESKTOP-PARITY.md for the complete acceptance matrix and docs/desktop-account-setup.md for Firebase setup.

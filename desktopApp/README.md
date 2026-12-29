@@ -1,46 +1,57 @@
 # SYMPHONY Desktop
 
-The Windows companion for SYMPHONY. This branch is based on Android `main` v3.5. Platform-specific code remains Windows-native while Android main is the source of truth for features and dependency versions.
+The Windows companion for SYMPHONY. This integration branch is based on current Android main and provides Windows-native equivalents where Android APIs do not apply. Android main remains the source of truth for feature behavior and compatible shared dependencies.
 
-## Current Windows preview — Android v3.5 baseline
+## Current Windows preview
 
-- Compose Desktop interface with artwork-first Flow, Home, Discover, Queue, Now Playing, Lyrics, Downloads, Statistics, Library, Favorites, Sound Lab and Settings.
-- Local MP3, WAV and AIFF import, embedded metadata/artwork, persistent library paths and favorites.
-- YouTube Music signed-out search and a shared online/local queue.
-- Online playback is wired through an expiring source pipeline: InnerTubeX JVM is primary and NewPipe Extractor is the fallback.
-- FFmpeg decodes local and HTTPS audio to PCM; Java Sound sends audio to the selected Windows output device.
-- 15-band equalizer, bass enhancement, loudness normalization, peak protection and Studio Clarity.
-- Two-deck crossfade transport and an AutoMix toggle (currently crossfade-based, without the Android acoustic transition planner).
-- LRCLIB lyrics lookup, audio download path, playback statistics, keyboard shortcuts and Windows media-key hooks.
+- Compose Desktop app with Flow, Home, Discover, Queue, Now Playing, Jam, Lyrics, Downloads, Statistics, Library, Favorites, Sound Lab, Profile, Account, Backup & Restore and Settings.
+- Local MP3, WAV, AIFF and FLAC library import, metadata/artwork extraction, stored library paths and favorites.
+- Home shelves for Continue Listening, Favorites and cross-market chart discovery.
+- YouTube Music signed-out search and shared local/online queue.
+- InnerTubeX JVM provider with NewPipe Extractor fallback through an expiring source resolver.
+- FFmpeg decoding for local and HTTPS streams; Java Sound output to the selected Windows device.
+- 15-band EQ, bass enhancement, loudness normalization, peak protection and Studio Clarity.
+- Two-deck crossfade plus local-file beat-grid/BPM/Camelot AutoMix analysis and phrase-aware cue planning. Online tracks use a safe crossfade fallback; tempo-stretch and automated bass/EQ transitions are not yet ported.
+- LRCLIB exact/search lookup, Lyrics.ovh plain-text fallback, LRC timestamp/offset parsing and secure TTML line/word timing.
+- Persistent resumable download queue with partial-file retention, HTTP Range validation, progress, retry/resume and remove controls.
+- SYMPHONY Jam room/chat UI and cross-device playback event wiring.
+- Local profile settings and validated portable backup/restore for profile, preferences, favorites, recent history and library file references.
+- Optional Firebase email/password sign-up, email verification, verified sign-in, password reset, DPAPI-encrypted session restore and explicit Firestore upload/restore when configured.
+- Global Windows media-key hooks and a system tray with Open, Play/Pause, Next, close-to-tray and Windows notifications for playback/download/cloud events.
 - Windows EXE and MSI packaging.
+
+See DESKTOP-PARITY.md at the repository root for the detailed Android v3.5 feature matrix and release acceptance gates.
 
 ## Build
 
-Requires JDK 21.
+Requires JDK 21 and a Windows 10/11 x64 environment for installer/runtime validation.
 
-```powershell
-.\\gradlew.bat :desktopApp:run
-.\\gradlew.bat :desktopApp:compileKotlin
-.\\gradlew.bat :desktopApp:verifyDesktopRuntime
-.\\gradlew.bat :desktopApp:packageExe :desktopApp:packageMsi
-```
+~~~powershell
+.\gradlew.bat :desktopApp:run
+.\gradlew.bat :desktopApp:compileKotlin
+.\gradlew.bat :desktopApp:verifyDesktopRuntime
+.\gradlew.bat :desktopApp:packageExe :desktopApp:packageMsi
+~~~
 
-See [DESKTOP-PARITY.md](../DESKTOP-PARITY.md) for the Android v3.5 feature parity matrix and release acceptance checklist.
+### Optional Firebase account and cloud setup
+
+Read docs/desktop-account-setup.md. Add the Firebase Web API key and project ID to a local ignored .env file. DPAPI stores refresh tokens for the current Windows user; there is no plaintext fallback. Firestore rules must restrict access to the authenticated UID.
 
 ## Verification boundaries
 
-The Windows CI workflow compiles the Kotlin app, verifies that the runtime-only InnerTubeX dependency can construct its JVM extractor, checks that the NewPipe YouTube extractor classes are present, runs offline resolver/cache and DSP peak-protection checks, verifies the desktop entry point, and packages EXE/MSI installers.
+Windows CI compiles the application, verifies InnerTubeX/NewPipe runtime dependencies, runs offline resolver/DSP/Jam/chart/download/backup/lyrics/AutoMix checks, verifies the desktop entry point and packages EXE/MSI installers.
 
-These checks do **not** exercise live YouTube extraction, actual audio output on a physical device, sleep/resume, or long-duration playback. Install the MSI on Windows and test local files, online search/playback, previous/next, seeking, EQ, crossfade and media keys before treating the preview as release-ready.
+CI cannot verify a user's Firebase project, Firestore rules or email delivery. Those require the configured Firebase project. CI also does not prove live YouTube extraction, sound-device routing, suspend/resume, long-session playback, tray/toast behavior on a normal desktop session or actual Windows installer upgrade behavior. Install the MSI on a real Windows 10/11 x64 PC before a public preview.
 
 ## Remaining Android parity work
 
-- Android account-cookie/token and BotGuard PoToken integration.
-- SABR/UMP and bounded-range streaming paths not supported by this desktop transport.
-- Karaoke-grade lyric timing, translations and styling.
-- Acoustic signature / beat / key analysis and the full Android AutoMix transition planner.
-- Bit-perfect USB output, exclusive output and device-specific sample-rate negotiation.
-- Windows System Media Transport Controls, lock-screen metadata, tray integration and notifications.
-- Full Android download parity (resume, queue/progress persistence, metadata remux and offline-library integration).
+- Google and Facebook desktop OAuth providers and profile editing through Firebase; automated background cloud conflict resolution.
+- Full Android authenticated YouTube session/cookie, BotGuard PoToken, SABR/UMP and segmented stream pipeline.
+- Full personalized Home shelves, mood/activity chips, remote mixes and cloud-personalized continuation paging.
+- Additional lyrics providers (Apple, BetterLyrics, Kugou, Bini, Musixmatch, LyricsPlus, Unison, YouTube captions, Spotify, Genius, etc.), provider priority settings, translation/transliteration, duet/backing-vocal roles and full karaoke styling.
+- Full AutoMix vocal-span analysis, tempo-stretch, bass-swap/track-specific EQ automation and live-stream analysis.
+- Advanced resumable queue scheduling, codec/format choice, remux/tagging and offline library reconciliation.
+- Native Windows System Media Transport Controls session metadata/transport, Windows startup controls and hardware/device-specific audio routing equivalents. Global media keys, system tray and app notifications are present.
+- Windows hardware validation for Jam cross-play/reconnect/moderation, media keys, tray and notifications.
 
-The Android v3.5 release is the feature reference. This Windows port is not yet at full feature parity and must not be treated as release-ready until the parity checklist is cleared.
+The Desktop integration PR remains draft. The Windows app must not be described as full Android feature parity or public-release ready until the remaining matrix and physical-device acceptance gates are cleared.
