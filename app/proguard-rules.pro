@@ -106,3 +106,7 @@
 -keepclasseswithmembernames,includedescriptorclasses class * {
     native <methods>;
 }
+
+# Preserve the current GitHub/release APK naming behavior.
+# The Play Store build type replaces this file with proguard-play-store-rules.pro.
+-dontobfuscate
