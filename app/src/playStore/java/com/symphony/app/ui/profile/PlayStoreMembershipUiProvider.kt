@@ -400,6 +400,12 @@ private fun PlayStoreMembershipCard(accountUid: String?) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            } else if (!serverPurchasesEnabled) {
+                Text(
+                    "New subscriptions are currently disabled by the SYMPHONY account service. You can still restore or manage an existing subscription.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             } else if (!backendConfigured) {
                 Text(
                     "Purchases are disabled until the secure subscription verification service is configured.",
