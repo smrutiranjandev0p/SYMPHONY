@@ -47,3 +47,30 @@ export function isValidPendingDeletionRequest(record, nowMs = Date.now()) {
   const expiryMillis = record.expiresAt?.toMillis?.() ?? Date.parse(record.expiresAt || "");
   return Number.isFinite(expiryMillis) && expiryMillis > nowMs;
 }
+
+export function isExactHttpsOrigin(value) {
+  if (typeof value !== "string" || !value.trim()) return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" &&
+      parsed.origin === value &&
+      !parsed.username &&
+      !parsed.password;
+  } catch {
+    return false;
+  }
+}
+
+export function isHttpsPageUrl(value) {
+  if (typeof value !== "string" || !value.trim()) return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" &&
+      !parsed.username &&
+      !parsed.password &&
+      !parsed.search &&
+      !parsed.hash;
+  } catch {
+    return false;
+  }
+}
