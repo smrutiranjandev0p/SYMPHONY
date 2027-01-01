@@ -21,6 +21,9 @@ The API applies per-IP limits to entitlement reads, purchase verification and Pu
 | GET | /v1/entitlements/me | Firebase ID token | Read the authenticated user's entitlement |
 | POST | /v1/subscriptions/verify | Firebase ID token | Verify a purchase token and acknowledge a valid subscription |
 | POST | /v1/notifications/play | Google Pub/Sub OIDC token | Re-fetch subscription state after RTDN |
+| DELETE | /v1/account/me | Recent Firebase ID token | Delete the authenticated account and server-side billing records |
+| POST | /v1/account/deletion-requests | None (rate-limited) | Send a one-time email confirmation link without revealing whether an account exists |
+| POST | /v1/account/deletion-confirmations | One-time email token | Confirm external account deletion |
 
 ## Required environment variables
 
@@ -35,6 +38,10 @@ The API applies per-IP limits to entitlement reads, purchase verification and Pu
 - `RTDN_AUDIENCE` — exact audience configured for authenticated Pub/Sub push delivery
 - `RTDN_SERVICE_ACCOUNT_EMAIL` — exact Pub/Sub push service-account email expected in the verified OIDC token
 - `TRUST_PROXY_HOPS` — number of trusted reverse-proxy hops; defaults to `1` for Render
+- `ACCOUNT_DELETION_EMAIL_API_KEY` — Resend API key for external deletion email delivery
+- `ACCOUNT_DELETION_EMAIL_FROM` — verified Resend sender identity/domain
+- `ACCOUNT_DELETION_WEB_URL` — public HTTPS account-deletion page URL (no query string)
+- `ACCOUNT_DELETION_ALLOWED_ORIGIN` — exact public Pages origin allowed by CORS (scheme + host only; no wildcard)
 
 The same service account may be used for Firebase and Play only when it has both sets of permissions. Separate credentials are recommended. Never put either service-account JSON in Git, the APK, or a public build log.
 
@@ -56,7 +63,7 @@ The Firebase Auth delete is intentionally last. If billing-record deletion fails
 
 ## External account-deletion request page
 
-The public request route is `POST /v1/account/deletion-requests` with a JSON body containing `email`. It returns the same 202 response whether an account exists or not, avoiding account enumeration. When a matching account exists, the server sends a one-time email confirmation link through Resend. The link expires after 24 hours and opens the public account-deletion page; that page submits the token to `POST /v1/account/deletion-confirmations`. The confirmation token is random, stored only as a SHA-256 hash, single-use and rate-limited.
+The public request route is `POST /v1/account/deletion-requests` with a JSON body containing `email`. It returns the same 202 response whether an account exists or not, avoiding account enumeration. When a matching account exists, the server sends a one-time email confirmation link through Resend. The link expires after 24 hours and opens the public account-deletion page; that page submits the token to `POST /v1/account/deletion-confirmations`. The confirmation token is random, stored only as a SHA-256 hash, single-use and rate-limited. CORS allows only the configured `ACCOUNT_DELETION_ALLOWED_ORIGIN` to call the public endpoints; native Android requests do not depend on CORS.
 
 Required optional environment variables:
 - `ACCOUNT_DELETION_EMAIL_API_KEY` — Resend API key.
@@ -64,7 +71,7 @@ Required optional environment variables:
 - `ACCOUNT_DELETION_WEB_URL` — public HTTPS URL of the GitHub Pages account-deletion page, without a query string.
 - `ACCOUNT_DELETION_ALLOWED_ORIGIN` — exact GitHub Pages HTTPS origin (scheme + host only) allowed to call the external deletion endpoints; no wildcard is used.
 
-Until all three settings are configured and the page is deployed, the external request route returns 503 and the Play Store deletion requirement remains incomplete. Merge the Firestore rules for `accountDeletionTombstones` and `accountDeletionRequests` into the project's existing ruleset, and configure TTL for `expiresAt` on both collections. Configure `SYMPHONY_ACCOUNT_API_URL` as a public repository Actions variable for Android builds and GitHub Pages; the server CORS origin must match the deployed Pages origin exactly.
+Until the Resend key, verified sender, public page URL and exact allowed origin are configured and the page is deployed, the external request route returns 503 and the Play Store deletion requirement remains incomplete. Merge the Firestore rules for `accountDeletionTombstones` and `accountDeletionRequests` into the project's existing ruleset, and configure TTL for `expiresAt` on both collections. Configure `SYMPHONY_ACCOUNT_API_URL` as a public repository Actions variable for Android builds and GitHub Pages; the server CORS origin must match the deployed Pages origin exactly.
 
 Deleting a SYMPHONY account does **not** cancel a Google Play subscription. The endpoint returns the Google Play subscription-management URL and the app must clearly tell the user to cancel there to prevent future charges. Account deletion must remain unavailable in the Play Store release until the in-app flow and the external account-deletion request page are published and tested.
 
