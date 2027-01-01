@@ -4,6 +4,7 @@ import { cert, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { google } from "googleapis";
+import { rateLimit } from "express-rate-limit";
 import { evaluateSubscription } from "./subscription-state.js";
 import { matchesObfuscatedAccountId } from "./account-binding.js";
 
@@ -55,7 +56,37 @@ const oidcVerifier = new google.auth.OAuth2();
 
 const app = express();
 app.disable("x-powered-by");
+// Render and the supported reverse-proxy deployment path use one trusted proxy hop.
+// Override only when the chosen host documents a different proxy chain.
+app.set("trust proxy", Number.parseInt(process.env.TRUST_PROXY_HOPS ?? "1", 10));
 app.use(express.json({ limit: "64kb", strict: true }));
+
+const entitlementRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 120,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  ipv6Subnet: 56,
+  message: { error: "Too many membership status requests. Try again later." },
+});
+
+const verificationRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  ipv6Subnet: 56,
+  message: { error: "Too many verification attempts. Please retry later." },
+});
+
+const notificationRateLimit = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 500,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  ipv6Subnet: 56,
+  message: { error: "Notification rate limit reached." },
+});
 app.use((request, response, next) => {
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("Cache-Control", "no-store");
@@ -301,7 +332,7 @@ app.get("/healthz", (_request, response) => {
   response.status(200).json({ ok: true, service: "symphony-billing" });
 });
 
-app.get("/v1/entitlements/me", requireFirebaseUser, async (request, response) => {
+app.get("/v1/entitlements/me", entitlementRateLimit, requireFirebaseUser, async (request, response) => {
   try {
     const snapshot = await entitlementDocument(request.firebaseUid).get();
     const record = snapshot.exists ? snapshot.data() : null;
@@ -321,7 +352,7 @@ app.get("/v1/entitlements/me", requireFirebaseUser, async (request, response) =>
   }
 });
 
-app.post("/v1/subscriptions/verify", requireFirebaseUser, async (request, response) => {
+app.post("/v1/subscriptions/verify", verificationRateLimit, requireFirebaseUser, async (request, response) => {
   const purchaseToken = typeof request.body?.purchaseToken === "string"
     ? request.body.purchaseToken.trim()
     : "";
@@ -358,7 +389,7 @@ app.post("/v1/subscriptions/verify", requireFirebaseUser, async (request, respon
   }
 });
 
-app.post("/v1/notifications/play", async (request, response) => {
+app.post("/v1/notifications/play", notificationRateLimit, async (request, response) => {
   try {
     await verifyPubSubPush(request);
     const encodedData = request.body?.message?.data;
