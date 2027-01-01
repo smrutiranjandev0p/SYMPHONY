@@ -7,6 +7,7 @@ import { google } from "googleapis";
 import { rateLimit } from "express-rate-limit";
 import { evaluateSubscription } from "./subscription-state.js";
 import { matchesObfuscatedAccountId } from "./account-binding.js";
+import { canReplaceEntitlement } from "./entitlement-ownership.js";
 
 function requiredEnv(name) {
   const value = process.env[name]?.trim();
@@ -200,16 +201,7 @@ async function recordActiveEntitlement(uid, tokenHash, details, linkedPurchaseTo
     }, { merge: true });
 
     const currentEntitlement = entitlementSnapshot.exists ? entitlementSnapshot.data() : null;
-    const currentTokenHash = currentEntitlement?.purchaseTokenHash;
-    const currentExpiry = Date.parse(currentEntitlement?.expiryTime || "");
-    const currentHasExpired = !Number.isFinite(currentExpiry) || currentExpiry <= Date.now();
-    const canReplaceCurrent =
-      !currentTokenHash ||
-      currentTokenHash === tokenHash ||
-      currentHasExpired ||
-      (linkedPurchaseTokenHash && linkedPurchaseTokenHash === currentTokenHash);
-
-    if (!canReplaceCurrent) {
+    if (!canReplaceEntitlement(currentEntitlement, { purchaseTokenHash: tokenHash, linkedPurchaseTokenHash })) {
       throw new TokenOwnershipError("Another SYMPHONY Plus subscription is already linked to this account. Manage or replace that subscription through Google Play first.");
     }
 
