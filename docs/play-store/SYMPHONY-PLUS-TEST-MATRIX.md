@@ -34,8 +34,10 @@
 - [x] Backend account deletion endpoint requires recent Firebase authentication and deletes Firebase Auth plus server-side billing records.
 - [x] Server-side deletion uses a hashed-UID tombstone to block late billing/RTDN writes and is retryable while the deletion is in progress.
 - [ ] In-app account deletion confirmation/re-auth UI is available for email/password, Google and Facebook identities.
-- [ ] External web account-deletion request resource is published and tested.
-- [ ] Firestore TTL is configured for `accountDeletionTombstones.expiresAt` (90-day tombstone retention).
+- [x] Public account-deletion request page and server email-confirmation endpoints are implemented in the feature branch.
+- [ ] Configure Resend API key, verified sender, public account-deletion page URL and exact Pages CORS origin.
+- [ ] Deploy GitHub Pages and verify request-email, 24-hour one-time confirmation and account deletion end-to-end.
+- [ ] Firestore TTL is enabled for `accountDeletionTombstones.expiresAt` (90-day tombstone retention) and `accountDeletionRequests.expiresAt` (24-hour confirmation-token expiry).
 - [ ] Account deletion removes the Firebase Auth identity and server-side billing records without exposing Firestore billing collections to the client.
 - [ ] The external account-deletion request URL is published in the Play Store listing.
 - [ ] The user is told that deleting the SYMPHONY account does not cancel a Google Play subscription; Play cancellation/management instructions are provided.
