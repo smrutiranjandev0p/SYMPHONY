@@ -111,6 +111,20 @@ The UI must clearly disclose that subscriptions renew automatically when configu
 - Keep the Play Store listing, screenshots and privacy policy accurate. No advertising declaration or SDK should imply ad-supported monetization.
 - Confirm applicable Google Play billing, subscription, privacy, music/IP and third-party service requirements before production rollout.
 
+## 7A. Account deletion and privacy launch gate
+
+Firebase Authentication supports email/password, Google and Facebook identities. Sign-out is not account deletion. Before enabling any new SYMPHONY Plus purchases or promoting the Play Store release:
+
+- Implement an in-app account deletion path for every supported sign-in provider, including recent-authentication/re-authentication handling.
+- Provide the Google Play-required external account-deletion request route and link it in the Play Store listing.
+- Delete the Firebase Authentication identity and the account's billing entitlement/token-hash records through an authenticated server-side operation. Never expose Firestore billing collections to the client.
+- Explain that deleting a SYMPHONY account does not automatically cancel a Google Play subscription; provide the Google Play subscription-management route and clear cancellation instructions.
+- Define and disclose the billing-record retention/deletion policy before deployment.
+- Update `docs/play-store/privacy-policy.html`: the current page says SYMPHONY does not operate an account service, which is outdated because Firebase Authentication is present. Disclose Firebase identity processing, account-linked subscription verification, the hashed purchase-token record, Google Play payment processing, retention and deletion.
+- Verify deletion when signed in with email/password, Google and Facebook; include active, cancelled, expired and no-subscription cases.
+
+Do not enable `SYMPHONY_PLUS_PURCHASES_ENABLED` while this gate is incomplete.
+
 ## 8. Test and release gates
 
 ### P0 — Distribution safety and foundation
