@@ -30,6 +30,8 @@
 ## C. Purchase and lifecycle (Play license testers only)
 
 - [ ] New purchase launch is disabled until owner-approved benefits, Play Console configuration and production backend are ready.
+- [ ] With server sales disabled, a first-time/unlinked purchase token receives a safe 403 response even if the UI is bypassed.
+- [ ] With server sales disabled, only a purchase token already linked to the same Firebase UID can be restored/refreshed; another UID is rejected.
 - [ ] Monthly purchase completes with the expected localized Google Play price and correct base plan ID.
 - [ ] Annual purchase completes with the expected localized Google Play price and correct base plan ID.
 - [ ] User cancels the checkout flow; no entitlement is granted and no false success message appears.
