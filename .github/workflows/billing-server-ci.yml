@@ -1,0 +1,39 @@
+name: Billing server checks
+
+on:
+  push:
+    branches: [main, 'feature/**']
+    paths:
+      - "billing-server/**"
+      - ".github/workflows/billing-server-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "billing-server/**"
+      - ".github/workflows/billing-server-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test subscription state and backend package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: billing-server/package.json
+      - name: Install backend dependencies
+        working-directory: billing-server
+        run: npm install --no-audit --no-fund
+      - name: Run unit tests
+        working-directory: billing-server
+        run: npm test
+      - name: Check server syntax
+        working-directory: billing-server
+        run: node --check src/server.js
