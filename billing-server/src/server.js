@@ -8,6 +8,7 @@ import { rateLimit } from "express-rate-limit";
 import { evaluateSubscription } from "./subscription-state.js";
 import { matchesObfuscatedAccountId } from "./account-binding.js";
 import { canReplaceEntitlement } from "./entitlement-ownership.js";
+import { canVerifyPurchase } from "./purchase-sales-gate.js";
 
 function requiredEnv(name) {
   const value = process.env[name]?.trim();
@@ -31,6 +32,7 @@ const BASE_PLAN_IDS = (process.env.PLAY_ALLOWED_BASE_PLAN_IDS || "monthly,annual
   .split(",")
   .map((value) => value.trim())
   .filter(Boolean);
+const SYMPHONY_PLUS_PURCHASES_ENABLED = process.env.SYMPHONY_PLUS_PURCHASES_ENABLED?.trim().toLowerCase() === "true";
 const RTDN_AUDIENCE = requiredEnv("RTDN_AUDIENCE");
 const RTDN_SERVICE_ACCOUNT_EMAIL = requiredEnv("RTDN_SERVICE_ACCOUNT_EMAIL").toLowerCase();
 
@@ -95,6 +97,7 @@ app.use((request, response, next) => {
 });
 
 class TokenOwnershipError extends Error {}
+class NewPurchasesDisabledError extends Error {}
 
 function sha256(value) {
   return createHash("sha256").update(value, "utf8").digest("hex");
@@ -258,6 +261,18 @@ async function markPurchaseAcknowledged(uid, tokenHash) {
 }
 
 async function verifyAndApplyPurchase(uid, purchaseToken) {
+  if (!SYMPHONY_PLUS_PURCHASES_ENABLED) {
+    const existingToken = await tokenDocument(purchaseToken).get();
+    const linkedUid = existingToken.exists ? existingToken.data()?.uid : null;
+    if (!canVerifyPurchase({
+      salesEnabled: false,
+      linkedFirebaseUid: linkedUid,
+      authenticatedFirebaseUid: uid,
+    })) {
+      throw new NewPurchasesDisabledError("New SYMPHONY Plus subscriptions are not open yet.");
+    }
+  }
+
   const purchase = await getPlaySubscription(purchaseToken);
   const details = evaluateSubscription(purchase, {
     productId: PRODUCT_ID,
@@ -415,6 +430,10 @@ app.post("/v1/subscriptions/verify", verificationRateLimit, requireFirebaseUser,
       expiryTime: result.expiryTime,
     });
   } catch (error) {
+    if (error instanceof NewPurchasesDisabledError) {
+      response.status(403).json({ error: error.message });
+      return;
+    }
     if (error instanceof TokenOwnershipError) {
       response.status(409).json({ error: error.message });
       return;
