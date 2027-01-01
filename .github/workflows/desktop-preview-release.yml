@@ -25,7 +25,7 @@ jobs:
       - name: Validate release version
         shell: pwsh
         env:
-          DESKTOP_VERSION: \${{ inputs.version }}
+          DESKTOP_VERSION: ${{ inputs.version }}
         run: |
           if ($env:DESKTOP_VERSION -notmatch '^0\.\d+\.\d+(-[a-zA-Z0-9.-]+)?$') {
             throw "Use a preview version such as 0.1.0-preview."
@@ -61,7 +61,7 @@ jobs:
       - name: Stage installers, checksums and release notes
         shell: pwsh
         env:
-          DESKTOP_VERSION: \${{ inputs.version }}
+          DESKTOP_VERSION: ${{ inputs.version }}
         run: |
           $assets = "desktop-preview-assets"
           New-Item -ItemType Directory -Force -Path $assets | Out-Null
@@ -106,8 +106,8 @@ jobs:
       - name: Create unpublished Desktop Preview release
         shell: pwsh
         env:
-          GH_TOKEN: \${{ github.token }}
-          DESKTOP_VERSION: \${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          DESKTOP_VERSION: ${{ inputs.version }}
         run: |
           $tag = "desktop-v$($env:DESKTOP_VERSION)"
           gh release create $tag desktop-preview-assets/* --repo $env:GITHUB_REPOSITORY --title "SYMPHONY Desktop $($env:DESKTOP_VERSION) Preview" --notes-file desktop-preview-assets/RELEASE_NOTES.md --draft --prerelease
