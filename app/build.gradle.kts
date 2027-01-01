@@ -444,7 +444,7 @@ android {
             signingConfig = signingConfigs.getByName("release_config")
             buildConfigField("boolean", "PLAY_STORE_DISTRIBUTION", "true")
             buildConfigField("String", "SYMPHONY_BILLING_API_URL", "\"${symphonyBillingApiUrl}\"")
-            buildConfigField("boolean", "SYMPHONY_PLUS_PURCHASES_ENABLED", "symphonyPlusPurchasesEnabled.toString()")
+            buildConfigField("boolean", "SYMPHONY_PLUS_PURCHASES_ENABLED", symphonyPlusPurchasesEnabled.toString())
         }
         debug {
             isDebuggable = true
