@@ -257,6 +257,41 @@ private fun PlayStoreMembershipCard(accountUid: String?) {
         }
     }
 
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    val latestAccountUid = rememberUpdatedState(accountUid)
+    val latestBillingReady = rememberUpdatedState(billingReady)
+    val latestBackendConfigured = rememberUpdatedState(backendConfigured)
+
+    DisposableEffect(lifecycleOwner, billingClient) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (
+                event == androidx.lifecycle.Lifecycle.Event.ON_RESUME &&
+                latestBillingReady.value &&
+                latestBackendConfigured.value
+            ) {
+                val expectedUid = latestAccountUid.value ?: return@LifecycleEventObserver
+                queryOwnedPurchases(billingClient) { owned ->
+                    owned.filter {
+                        it.purchaseState == Purchase.PurchaseState.PURCHASED &&
+                            it.productsList.any { product -> product.productId == SUBSCRIPTION_PRODUCT_ID }
+                    }.forEach { purchase ->
+                        scope.launch {
+                            try {
+                                isActive = verifyPurchase(context, apiBaseUrl, purchase, expectedUid)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                statusMessage = "A purchase could not be refreshed. Use Restore to retry."
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     val purchaseEnabled = billingReady &&
         backendConfigured &&
         isAccountSignedIn &&
