@@ -57,8 +57,16 @@ require('buildConfigField("String", "SYMPHONY_BILLING_API_URL", "\\\"\\\"")' in 
         "The standard BuildConfig billing URL must remain empty.")
 require(r'buildConfigField("String", "SYMPHONY_BILLING_API_URL", "\"${symphonyBillingApiUrl}\"")' in build,
         "The billing API URL must be injected only in the playStore build type.")
+require('buildConfigField("boolean", "SYMPHONY_PLUS_PURCHASES_ENABLED", "false")' in build,
+        "New subscription purchases must be disabled in the default/GitHub build.")
+require('buildConfigField("boolean", "SYMPHONY_PLUS_PURCHASES_ENABLED", "symphonyPlusPurchasesEnabled.toString()")' in build,
+        "Only the Play Store build may receive the owner-controlled purchase switch.")
+require("BuildConfig.SYMPHONY_PLUS_PURCHASES_ENABLED" in play_membership,
+        "The Play Store purchase UI must require explicit owner approval.")
 require("com.android.vending.BILLING" not in main_manifest,
         "Shared manifest must not declare the Google Play Billing permission.")
+require("com.google.android.gms.permission.AD_ID" not in main_manifest,
+        "Shared manifest must not declare the Advertising ID permission.")
 
 # No shared Android source file may import the BillingClient SDK.
 main_java = ROOT / "app/src/main/java"

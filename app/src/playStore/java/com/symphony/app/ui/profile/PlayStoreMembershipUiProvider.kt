@@ -101,6 +101,7 @@ private fun PlayStoreMembershipCard(accountUid: String?) {
     val scope = rememberCoroutineScope()
     val apiBaseUrl = BuildConfig.SYMPHONY_BILLING_API_URL.trim().trimEnd('/')
     val backendConfigured = apiBaseUrl.startsWith("https://", ignoreCase = true)
+    val newPurchasesEnabled = BuildConfig.SYMPHONY_PLUS_PURCHASES_ENABLED
 
     var billingReady by remember { mutableStateOf(false) }
     var plans by remember { mutableStateOf<List<StorePlan>>(emptyList()) }
@@ -291,7 +292,8 @@ private fun PlayStoreMembershipCard(accountUid: String?) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val purchaseEnabled = billingReady &&
+    val purchaseEnabled = newPurchasesEnabled &&
+        billingReady &&
         backendConfigured &&
         isAccountSignedIn &&
         !isBusy &&
@@ -384,6 +386,12 @@ private fun PlayStoreMembershipCard(accountUid: String?) {
             if (!isAccountSignedIn) {
                 Text(
                     "Sign in to your SYMPHONY account to connect a purchase to your account.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else if (!newPurchasesEnabled) {
+                Text(
+                    "New SYMPHONY Plus subscriptions are not open yet. The benefits will appear here after they are approved. You can still restore or manage an existing subscription.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -494,10 +502,12 @@ private fun querySubscriptionPlans(
             val offers = details.subscriptionOfferDetails.orEmpty()
             val plans = listOf(MONTHLY_BASE_PLAN_ID, ANNUAL_BASE_PLAN_ID).mapNotNull { basePlanId ->
                 val matchingOffers = offers.filter { it.basePlanId == basePlanId }
+                // Do not silently select promotional or introductory offers.
                 val offer = matchingOffers.firstOrNull { it.offerId == null }
-                    ?: matchingOffers.firstOrNull()
                     ?: return@mapNotNull null
+                val expectedPeriod = if (basePlanId == MONTHLY_BASE_PLAN_ID) "P1M" else "P1Y"
                 val recurringPhase = offer.pricingPhases.pricingPhaseList.lastOrNull()
+                    ?.takeIf { it.billingPeriod == expectedPeriod }
                     ?: return@mapNotNull null
                 StorePlan(
                     basePlanId = basePlanId,

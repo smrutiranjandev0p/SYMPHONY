@@ -37,6 +37,8 @@ jobs:
       FIREBASE_GOOGLE_SERVICES_JSON_B64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
       FACEBOOK_APP_ID: ${{ secrets.FACEBOOK_APP_ID }}
       FACEBOOK_CLIENT_TOKEN: ${{ secrets.FACEBOOK_CLIENT_TOKEN }}
+      SYMPHONY_BILLING_API_URL: ${{ secrets.SYMPHONY_BILLING_API_URL }}
+      SYMPHONY_PLUS_PURCHASES_ENABLED: ${{ secrets.SYMPHONY_PLUS_PURCHASES_ENABLED }}
 
     steps:
       - name: Checkout candidate source
@@ -96,6 +98,12 @@ jobs:
 
       - name: Grant Gradle execute permission
         run: chmod +x ./gradlew
+
+      - name: Verify release-channel source separation
+        run: python3 scripts/verify_release_channels.py
+
+      - name: Verify Play Billing and advertising SDK isolation
+        run: ./gradlew --no-daemon --no-configuration-cache :app:verifyBillingDependencyIsolation
 
       - name: Verify version, signing configuration and R8 release policy
         shell: bash

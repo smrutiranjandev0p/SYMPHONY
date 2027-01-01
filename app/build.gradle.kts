@@ -249,6 +249,7 @@ android {
     val facebookAppId = resolveSecret("FACEBOOK_APP_ID")
     val facebookClientToken = resolveSecret("FACEBOOK_CLIENT_TOKEN")
     val symphonyBillingApiUrl = resolveSecret("SYMPHONY_BILLING_API_URL")
+    val symphonyPlusPurchasesEnabled = resolveSecret("SYMPHONY_PLUS_PURCHASES_ENABLED").equals("true", ignoreCase = true)
 
     // vivo Origin Island / music widget build: `-PvivoOrigin=true`.
     // OriginOS only follows apps whose package name is on vivo's own
@@ -268,11 +269,17 @@ android {
                 "the vivo Origin package is a separate GitHub distribution.",
         )
     }
+    if (requestsPlayStore && symphonyPlusPurchasesEnabled && !symphonyBillingApiUrl.startsWith("https://", ignoreCase = true)) {
+        throw GradleException(
+            "New SYMPHONY Plus purchases cannot be enabled without an HTTPS billing verifier URL.",
+        )
+    }
 
     defaultConfig {
         applicationId = if (vivoOrigin) "com.tencent.qqmusic" else "com.symphony.app"
         buildConfigField("boolean", "VIVO_ORIGIN", vivoOrigin.toString())
         buildConfigField("boolean", "PLAY_STORE_DISTRIBUTION", "false")
+        buildConfigField("boolean", "SYMPHONY_PLUS_PURCHASES_ENABLED", "false")
         buildConfigField("String", "SYMPHONY_BILLING_API_URL", "\"\"")
         minSdk = configuredMinSdk
         buildConfigField("boolean", "FFMPEG_DECODER_AVAILABLE", ffmpegDecoderAvailable.toString())
@@ -437,6 +444,7 @@ android {
             signingConfig = signingConfigs.getByName("release_config")
             buildConfigField("boolean", "PLAY_STORE_DISTRIBUTION", "true")
             buildConfigField("String", "SYMPHONY_BILLING_API_URL", "\"${symphonyBillingApiUrl}\"")
+            buildConfigField("boolean", "SYMPHONY_PLUS_PURCHASES_ENABLED", "symphonyPlusPurchasesEnabled.toString()")
         }
         debug {
             isDebuggable = true
@@ -654,6 +662,32 @@ tasks.register("verifyBillingDependencyIsolation") {
         }
         check(playStoreHasBilling) {
             "The Play Store variant must include com.android.billingclient:billing."
+        }
+
+        val adRuntimeConfigurations = standardConfigurations + "playStoreRuntimeClasspath"
+        val advertisingSdkPrefixes = listOf(
+            "com.google.android.gms:play-services-ads",
+            "com.google.ads:google-ads",
+            "com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk",
+            "com.facebook.android:audience-network-sdk",
+            "com.applovin:applovin-sdk",
+            "com.unity3d.ads:unity-ads",
+            "com.ironsource.sdk:mediationsdk",
+            "com.vungle:vungle-ads",
+            "com.chartboost:chartboost-sdk",
+            "com.mbridge.msdk.oversea:mbridge",
+            "com.pangle.global:ads-sdk",
+            "com.inmobi.monetization:inmobi-ads",
+            "com.startapp:inapp-sdk",
+        )
+        val detectedAdvertisingSdks = adRuntimeConfigurations.flatMap { configurationName ->
+            configurations.getByName(configurationName).incoming.resolutionResult.allComponents
+                .map { it.id.displayName }
+                .filter { componentName -> advertisingSdkPrefixes.any { componentName.startsWith(it) } }
+                .map { componentName -> "$configurationName -> $componentName" }
+        }.distinct()
+        check(detectedAdvertisingSdks.isEmpty()) {
+            "Advertising SDKs are forbidden in SYMPHONY variants: ${detectedAdvertisingSdks.joinToString()}"
         }
     }
 }
