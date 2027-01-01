@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Static guardrails for SYMPHONY's GitHub APK and Play Store release channels."""
+
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read(relative: str) -> str:
+    path = ROOT / relative
+    if not path.is_file():
+        raise SystemExit(f"Required channel file is missing: {relative}")
+    return path.read_text(encoding="utf-8")
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit(f"Release-channel check failed: {message}")
+
+
+about = read("app/src/main/java/com/symphony/app/ui/settings/SettingsAboutSection.kt")
+profile = read("app/src/main/java/com/symphony/app/ui/profile/ProfileScreen.kt")
+build = read("app/build.gradle.kts")
+membership_contract = read("app/src/main/java/com/symphony/app/ui/profile/MembershipUiProvider.kt")
+play_membership = read(
+    "app/src/playStore/java/com/symphony/app/ui/profile/PlayStoreMembershipUiProvider.kt"
+)
+main_manifest = read("app/src/main/AndroidManifest.xml")
+
+# The Desktop download action belongs to the normal GitHub APK only.
+desktop_guard = "if (!com.symphony.app.BuildConfig.PLAY_STORE_DISTRIBUTION)"
+desktop_link = "https://github.com/smrutiranjandev0p/SYMPHONY/releases?q=desktop"
+require(desktop_guard in about, "Desktop download action must be guarded out of the Play Store variant.")
+require(desktop_link in about, "GitHub APK must point to the official Desktop releases page.")
+require(about.index(desktop_guard) < about.index(desktop_link), "Desktop link must remain inside the channel guard.")
+
+# Membership UI belongs to the Play Store build only.
+membership_guard = "if (com.symphony.app.BuildConfig.PLAY_STORE_DISTRIBUTION)"
+membership_call = "membershipUiProvider?.Content("
+require(membership_guard in profile, "Membership UI must be guarded to Play Store builds.")
+require(membership_call in profile, "Profile must render the distribution-specific membership provider.")
+require(profile.index(membership_guard) < profile.index(membership_call), "Membership provider must be inside the Play Store guard.")
+
+# BillingClient code must live exclusively in the Play Store source set.
+require("com.android.billingclient.api.BillingClient" not in membership_contract,
+        "Shared membership contract must not import BillingClient.")
+require("com.android.billingclient.api.BillingClient" in play_membership,
+        "Play Store source set must implement Google Play Billing.")
+require("add(\"playStoreImplementation\", libs.billing.client)" in build,
+        "Billing dependency must use the Play Store-only implementation configuration.")
+require("implementation(libs.billing.client)" not in build,
+        "Billing dependency must never be a global app implementation dependency.")
+require('buildConfigField("boolean", "PLAY_STORE_DISTRIBUTION", "true")' in build,
+        "The playStore build type must set PLAY_STORE_DISTRIBUTION=true.")
+require("com.android.vending.BILLING" not in main_manifest,
+        "Shared manifest must not declare the Google Play Billing permission.")
+
+# No shared Android source file may import the BillingClient SDK.
+main_java = ROOT / "app/src/main/java"
+shared_billing_imports = []
+for source in main_java.rglob("*.kt"):
+    if "com.android.billingclient" in source.read_text(encoding="utf-8"):
+        shared_billing_imports.append(str(source.relative_to(ROOT)))
+require(not shared_billing_imports,
+        "BillingClient imports leaked into shared sources: " + ", ".join(shared_billing_imports))
+
+print("SYMPHONY release-channel source guards passed.")
