@@ -40,7 +40,7 @@ The same service account may be used for Firebase and Play only when it has both
 
 ## Firestore security rules
 
-Deploy `firestore.rules` to the same Firebase project before the verifier is enabled. The two billing collections are denied to all direct client reads and writes. The verifier uses the Firebase Admin SDK and is authorized separately through IAM. Do not broaden the client rules to make the Android app read entitlement documents directly; the app must use the authenticated HTTPS endpoints.
+`firestore.rules` is a **billing-only rules fragment**. Merge its two collection match blocks into the Firebase project's existing deployed Firestore ruleset; do not blindly replace an existing ruleset with this fragment, because unmatched collections would become inaccessible. If the Firebase project is intentionally dedicated only to these billing collections, the fragment can be deployed as the complete ruleset. The two billing collections are denied to all direct client reads and writes. The verifier uses the Firebase Admin SDK and is authorized separately through IAM. Do not broaden the client rules to make the Android app read entitlement documents directly; the app must use the authenticated HTTPS endpoints.
 
 ## Firestore records
 
