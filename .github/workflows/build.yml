@@ -8,6 +8,8 @@ on:
       - 'docs/**'
       - 'assets/**'
       - '.github/triggers/**'
+      - '.github/workflows/billing-server-ci.yml'
+      - 'billing-server/**'
       - 'Screenshot/**'
   pull_request:
     branches: [ main, master ]
@@ -16,8 +18,14 @@ on:
       - 'docs/**'
       - 'assets/**'
       - '.github/triggers/**'
+      - '.github/workflows/billing-server-ci.yml'
+      - 'billing-server/**'
       - 'Screenshot/**'
   workflow_dispatch:
+
+concurrency:
+  group: android-apk-build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
