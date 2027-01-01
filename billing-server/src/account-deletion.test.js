@@ -1,5 +1,7 @@
 import test from "node:test";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { generateKeyPairSync } from "node:crypto";
+import net from "node:net";
 import assert from "node:assert/strict";
 import {
   accountDeletionTombstoneId,
@@ -132,4 +134,76 @@ test("server startup validates the configured CORS origin before initializing Fi
   assert.match(result.stderr, /ACCOUNT_DELETION_ALLOWED_ORIGIN must be an exact HTTPS origin/);
   assert.doesNotMatch(result.stderr, /Cannot access 'ACCOUNT_DELETION_ALLOWED_ORIGIN'/);
   assert.doesNotMatch(result.stderr, /FIREBASE_SERVICE_ACCOUNT_JSON/);
+});
+
+test("billing server starts with valid Firebase and account-deletion configuration", async (t) => {
+  const portServer = net.createServer();
+  await new Promise((resolve, reject) => {
+    portServer.once("error", reject);
+    portServer.listen(0, "127.0.0.1", resolve);
+  });
+  const address = portServer.address();
+  assert.ok(address && typeof address === "object");
+  const port = address.port;
+  await new Promise((resolve) => portServer.close(resolve));
+
+  const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const serviceAccount = {
+    type: "service_account",
+    project_id: "symphony-ci-test",
+    private_key_id: "test-key",
+    private_key: privateKey.export({ type: "pkcs8", format: "pem" }),
+    client_email: "symphony-ci@symphony-ci-test.iam.gserviceaccount.com",
+    client_id: "123456789",
+    token_uri: "https://oauth2.googleapis.com/token",
+  };
+
+  const child = spawn(process.execPath, [new URL("./server.js", import.meta.url).pathname], {
+    env: {
+      ...process.env,
+      PORT: String(port),
+      FIREBASE_PROJECT_ID: serviceAccount.project_id,
+      FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify(serviceAccount),
+      PLAY_API_SERVICE_ACCOUNT_JSON: JSON.stringify(serviceAccount),
+      RTDN_AUDIENCE: "https://symphony-ci-test.example.com/rtdn",
+      RTDN_SERVICE_ACCOUNT_EMAIL: serviceAccount.client_email,
+      ACCOUNT_DELETION_ALLOWED_ORIGIN: "https://symphony-ci-test.github.io",
+      ACCOUNT_DELETION_WEB_URL: "https://symphony-ci.github.io/account-deletion/",
+      SYMPHONY_PLUS_PURCHASES_ENABLED: "false",
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+
+  t.after(() => {
+    if (!child.killed) child.kill("SIGTERM");
+  });
+
+  let stderr = "";
+  child.stderr.on("data", (chunk) => { stderr += chunk.toString(); });
+  await new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error(
+      "Billing server did not start within 10 seconds. " + stderr,
+    )), 10_000);
+    timeout.unref();
+    child.stdout.on("data", (chunk) => {
+      if (chunk.toString().includes("SYMPHONY billing verifier listening")) {
+        clearTimeout(timeout);
+        resolve();
+      }
+    });
+    child.once("error", (error) => {
+      clearTimeout(timeout);
+      reject(error);
+    });
+    child.once("exit", (code, signal) => {
+      clearTimeout(timeout);
+      reject(new Error(
+        "Billing server exited before becoming ready (code=" + code + ", signal=" + signal + "). " + stderr,
+      ));
+    });
+  });
+
+  const response = await fetch("http://127.0.0.1:" + port + "/healthz");
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, service: "symphony-billing" });
 });
