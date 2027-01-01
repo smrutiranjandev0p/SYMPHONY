@@ -49,7 +49,7 @@ Suggested package boundary (final names may follow the repository's existing pac
 - Play Store-only UI integration: update the existing Profile > Membership & billing section; show plan choices, localized price/period, trial/renewal terms if configured, purchase state, restore, manage subscription, errors and retry.
 - Existing free playback and player services must not depend on billing availability. A disconnected Play Billing service must never stop local playback.
 
-Use the current supported Google Play Billing Library release selected at implementation time. The initial research baseline for this specification is **9.1.0**; re-check Google's release/deprecation page before implementation and before each Play upload.
+Use the current supported Google Play Billing Library release selected at implementation time. The current researched baseline is **9.2.1** (released 8 December 2026); re-check Google's release/deprecation page before implementation and before each Play upload.
 
 Do not hard-code displayed prices. Query product details/base plans and render the localized formatted price returned by Play Billing.
 
