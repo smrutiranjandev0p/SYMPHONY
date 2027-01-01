@@ -122,6 +122,7 @@ Firebase Authentication supports email/password, Google and Facebook identities.
 - Define and disclose the billing-record retention/deletion policy before deployment.
 - Update `docs/play-store/privacy-policy.html`: the current page says SYMPHONY does not operate an account service, which is outdated because Firebase Authentication is present. Disclose Firebase identity processing, account-linked subscription verification, the hashed purchase-token record, Google Play payment processing, retention and deletion.
 - Verify deletion when signed in with email/password, Google and Facebook; include active, cancelled, expired and no-subscription cases.
+- Follow Google's [app account-deletion requirements](https://support.google.com/googleplay/android-developer/answer/13327111): both an in-app deletion path and a functional external web request resource are required, and associated user data must be deleted.
 
 Do not enable `SYMPHONY_PLUS_PURCHASES_ENABLED` while this gate is incomplete.
 
