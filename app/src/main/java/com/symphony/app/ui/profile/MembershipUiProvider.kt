@@ -11,7 +11,7 @@ import com.symphony.app.BuildConfig
  */
 internal interface MembershipUiProvider {
     @Composable
-    fun Content(isAccountSignedIn: Boolean)
+    fun Content(accountUid: String?)
 }
 
 internal object MembershipUiProviderFactory {
