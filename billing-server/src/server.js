@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import express from "express";
 import { cert, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
@@ -36,6 +36,9 @@ const BASE_PLAN_IDS = (process.env.PLAY_ALLOWED_BASE_PLAN_IDS || "monthly,annual
 const SYMPHONY_PLUS_PURCHASES_ENABLED = process.env.SYMPHONY_PLUS_PURCHASES_ENABLED?.trim().toLowerCase() === "true";
 const RTDN_AUDIENCE = requiredEnv("RTDN_AUDIENCE");
 const RTDN_SERVICE_ACCOUNT_EMAIL = requiredEnv("RTDN_SERVICE_ACCOUNT_EMAIL").toLowerCase();
+const ACCOUNT_DELETION_EMAIL_API_KEY = process.env.ACCOUNT_DELETION_EMAIL_API_KEY?.trim() || "";
+const ACCOUNT_DELETION_EMAIL_FROM = process.env.ACCOUNT_DELETION_EMAIL_FROM?.trim() || "";
+const ACCOUNT_DELETION_WEB_URL = process.env.ACCOUNT_DELETION_WEB_URL?.trim() || "";
 
 if (ANDROID_PACKAGE_NAME !== "com.symphony.app") {
   throw new Error("Billing verifier must be configured for the Google Play package com.symphony.app.");
@@ -100,6 +103,24 @@ const accountDeletionRateLimit = rateLimit({
   ipv6Subnet: 56,
   message: { error: "Too many account deletion attempts. Try again later." },
 });
+
+const externalDeletionRequestRateLimit = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 3,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  ipv6Subnet: 56,
+  message: { error: "Too many external deletion requests. Try again later." },
+});
+
+const externalDeletionConfirmationRateLimit = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  ipv6Subnet: 56,
+  message: { error: "Too many confirmation attempts. Try again later." },
+});
 app.use((request, response, next) => {
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("Cache-Control", "no-store");
@@ -109,6 +130,7 @@ app.use((request, response, next) => {
 class TokenOwnershipError extends Error {}
 class NewPurchasesDisabledError extends Error {}
 class AccountDeletionInProgressError extends Error {}
+class InvalidExternalDeletionRequestError extends Error {}
 
 function sha256(value) {
   return createHash("sha256").update(value, "utf8").digest("hex");
@@ -197,12 +219,105 @@ async function deleteBillingRecords(uid) {
   await entitlementDocument(uid).delete();
 }
 
+async function sendExternalAccountDeletionEmail(email, token) {
+  if (!ACCOUNT_DELETION_EMAIL_API_KEY || !ACCOUNT_DELETION_EMAIL_FROM || !ACCOUNT_DELETION_WEB_URL) {
+    throw new Error("External account deletion email is not configured.");
+  }
+  if (!ACCOUNT_DELETION_WEB_URL.startsWith("https://")) {
+    throw new Error("ACCOUNT_DELETION_WEB_URL must use HTTPS.");
+  }
+
+  const confirmationUrl = `${ACCOUNT_DELETION_WEB_URL.replace(/\/+$/, "")}?token=${encodeURIComponent(token)}`;
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${ACCOUNT_DELETION_EMAIL_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: ACCOUNT_DELETION_EMAIL_FROM,
+      to: [email],
+      subject: "Confirm your SYMPHONY account deletion",
+      text: [
+        "A request was made to delete your SYMPHONY account.",
+        "",
+        `Confirm deletion within 24 hours: ${confirmationUrl}`,
+        "",
+        "This deletes your SYMPHONY Firebase account and server-side membership records.",
+        "It does not cancel a Google Play subscription. Cancel it separately in Google Play to stop future charges.",
+        "If you did not request this, ignore this email.",
+      ].join("\n"),
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error("External account deletion confirmation email could not be delivered.");
+  }
+}
+
+async function createExternalAccountDeletionRequest(email) {
+  let user;
+  try {
+    user = await firebaseAuth.getUserByEmail(email);
+  } catch (error) {
+    if (error?.code === "auth/user-not-found") return;
+    throw error;
+  }
+
+  const token = randomBytes(32).toString("base64url");
+  const requestRef = firestore.collection("accountDeletionRequests").doc(sha256(token));
+  await requestRef.set({
+    uid: user.uid,
+    status: "PENDING",
+    createdAt: FieldValue.serverTimestamp(),
+    expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+  });
+
+  try {
+    await sendExternalAccountDeletionEmail(user.email || email, token);
+  } catch (error) {
+    await requestRef.delete();
+    throw error;
+  }
+}
+
+async function consumeExternalAccountDeletionRequest(token) {
+  const requestRef = firestore.collection("accountDeletionRequests").doc(sha256(token));
+  return firestore.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(requestRef);
+    if (!snapshot.exists) throw new InvalidExternalDeletionRequestError("This deletion link is invalid or expired.");
+    const record = snapshot.data();
+    const expiryMillis = record?.expiresAt?.toMillis?.() ?? Date.parse(record?.expiresAt || "");
+    if (
+      record?.status !== "PENDING" ||
+      !Number.isFinite(expiryMillis) ||
+      expiryMillis <= Date.now() ||
+      typeof record?.uid !== "string"
+    ) {
+      throw new InvalidExternalDeletionRequestError("This deletion link is invalid or expired.");
+    }
+
+    transaction.set(requestRef, {
+      status: "PROCESSING",
+      processingAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    return { uid: record.uid, requestRef };
+  });
+}
+
 async function deleteAccountAndBillingData(uid) {
   const deletionRef = accountDeletionDocument(uid);
+  let alreadyDeleted = false;
+
   await firestore.runTransaction(async (transaction) => {
     const snapshot = await transaction.get(deletionRef);
     if (snapshot.exists) {
-      if (snapshot.data()?.status === "DELETING") return;
+      const status = snapshot.data()?.status;
+      if (status === "DELETING") return;
+      if (status === "DELETED") {
+        alreadyDeleted = true;
+        return;
+      }
       throw new AccountDeletionInProgressError("This SYMPHONY account has already been deleted.");
     }
     transaction.set(deletionRef, {
@@ -211,8 +326,17 @@ async function deleteAccountAndBillingData(uid) {
     });
   });
 
+  if (alreadyDeleted) return;
+
   await deleteBillingRecords(uid);
-  await firebaseAuth.deleteUser(uid);
+
+  // Delete Firebase Auth only after all server-side billing records are gone.
+  // If this fails, the user can re-authenticate and retry the idempotent operation.
+  try {
+    await firebaseAuth.deleteUser(uid);
+  } catch (error) {
+    if (error?.code !== "auth/user-not-found") throw error;
+  }
 
   // The tombstone stores only a hash of the UID and suppresses late billing/RTDN writes.
   await deletionRef.set({
@@ -221,7 +345,6 @@ async function deleteAccountAndBillingData(uid) {
     expiresAt: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
   }, { merge: true });
 }
-
 async function recordObservedPurchase(uid, tokenHash, details, linkedPurchaseTokenHash) {
   const tokenRef = firestore.collection("playPurchaseTokens").doc(tokenHash);
   const entitlementRef = entitlementDocument(uid);
@@ -578,6 +701,62 @@ app.post("/v1/notifications/play", notificationRateLimit, async (request, respon
     }
     console.error("Play notification processing failed.", { errorType: error?.name || "UnknownError" });
     response.status(401).json({ error: "The Play notification could not be authenticated or processed." });
+  }
+});
+
+app.post("/v1/account/deletion-requests", externalDeletionRequestRateLimit, async (request, response) => {
+  const email = typeof request.body?.email === "string" ? request.body.email.trim().toLowerCase() : "";
+  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    response.status(400).json({ error: "Enter a valid account email address." });
+    return;
+  }
+
+  if (!ACCOUNT_DELETION_EMAIL_API_KEY || !ACCOUNT_DELETION_EMAIL_FROM || !ACCOUNT_DELETION_WEB_URL) {
+    response.status(503).json({ error: "External account deletion requests are not configured yet." });
+    return;
+  }
+
+  try {
+    await createExternalAccountDeletionRequest(email);
+    // Same response whether an account exists or not; do not reveal account membership.
+    response.status(202).json({
+      accepted: true,
+      message: "If a SYMPHONY account exists for that email, a confirmation link will be sent.",
+    });
+  } catch (error) {
+    console.error("External account deletion request failed.", { errorType: error?.name || "UnknownError" });
+    response.status(503).json({ error: "The deletion request could not be processed. Try again later." });
+  }
+});
+
+app.post("/v1/account/deletion-confirmations", externalDeletionConfirmationRateLimit, async (request, response) => {
+  const token = typeof request.body?.token === "string" ? request.body.token.trim() : "";
+  if (!token || token.length < 40 || token.length > 128) {
+    response.status(400).json({ error: "A valid confirmation token is required." });
+    return;
+  }
+
+  let deletionRequest;
+  try {
+    deletionRequest = await consumeExternalAccountDeletionRequest(token);
+    await deleteAccountAndBillingData(deletionRequest.uid);
+    await deletionRequest.requestRef.delete();
+    response.status(200).json({
+      deleted: true,
+      subscriptionCancellationRequired: true,
+      subscriptionManagementUrl: "https://play.google.com/store/account/subscriptions?package=com.symphony.app",
+      message: "Your SYMPHONY account and server-side billing records were deleted. Google Play subscriptions are not cancelled automatically.",
+    });
+  } catch (error) {
+    if (error instanceof InvalidExternalDeletionRequestError) {
+      response.status(410).json({ error: error.message });
+      return;
+    }
+    if (deletionRequest?.requestRef) {
+      await deletionRequest.requestRef.set({ status: "PENDING" }, { merge: true }).catch(() => {});
+    }
+    console.error("External account deletion confirmation failed.", { errorType: error?.name || "UnknownError" });
+    response.status(503).json({ error: "Account deletion could not be completed. Request a new confirmation link or contact SYMPHONY support." });
   }
 });
 
