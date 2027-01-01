@@ -409,24 +409,26 @@ fun ProfileScreen(
                 }
             }
 
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                shape = RoundedCornerShape(24.dp),
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+            if (com.symphony.app.BuildConfig.PLAY_STORE_DISTRIBUTION) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    shape = RoundedCornerShape(24.dp),
                 ) {
-                    RowIconTitle(
-                        icon = Icons.Filled.Star,
-                        title = "Membership & billing",
-                        subtitle = "Prepared for a future SYMPHONY membership",
-                    )
-                    Text(
-                        "Subscription plans will be connected to the signed-in account after Google Play Billing and server-side entitlement verification are configured.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        RowIconTitle(
+                            icon = Icons.Filled.Star,
+                            title = "Membership & billing",
+                            subtitle = "SYMPHONY Plus",
+                        )
+                        Text(
+                            "Subscription options will appear here when Google Play Billing and secure purchase verification are ready.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
 
