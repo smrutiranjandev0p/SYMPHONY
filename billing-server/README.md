@@ -62,8 +62,9 @@ Required optional environment variables:
 - `ACCOUNT_DELETION_EMAIL_API_KEY` — Resend API key.
 - `ACCOUNT_DELETION_EMAIL_FROM` — verified sender identity/domain configured in Resend.
 - `ACCOUNT_DELETION_WEB_URL` — public HTTPS URL of the GitHub Pages account-deletion page, without a query string.
+- `ACCOUNT_DELETION_ALLOWED_ORIGIN` — exact GitHub Pages HTTPS origin (scheme + host only) allowed to call the external deletion endpoints; no wildcard is used.
 
-Until all three settings are configured and the page is deployed, the external request route returns 503 and the Play Store deletion requirement remains incomplete. Merge the Firestore rules for both `accountDeletionTombstones` and `accountDeletionRequests` into the project's existing ruleset, and configure TTL for `expiresAt` on both collections.
+Until all three settings are configured and the page is deployed, the external request route returns 503 and the Play Store deletion requirement remains incomplete. Merge the Firestore rules for `accountDeletionTombstones` and `accountDeletionRequests` into the project's existing ruleset, and configure TTL for `expiresAt` on both collections. Configure `SYMPHONY_ACCOUNT_API_URL` as a public repository Actions variable for Android builds and GitHub Pages; the server CORS origin must match the deployed Pages origin exactly.
 
 Deleting a SYMPHONY account does **not** cancel a Google Play subscription. The endpoint returns the Google Play subscription-management URL and the app must clearly tell the user to cancel there to prevent future charges. Account deletion must remain unavailable in the Play Store release until the in-app flow and the external account-deletion request page are published and tested.
 
