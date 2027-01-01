@@ -106,3 +106,6 @@
 -keepclasseswithmembernames,includedescriptorclasses class * {
     native <methods>;
 }
+
+# Loaded reflectively by the Play Store variant; the standard APK does not include this class.
+-keep class com.symphony.app.ui.profile.PlayStoreMembershipUiProvider { public <init>(); *; }
