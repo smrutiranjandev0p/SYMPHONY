@@ -5,6 +5,7 @@ import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { google } from "googleapis";
 import { evaluateSubscription } from "./subscription-state.js";
+import { matchesObfuscatedAccountId } from "./account-binding.js";
 
 function requiredEnv(name) {
   const value = process.env[name]?.trim();
@@ -226,9 +227,8 @@ async function verifyAndApplyPurchase(uid, purchaseToken) {
     throw new Error("Google Play did not return an allowed SYMPHONY Plus product and base plan.");
   }
 
-  const expectedAccountId = sha256(uid);
   const observedAccountId = purchase.externalAccountIdentifiers?.obfuscatedExternalAccountId;
-  if (!observedAccountId || observedAccountId !== expectedAccountId) {
+  if (!matchesObfuscatedAccountId(uid, observedAccountId)) {
     throw new TokenOwnershipError("This Google Play purchase is not linked to the signed-in SYMPHONY account.");
   }
 
