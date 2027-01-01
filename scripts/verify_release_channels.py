@@ -59,7 +59,7 @@ require(r'buildConfigField("String", "SYMPHONY_BILLING_API_URL", "\"${symphonyBi
         "The billing API URL must be injected only in the playStore build type.")
 require('buildConfigField("boolean", "SYMPHONY_PLUS_PURCHASES_ENABLED", "false")' in build,
         "New subscription purchases must be disabled in the default/GitHub build.")
-require('buildConfigField("boolean", "SYMPHONY_PLUS_PURCHASES_ENABLED", "symphonyPlusPurchasesEnabled.toString()")' in build,
+require('buildConfigField("boolean", "SYMPHONY_PLUS_PURCHASES_ENABLED", symphonyPlusPurchasesEnabled.toString())' in build,
         "Only the Play Store build may receive the owner-controlled purchase switch.")
 require("BuildConfig.SYMPHONY_PLUS_PURCHASES_ENABLED" in play_membership,
         "The Play Store purchase UI must require explicit owner approval.")
