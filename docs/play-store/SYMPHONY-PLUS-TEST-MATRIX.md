@@ -37,7 +37,7 @@
 - [x] In-app Delete account confirmation UI calls the recent-authenticated endpoint; an expired session is told to sign out and sign in again.
 - [ ] Manually validate in-app deletion for email/password, Google and Facebook accounts on a real device.
 - [x] Public account-deletion request page and server email-confirmation endpoints are implemented in the feature branch.
-- [ ] Configure Resend API key, verified sender, public account-deletion page URL and exact Pages CORS origin.
+- [ ] Configure Resend API key, verified sender, public account-deletion page URL and exact Pages CORS origin. Until configured, the external request route returns 503 and the in-app delete control stays disabled without the shared HTTPS account API URL.
 - [ ] Deploy GitHub Pages and verify request-email, 24-hour one-time confirmation and account deletion end-to-end.
 - [ ] Firestore TTL is enabled for `accountDeletionTombstones.expiresAt` (90-day tombstone retention) and `accountDeletionRequests.expiresAt` (24-hour confirmation-token expiry).
 - [ ] Account deletion removes the Firebase Auth identity and server-side billing records without exposing Firestore billing collections to the client.
@@ -91,6 +91,7 @@
 - [ ] Merged Play Store manifest and resolved dependency graph have been inspected.
 - [ ] Play Store internal-testing installation, cold launch, profile and billing flows pass on a real device.
 - [x] Backend CI uses Node 24 and the Docker image uses Node 24 to satisfy the resolved Firebase utility's declared engine requirement.
+- [x] The live server startup and `/healthz` smoke test passes with generated test credentials.
 - [ ] Backend is deployed to a reliable HTTPS host with Firestore, restricted service accounts, RTDN and monitoring.
 - [ ] The project owner approves the actual Premium benefit list and explicitly enables new sales.
 - [ ] Only after the above gates pass may the Play Store candidate be promoted for review.
