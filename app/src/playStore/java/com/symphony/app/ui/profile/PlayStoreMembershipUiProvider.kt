@@ -106,6 +106,7 @@ private fun PlayStoreMembershipCard(accountUid: String?) {
     var billingReady by remember { mutableStateOf(false) }
     var plans by remember { mutableStateOf<List<StorePlan>>(emptyList()) }
     var isActive by remember { mutableStateOf(false) }
+    var serverPurchasesEnabled by remember { mutableStateOf(false) }
     var isBusy by remember { mutableStateOf(false) }
     var statusMessage by remember {
         mutableStateOf("Connecting to Google Play…")
@@ -225,6 +226,7 @@ private fun PlayStoreMembershipCard(accountUid: String?) {
     androidx.compose.runtime.LaunchedEffect(accountUid, billingReady) {
         // Never carry one account's cached membership into another account.
         isActive = false
+        serverPurchasesEnabled = false
         if (accountUid == null) {
             statusMessage = "Sign in to your SYMPHONY account to check membership."
             return@LaunchedEffect
@@ -232,7 +234,9 @@ private fun PlayStoreMembershipCard(accountUid: String?) {
         if (!billingReady || !backendConfigured) return@LaunchedEffect
 
         try {
-            isActive = fetchEntitlement(apiBaseUrl, accountUid)
+            val entitlement = fetchEntitlement(apiBaseUrl, accountUid)
+            isActive = entitlement.active
+            serverPurchasesEnabled = entitlement.purchasesEnabled
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -293,6 +297,7 @@ private fun PlayStoreMembershipCard(accountUid: String?) {
     }
 
     val purchaseEnabled = newPurchasesEnabled &&
+        serverPurchasesEnabled &&
         billingReady &&
         backendConfigured &&
         isAccountSignedIn &&
@@ -539,7 +544,12 @@ private fun queryOwnedPurchases(
     )
 }
 
-private suspend fun fetchEntitlement(apiBaseUrl: String, expectedUid: String): Boolean {
+private data class EntitlementResponse(
+    val active: Boolean,
+    val purchasesEnabled: Boolean,
+)
+
+private suspend fun fetchEntitlement(apiBaseUrl: String, expectedUid: String): EntitlementResponse {
     val user = FirebaseAuth.getInstance().currentUser
         ?: throw IllegalStateException("Sign in to a SYMPHONY account first.")
     if (user.uid != expectedUid) throw IllegalStateException("The active SYMPHONY account changed.")
@@ -553,7 +563,11 @@ private suspend fun fetchEntitlement(apiBaseUrl: String, expectedUid: String): B
     return withContext(Dispatchers.IO) {
         OkHttpClient().newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IllegalStateException("Entitlement lookup failed.")
-            JSONObject(response.body?.string().orEmpty()).optBoolean("active")
+            val body = JSONObject(response.body?.string().orEmpty())
+            EntitlementResponse(
+                active = body.optBoolean("active"),
+                purchasesEnabled = body.optBoolean("purchasesEnabled"),
+            )
         }
     }
 }
