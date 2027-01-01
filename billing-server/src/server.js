@@ -9,7 +9,7 @@ import { evaluateSubscription } from "./subscription-state.js";
 import { matchesObfuscatedAccountId } from "./account-binding.js";
 import { canReplaceEntitlement } from "./entitlement-ownership.js";
 import { canVerifyPurchase } from "./purchase-sales-gate.js";
-import { accountDeletionTombstoneId, createDeletionRequestToken, deletionRequestDocumentId, isRecentlyAuthenticated, isValidPendingDeletionRequest } from "./account-deletion.js";
+import { accountDeletionTombstoneId, createDeletionRequestToken, deletionRequestDocumentId, isExactHttpsOrigin, isHttpsPageUrl, isRecentlyAuthenticated, isValidPendingDeletionRequest } from "./account-deletion.js";
 
 function requiredEnv(name) {
   const value = process.env[name]?.trim();
@@ -39,6 +39,12 @@ const RTDN_SERVICE_ACCOUNT_EMAIL = requiredEnv("RTDN_SERVICE_ACCOUNT_EMAIL").toL
 const ACCOUNT_DELETION_EMAIL_API_KEY = process.env.ACCOUNT_DELETION_EMAIL_API_KEY?.trim() || "";
 const ACCOUNT_DELETION_EMAIL_FROM = process.env.ACCOUNT_DELETION_EMAIL_FROM?.trim() || "";
 const ACCOUNT_DELETION_WEB_URL = process.env.ACCOUNT_DELETION_WEB_URL?.trim() || "";
+if (ACCOUNT_DELETION_ALLOWED_ORIGIN && !isExactHttpsOrigin(ACCOUNT_DELETION_ALLOWED_ORIGIN)) {
+  throw new Error("ACCOUNT_DELETION_ALLOWED_ORIGIN must be an exact HTTPS origin without a path or trailing slash.");
+}
+if (ACCOUNT_DELETION_WEB_URL && !isHttpsPageUrl(ACCOUNT_DELETION_WEB_URL)) {
+  throw new Error("ACCOUNT_DELETION_WEB_URL must be an HTTPS page URL without query parameters or a fragment.");
+}
 
 if (ANDROID_PACKAGE_NAME !== "com.symphony.app") {
   throw new Error("Billing verifier must be configured for the Google Play package com.symphony.app.");
