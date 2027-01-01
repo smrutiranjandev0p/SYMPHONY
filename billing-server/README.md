@@ -37,6 +37,10 @@ The API applies per-IP limits to entitlement reads, purchase verification and Pu
 
 The same service account may be used for Firebase and Play only when it has both sets of permissions. Separate credentials are recommended. Never put either service-account JSON in Git, the APK, or a public build log.
 
+## Firestore security rules
+
+Deploy `firestore.rules` to the same Firebase project before the verifier is enabled. The two billing collections are denied to all direct client reads and writes. The verifier uses the Firebase Admin SDK and is authorized separately through IAM. Do not broaden the client rules to make the Android app read entitlement documents directly; the app must use the authenticated HTTPS endpoints.
+
 ## Firestore records
 
 - `playPurchaseTokens/{sha256(purchaseToken)}` stores the authenticated UID, validated product/base plan, current subscription state, expiry and acknowledgement state. The raw purchase token is not stored.
