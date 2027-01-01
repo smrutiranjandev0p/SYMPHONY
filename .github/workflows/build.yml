@@ -146,29 +146,52 @@ jobs:
         run: ./gradlew --no-daemon --no-configuration-cache :app:verifyBillingDependencyIsolation
 
       - name: Verify download, playback and scrobbler regressions
-        run: >-
-          ./gradlew :app:testDebugUnitTest
-          --tests 'com.symphony.app.data.download.YouTubeDownloadResolverTest'
-          --tests 'com.symphony.app.data.download.TrackDownloadTransferTest'
-          --tests 'com.symphony.app.data.download.DownloadPayloadValidationTest'
-          --tests 'com.symphony.app.data.music.AwaitSharedStreamTest'
-          --tests 'com.symphony.app.data.download.ClearAllDownloadsTest'
-          --tests 'com.symphony.app.data.download.AudioRestoreScanTest'
-          --tests 'com.symphony.app.data.download.Mp4FlacRemuxerTest'
-          --tests 'com.symphony.app.data.download.Fmp4IndexBuilderTest'
-          --tests 'com.symphony.app.playback.ChunkedRangeDataSourceTest'
-          --tests 'com.symphony.app.data.music.PlaybackCandidateRaceTest'
-          --tests 'com.symphony.app.playback.automix.*'
-          --tests 'com.symphony.app.data.scrobbler.*'
-          --tests 'com.symphony.app.data.repository.ScrobbleRepositoryTest'
-          --tests 'com.symphony.app.data.backup.BackupScrobblerCredentialsTest'
-          --tests 'com.symphony.app.ui.settings.SettingsClearAllDataTest'
-          --tests 'com.symphony.app.data.music.GlobalChartMixerTest'
-          --tests 'com.symphony.app.data.music.InnerTubeMusicMarketOverrideTest'
-          --tests 'com.symphony.app.playback.FfmpegCompatTest'
-          --tests 'com.symphony.app.playback.PlaybackToggleActionTest'
-          --tests 'com.symphony.app.data.recognition.AudioSourceDetectorTest'
-          --stacktrace
+        shell: bash
+        run: |
+          set +e
+          gradle_args=(
+            :app:testDebugUnitTest
+            --tests 'com.symphony.app.data.download.YouTubeDownloadResolverTest'
+            --tests 'com.symphony.app.data.download.TrackDownloadTransferTest'
+            --tests 'com.symphony.app.data.download.DownloadPayloadValidationTest'
+            --tests 'com.symphony.app.data.music.AwaitSharedStreamTest'
+            --tests 'com.symphony.app.data.download.ClearAllDownloadsTest'
+            --tests 'com.symphony.app.data.download.AudioRestoreScanTest'
+            --tests 'com.symphony.app.data.download.Mp4FlacRemuxerTest'
+            --tests 'com.symphony.app.data.download.Fmp4IndexBuilderTest'
+            --tests 'com.symphony.app.playback.ChunkedRangeDataSourceTest'
+            --tests 'com.symphony.app.data.music.PlaybackCandidateRaceTest'
+            --tests 'com.symphony.app.playback.automix.*'
+            --tests 'com.symphony.app.data.scrobbler.*'
+            --tests 'com.symphony.app.data.repository.ScrobbleRepositoryTest'
+            --tests 'com.symphony.app.data.backup.BackupScrobblerCredentialsTest'
+            --tests 'com.symphony.app.ui.settings.SettingsClearAllDataTest'
+            --tests 'com.symphony.app.data.music.GlobalChartMixerTest'
+            --tests 'com.symphony.app.data.music.InnerTubeMusicMarketOverrideTest'
+            --tests 'com.symphony.app.playback.FfmpegCompatTest'
+            --tests 'com.symphony.app.playback.PlaybackToggleActionTest'
+            --tests 'com.symphony.app.data.recognition.AudioSourceDetectorTest'
+            --stacktrace
+          )
+
+          for attempt in 1 2 3; do
+            log_file="$RUNNER_TEMP/symphony-regression-$attempt.log"
+            ./gradlew --no-daemon --max-workers=2 "${gradle_args[@]}" 2>&1 | tee "$log_file"
+            gradle_status=${PIPESTATUS[0]}
+
+            if [ "$gradle_status" -eq 0 ]; then
+              exit 0
+            fi
+
+            if grep -Eqi 'Received status code 429|429: Too Many Requests|HTTP 429' "$log_file" && [ "$attempt" -lt 3 ]; then
+              delay=$((attempt * 20))
+              echo "::warning::Maven Central returned HTTP 429 while resolving test dependencies. Retrying once after ${delay}s (attempt $((attempt + 1))/3)."
+              sleep "$delay"
+              continue
+            fi
+
+            exit "$gradle_status"
+          done
 
       - name: Upload regression test results
         if: always()
