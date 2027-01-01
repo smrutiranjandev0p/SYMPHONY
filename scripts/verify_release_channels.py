@@ -21,6 +21,7 @@ def require(condition: bool, message: str) -> None:
 
 about = read("app/src/main/java/com/symphony/app/ui/settings/SettingsAboutSection.kt")
 profile = read("app/src/main/java/com/symphony/app/ui/profile/ProfileScreen.kt")
+account_repository = read("app/src/main/java/com/symphony/app/data/auth/SymphonyAccountRepository.kt")
 build = read("app/build.gradle.kts")
 membership_contract = read("app/src/main/java/com/symphony/app/ui/profile/MembershipUiProvider.kt")
 play_membership = read(
@@ -63,6 +64,12 @@ require('buildConfigField("boolean", "SYMPHONY_PLUS_PURCHASES_ENABLED", symphony
         "Only the Play Store build may receive the owner-controlled purchase switch.")
 require("BuildConfig.SYMPHONY_PLUS_PURCHASES_ENABLED" in play_membership,
         "The Play Store purchase UI must require explicit owner approval.")
+require('buildConfigField("String", "SYMPHONY_ACCOUNT_API_URL"' in build,
+        "Every Android distribution must have the shared account API URL field.")
+require('"/v1/account/me"' in account_repository,
+        "The account repository must call the server-side deletion endpoint.")
+require("clearAccountProfile()" in account_repository,
+        "Account deletion must clear device-local profile details.")
 require("com.android.vending.BILLING" not in main_manifest,
         "Shared manifest must not declare the Google Play Billing permission.")
 require("com.google.android.gms.permission.AD_ID" not in main_manifest,
