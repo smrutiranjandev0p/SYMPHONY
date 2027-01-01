@@ -202,7 +202,8 @@ async function deleteAccountAndBillingData(uid) {
   await firestore.runTransaction(async (transaction) => {
     const snapshot = await transaction.get(deletionRef);
     if (snapshot.exists) {
-      throw new AccountDeletionInProgressError("This SYMPHONY account is already being deleted or has been deleted.");
+      if (snapshot.data()?.status === "DELETING") return;
+      throw new AccountDeletionInProgressError("This SYMPHONY account has already been deleted.");
     }
     transaction.set(deletionRef, {
       status: "DELETING",
