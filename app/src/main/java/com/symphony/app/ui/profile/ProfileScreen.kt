@@ -412,7 +412,7 @@ fun ProfileScreen(
 
             if (com.symphony.app.BuildConfig.PLAY_STORE_DISTRIBUTION) {
                 membershipUiProvider?.Content(
-                    isAccountSignedIn = accountState is SymphonyAccountState.SignedIn,
+                    accountUid = (accountState as? SymphonyAccountState.SignedIn)?.uid,
                 ) ?: Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                     shape = RoundedCornerShape(24.dp),
