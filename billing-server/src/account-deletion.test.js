@@ -84,3 +84,28 @@ test("only pending external deletion requests with a future expiry are valid", (
     expiresAt: { toMillis: () => now + 60_000 },
   }, now), true);
 });
+
+import {
+  isExactHttpsOrigin,
+  isHttpsPageUrl,
+} from "./account-deletion.js";
+
+test("CORS accepts only an exact HTTPS origin without path, wildcard or credentials", () => {
+  assert.equal(isExactHttpsOrigin("https://smrutiranjandev0p.github.io"), true);
+  assert.equal(isExactHttpsOrigin("https://example.com"), true);
+  assert.equal(isExactHttpsOrigin("http://example.com"), false);
+  assert.equal(isExactHttpsOrigin("https://example.com/"), false);
+  assert.equal(isExactHttpsOrigin("https://example.com/path"), false);
+  assert.equal(isExactHttpsOrigin("*"), false);
+  assert.equal(isExactHttpsOrigin("https://user:pass@example.com"), false);
+  assert.equal(isExactHttpsOrigin(""), false);
+});
+
+test("external deletion page URL must be HTTPS without embedded query or fragment", () => {
+  assert.equal(isHttpsPageUrl("https://example.com/SYMPHONY/account-deletion/"), true);
+  assert.equal(isHttpsPageUrl("http://example.com/account-deletion/"), false);
+  assert.equal(isHttpsPageUrl("https://example.com/account-deletion/?token=x"), false);
+  assert.equal(isHttpsPageUrl("https://example.com/account-deletion/#confirm"), false);
+  assert.equal(isHttpsPageUrl("javascript:alert(1)"), false);
+  assert.equal(isHttpsPageUrl(""), false);
+});
