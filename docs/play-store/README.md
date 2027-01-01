@@ -1,6 +1,6 @@
 # SYMPHONY — Google Play launch checklist
 
-This checklist tracks the Google Play distribution separately from the GitHub APK channel. SYMPHONY v3.5 (versionCode 60) is merged into main and published on GitHub. Its signed Play Store AAB has been submitted to Closed Testing; Google review and tester availability are still pending. GitHub APK publication does not mean Google Play approval or production availability.
+This checklist tracks the Google Play distribution separately from the GitHub APK channel. The current published mainline/GitHub release remains SYMPHONY v3.5 (versionCode 60). A v3.6.0 (versionCode 66) candidate is being developed on an isolated draft PR #68; it has not been merged into main, uploaded to Play Console or publicly released. CI artifacts for v3.6.0 are temporary build evidence only. GitHub APK publication does not mean Google Play approval or production availability.
 
 ## Build configuration
 
@@ -13,7 +13,7 @@ This checklist tracks the Google Play distribution separately from the GitHub AP
 - [ ] Enrol in Play App Signing; securely retain the upload keystore and credentials outside source control
 - [ ] Verify signing certificate continuity and app bundle contents
 
-## Developer account
+## v3.6.0 candidate status\n\n- [x] Play Store APK candidate built and verified by GitHub Actions.\n- [x] Signed Play Store AAB candidate built and verified by GitHub Actions.\n- [x] Standard, Android 7 legacy and vivo APK candidates built and signature/checksum verified.\n- [ ] Install the Play Store APK on a real device and run purchase/restore/account-deletion acceptance tests.\n- [ ] Configure and deploy the billing/account service, Firestore rules/TTL, RTDN and external account-deletion email flow.\n- [ ] Complete the v3.6.0 account-deletion and privacy launch gates before any Play submission.\n\n## Developer account
 
 - [x] Complete Google identity verification (developer confirmed verified on 1 December 2026)
 - [ ] Complete phone number verification
