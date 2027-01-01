@@ -22,7 +22,7 @@ The Windows companion for SYMPHONY. This integration branch is based on current 
 
 See DESKTOP-PARITY.md at the repository root for the detailed Android v3.5 feature matrix and release acceptance gates.
 
-A manual-only workflow at `.github/workflows/desktop-preview-release.yml` can package EXE/MSI installers, checksums and release notes into an **unpublished draft Preview**. It does not publish a public release. Publish that draft only after the real Windows 10/11 installation and acceptance checklist below is completed.
+The default-branch manual workflow at `.github/workflows/desktop-preview-dispatch.yml` can package EXE/MSI installers, checksums and release notes into an **unpublished draft Preview** after the dispatcher PR is merged. It does not publish a public release. Publish that draft only after the real Windows 10/11 installation and acceptance checklist below is completed.
 
 ## Build
 
