@@ -18,5 +18,9 @@ service cloud.firestore {
     match /accountDeletionTombstones/{hashedUid} {
       allow read, write: if false;
     }
+
+    match /accountDeletionRequests/{requestTokenHash} {
+      allow read, write: if false;
+    }
   }
 }
