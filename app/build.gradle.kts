@@ -248,6 +248,7 @@ android {
 
     val facebookAppId = resolveSecret("FACEBOOK_APP_ID")
     val facebookClientToken = resolveSecret("FACEBOOK_CLIENT_TOKEN")
+    val symphonyAccountApiUrl = resolveSecret("SYMPHONY_ACCOUNT_API_URL")
     val symphonyBillingApiUrl = resolveSecret("SYMPHONY_BILLING_API_URL")
     val symphonyPlusPurchasesEnabled = resolveSecret("SYMPHONY_PLUS_PURCHASES_ENABLED").equals("true", ignoreCase = true)
 
@@ -281,6 +282,7 @@ android {
         buildConfigField("boolean", "PLAY_STORE_DISTRIBUTION", "false")
         buildConfigField("boolean", "SYMPHONY_PLUS_PURCHASES_ENABLED", "false")
         buildConfigField("String", "SYMPHONY_BILLING_API_URL", "\"\"")
+        buildConfigField("String", "SYMPHONY_ACCOUNT_API_URL", "\"${symphonyAccountApiUrl}\"")
         minSdk = configuredMinSdk
         buildConfigField("boolean", "FFMPEG_DECODER_AVAILABLE", ffmpegDecoderAvailable.toString())
         targetSdk = 36
