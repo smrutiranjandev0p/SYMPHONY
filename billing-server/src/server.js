@@ -1,0 +1,369 @@
+import { createHash } from "node:crypto";
+import express from "express";
+import { cert, initializeApp } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
+import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { google } from "googleapis";
+import { evaluateSubscription } from "./subscription-state.js";
+
+function requiredEnv(name) {
+  const value = process.env[name]?.trim();
+  if (!value) throw new Error(`Missing required environment variable: ${name}`);
+  return value;
+}
+
+function parseServiceAccount(name) {
+  try {
+    return JSON.parse(requiredEnv(name));
+  } catch {
+    throw new Error(`${name} must contain valid service-account JSON.`);
+  }
+}
+
+const PORT = Number.parseInt(process.env.PORT ?? "10000", 10);
+const FIREBASE_PROJECT_ID = requiredEnv("FIREBASE_PROJECT_ID");
+const ANDROID_PACKAGE_NAME = process.env.ANDROID_PACKAGE_NAME?.trim() || "com.symphony.app";
+const PRODUCT_ID = process.env.PLAY_SUBSCRIPTION_PRODUCT_ID?.trim() || "symphony_plus";
+const BASE_PLAN_IDS = (process.env.PLAY_ALLOWED_BASE_PLAN_IDS || "monthly,annual")
+  .split(",")
+  .map((value) => value.trim())
+  .filter(Boolean);
+const RTDN_AUDIENCE = requiredEnv("RTDN_AUDIENCE");
+const RTDN_SERVICE_ACCOUNT_EMAIL = requiredEnv("RTDN_SERVICE_ACCOUNT_EMAIL").toLowerCase();
+
+if (ANDROID_PACKAGE_NAME !== "com.symphony.app") {
+  throw new Error("Billing verifier must be configured for the Google Play package com.symphony.app.");
+}
+if (!BASE_PLAN_IDS.includes("monthly") || !BASE_PLAN_IDS.includes("annual")) {
+  throw new Error("PLAY_ALLOWED_BASE_PLAN_IDS must include monthly and annual.");
+}
+
+const firebaseApp = initializeApp({
+  credential: cert(parseServiceAccount("FIREBASE_SERVICE_ACCOUNT_JSON")),
+  projectId: FIREBASE_PROJECT_ID,
+});
+const firebaseAuth = getAuth(firebaseApp);
+const firestore = getFirestore(firebaseApp);
+
+const playAuth = new google.auth.GoogleAuth({
+  credentials: parseServiceAccount("PLAY_API_SERVICE_ACCOUNT_JSON"),
+  scopes: ["https://www.googleapis.com/auth/androidpublisher"],
+});
+const publisher = google.androidpublisher({ version: "v3", auth: playAuth });
+const oidcVerifier = new google.auth.OAuth2();
+
+const app = express();
+app.disable("x-powered-by");
+app.use(express.json({ limit: "64kb", strict: true }));
+app.use((request, response, next) => {
+  response.setHeader("X-Content-Type-Options", "nosniff");
+  response.setHeader("Cache-Control", "no-store");
+  next();
+});
+
+class TokenOwnershipError extends Error {}
+
+function sha256(value) {
+  return createHash("sha256").update(value, "utf8").digest("hex");
+}
+
+function requireFirebaseUser(request, response, next) {
+  const authorization = request.header("authorization") || "";
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
+  if (!match) {
+    response.status(401).json({ error: "Authentication required." });
+    return;
+  }
+
+  firebaseAuth.verifyIdToken(match[1], true)
+    .then((decoded) => {
+      request.firebaseUid = decoded.uid;
+      next();
+    })
+    .catch(() => {
+      response.status(401).json({ error: "The SYMPHONY account session is invalid or expired." });
+    });
+}
+
+async function getPlaySubscription(purchaseToken) {
+  const result = await publisher.purchases.subscriptionsv2.get({
+    packageName: ANDROID_PACKAGE_NAME,
+    token: purchaseToken,
+  });
+  return result.data;
+}
+
+function tokenDocument(purchaseToken) {
+  return firestore.collection("playPurchaseTokens").doc(sha256(purchaseToken));
+}
+
+function entitlementDocument(uid) {
+  return firestore.collection("symphonyEntitlements").doc(uid);
+}
+
+async function recordObservedPurchase(uid, tokenHash, details) {
+  const tokenRef = firestore.collection("playPurchaseTokens").doc(tokenHash);
+  const entitlementRef = entitlementDocument(uid);
+
+  await firestore.runTransaction(async (transaction) => {
+    const [tokenSnapshot, entitlementSnapshot] = await Promise.all([
+      transaction.get(tokenRef),
+      transaction.get(entitlementRef),
+    ]);
+    const existing = tokenSnapshot.exists ? tokenSnapshot.data() : null;
+    if (existing?.uid && existing.uid !== uid) {
+      throw new TokenOwnershipError("This purchase is already linked to another SYMPHONY account.");
+    }
+
+    transaction.set(tokenRef, {
+      uid,
+      productId: details.productId,
+      basePlanId: details.basePlanId,
+      subscriptionState: details.status,
+      expiryTime: details.expiryTime,
+      acknowledgementState: details.acknowledgementState,
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+
+    if (!details.active) {
+      const currentEntitlement = entitlementSnapshot.exists ? entitlementSnapshot.data() : null;
+      if (!currentEntitlement || currentEntitlement.purchaseTokenHash === tokenHash) {
+        transaction.set(entitlementRef, {
+          active: false,
+          status: details.status,
+          productId: details.productId,
+          basePlanId: details.basePlanId,
+          expiryTime: details.expiryTime,
+          purchaseTokenHash: tokenHash,
+          updatedAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
+      }
+    }
+  });
+}
+
+async function recordActiveEntitlement(uid, tokenHash, details) {
+  const tokenRef = firestore.collection("playPurchaseTokens").doc(tokenHash);
+  const entitlementRef = entitlementDocument(uid);
+
+  await firestore.runTransaction(async (transaction) => {
+    const [tokenSnapshot, entitlementSnapshot] = await Promise.all([
+      transaction.get(tokenRef),
+      transaction.get(entitlementRef),
+    ]);
+    const tokenRecord = tokenSnapshot.exists ? tokenSnapshot.data() : null;
+    if (tokenRecord?.uid !== uid) {
+      throw new TokenOwnershipError("This purchase is not linked to the authenticated account.");
+    }
+
+    transaction.set(tokenRef, {
+      uid,
+      productId: details.productId,
+      basePlanId: details.basePlanId,
+      subscriptionState: details.status,
+      expiryTime: details.expiryTime,
+      acknowledgementState: "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED",
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+
+    const currentEntitlement = entitlementSnapshot.exists ? entitlementSnapshot.data() : null;
+    if (!currentEntitlement?.purchaseTokenHash || currentEntitlement.purchaseTokenHash === tokenHash) {
+      transaction.set(entitlementRef, {
+        active: true,
+        status: details.status,
+        productId: details.productId,
+        basePlanId: details.basePlanId,
+        expiryTime: details.expiryTime,
+        purchaseTokenHash: tokenHash,
+        updatedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
+    }
+  });
+}
+
+async function deactivateEntitlementIfCurrent(uid, tokenHash, details) {
+  const entitlementRef = entitlementDocument(uid);
+  const snapshot = await entitlementRef.get();
+  if (!snapshot.exists || snapshot.data()?.purchaseTokenHash !== tokenHash) return;
+
+  await entitlementRef.set({
+    active: false,
+    status: details.status,
+    expiryTime: details.expiryTime,
+    updatedAt: FieldValue.serverTimestamp(),
+  }, { merge: true });
+}
+
+async function acknowledgeIfRequired(purchaseToken, purchase) {
+  if (purchase.acknowledgementState === "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED") return;
+  await publisher.purchases.subscriptions.acknowledge({
+    packageName: ANDROID_PACKAGE_NAME,
+    subscriptionId: PRODUCT_ID,
+    token: purchaseToken,
+    requestBody: {},
+  });
+}
+
+async function verifyAndApplyPurchase(uid, purchaseToken) {
+  const purchase = await getPlaySubscription(purchaseToken);
+  const details = evaluateSubscription(purchase, {
+    productId: PRODUCT_ID,
+    allowedBasePlanIds: BASE_PLAN_IDS,
+  });
+  if (!details.validProduct) {
+    throw new Error("Google Play did not return an allowed SYMPHONY Plus product and base plan.");
+  }
+
+  const tokenHash = sha256(purchaseToken);
+  await recordObservedPurchase(uid, tokenHash, details);
+
+  if (!details.active) {
+    await deactivateEntitlementIfCurrent(uid, tokenHash, details);
+    return { ...details, active: false };
+  }
+
+  await acknowledgeIfRequired(purchaseToken, purchase);
+  await recordActiveEntitlement(uid, tokenHash, details);
+  return { ...details, active: true };
+}
+
+async function refreshPurchaseFromNotification(purchaseToken) {
+  const tokenHash = sha256(purchaseToken);
+  const tokenSnapshot = await tokenDocument(purchaseToken).get();
+  if (!tokenSnapshot.exists) return;
+  const uid = tokenSnapshot.data()?.uid;
+  if (!uid) return;
+
+  const purchase = await getPlaySubscription(purchaseToken);
+  const details = evaluateSubscription(purchase, {
+    productId: PRODUCT_ID,
+    allowedBasePlanIds: BASE_PLAN_IDS,
+  });
+  if (!details.validProduct) {
+    await deactivateEntitlementIfCurrent(uid, tokenHash, details);
+    return;
+  }
+
+  await recordObservedPurchase(uid, tokenHash, details);
+  if (!details.active) {
+    await deactivateEntitlementIfCurrent(uid, tokenHash, details);
+    return;
+  }
+
+  await acknowledgeIfRequired(purchaseToken, purchase);
+  await recordActiveEntitlement(uid, tokenHash, details);
+}
+
+async function verifyPubSubPush(request) {
+  const authorization = request.header("authorization") || "";
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
+  if (!match) throw new Error("Missing Pub/Sub identity token.");
+
+  const ticket = await oidcVerifier.verifyIdToken({
+    idToken: match[1],
+    audience: RTDN_AUDIENCE,
+  });
+  const payload = ticket.getPayload();
+  if (
+    !payload ||
+    payload.email_verified !== true ||
+    String(payload.email || "").toLowerCase() !== RTDN_SERVICE_ACCOUNT_EMAIL
+  ) {
+    throw new Error("Pub/Sub identity does not match the configured service account.");
+  }
+}
+
+app.get("/healthz", (_request, response) => {
+  response.status(200).json({ ok: true, service: "symphony-billing" });
+});
+
+app.get("/v1/entitlements/me", requireFirebaseUser, async (request, response) => {
+  try {
+    const snapshot = await entitlementDocument(request.firebaseUid).get();
+    const record = snapshot.exists ? snapshot.data() : null;
+    const hasFutureExpiry = Number.isFinite(Date.parse(record?.expiryTime || "")) &&
+      Date.parse(record.expiryTime) > Date.now();
+    const active = Boolean(record?.active && hasFutureExpiry);
+
+    response.status(200).json({
+      active,
+      status: record?.status || "NOT_SUBSCRIBED",
+      productId: active ? record?.productId ?? null : null,
+      basePlanId: active ? record?.basePlanId ?? null : null,
+      expiryTime: active ? record?.expiryTime ?? null : null,
+    });
+  } catch {
+    response.status(503).json({ error: "Membership status is temporarily unavailable." });
+  }
+});
+
+app.post("/v1/subscriptions/verify", requireFirebaseUser, async (request, response) => {
+  const purchaseToken = typeof request.body?.purchaseToken === "string"
+    ? request.body.purchaseToken.trim()
+    : "";
+  const submittedPackage = typeof request.body?.packageName === "string"
+    ? request.body.packageName.trim()
+    : "";
+
+  if (!purchaseToken || purchaseToken.length > 4096) {
+    response.status(400).json({ error: "A valid purchase token is required." });
+    return;
+  }
+  if (submittedPackage && submittedPackage !== ANDROID_PACKAGE_NAME) {
+    response.status(400).json({ error: "Package name does not match this application." });
+    return;
+  }
+
+  try {
+    const result = await verifyAndApplyPurchase(request.firebaseUid, purchaseToken);
+    response.status(200).json({
+      active: result.active,
+      status: result.status,
+      productId: result.productId,
+      basePlanId: result.basePlanId,
+      expiryTime: result.expiryTime,
+    });
+  } catch (error) {
+    if (error instanceof TokenOwnershipError) {
+      response.status(409).json({ error: error.message });
+      return;
+    }
+    // Never log purchase tokens or request bodies.
+    console.error("Subscription verification failed:", error?.message || "unknown error");
+    response.status(503).json({ error: "Google Play could not verify this subscription. Try again." });
+  }
+});
+
+app.post("/v1/notifications/play", async (request, response) => {
+  try {
+    await verifyPubSubPush(request);
+    const encodedData = request.body?.message?.data;
+    if (typeof encodedData !== "string") {
+      response.status(400).json({ error: "Pub/Sub message data is missing." });
+      return;
+    }
+
+    const payload = JSON.parse(Buffer.from(encodedData, "base64").toString("utf8"));
+    if (payload.packageName !== ANDROID_PACKAGE_NAME) {
+      response.status(204).end();
+      return;
+    }
+
+    const notification = payload.subscriptionNotification;
+    if (!notification?.purchaseToken) {
+      // Test notifications and non-subscription notifications are acknowledged.
+      response.status(204).end();
+      return;
+    }
+
+    await refreshPurchaseFromNotification(notification.purchaseToken);
+    response.status(204).end();
+  } catch (error) {
+    console.error("Play notification processing failed:", error?.message || "unknown error");
+    response.status(401).json({ error: "The Play notification could not be authenticated or processed." });
+  }
+});
+
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`SYMPHONY billing verifier listening on port ${PORT}`);
+});
