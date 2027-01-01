@@ -6,9 +6,9 @@ For any UI or visual work, also read [DESIGN.md](DESIGN.md).
 ## 0. App overview
 
 SYMPHONY is an independent native Android music player written in Kotlin and Jetpack
-Compose (`com.symphony.app`). The current coordinated release candidate is `v3.5`
-(`versionCode 60` for both standard APK and Play Store variants); check GitHub Releases
-and Actions before describing it as published. Its four primary destinations are Flow, Home, Statistics and
+Compose (`com.symphony.app`). The current coordinated release candidate is `v3.6.0`
+(`versionCode 66` for both standard APK and Play Store variants); this candidate is not a public
+release unless GitHub Releases and Play Console explicitly show it as published. Its four primary destinations are Flow, Home, Statistics and
 Library. Alongside YouTube Music browsing and playback, it includes offline
 downloads, local device audio, Spotify playlist imports/Canvas, Last.fm
 scrobbling and statistics, podcasts, Listen Together (`jam`), Discord Rich
