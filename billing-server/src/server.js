@@ -101,7 +101,7 @@ function entitlementDocument(uid) {
   return firestore.collection("symphonyEntitlements").doc(uid);
 }
 
-async function recordObservedPurchase(uid, tokenHash, details) {
+async function recordObservedPurchase(uid, tokenHash, details, linkedPurchaseTokenHash) {
   const tokenRef = firestore.collection("playPurchaseTokens").doc(tokenHash);
   const entitlementRef = entitlementDocument(uid);
 
@@ -122,6 +122,7 @@ async function recordObservedPurchase(uid, tokenHash, details) {
       subscriptionState: details.status,
       expiryTime: details.expiryTime,
       acknowledgementState: details.acknowledgementState,
+      linkedPurchaseTokenHash: linkedPurchaseTokenHash || null,
       updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
 
@@ -142,7 +143,7 @@ async function recordObservedPurchase(uid, tokenHash, details) {
   });
 }
 
-async function recordActiveEntitlement(uid, tokenHash, details) {
+async function recordActiveEntitlement(uid, tokenHash, details, linkedPurchaseTokenHash) {
   const tokenRef = firestore.collection("playPurchaseTokens").doc(tokenHash);
   const entitlementRef = entitlementDocument(uid);
 
@@ -167,17 +168,28 @@ async function recordActiveEntitlement(uid, tokenHash, details) {
     }, { merge: true });
 
     const currentEntitlement = entitlementSnapshot.exists ? entitlementSnapshot.data() : null;
-    if (!currentEntitlement?.purchaseTokenHash || currentEntitlement.purchaseTokenHash === tokenHash) {
-      transaction.set(entitlementRef, {
-        active: true,
-        status: details.status,
-        productId: details.productId,
-        basePlanId: details.basePlanId,
-        expiryTime: details.expiryTime,
-        purchaseTokenHash: tokenHash,
-        updatedAt: FieldValue.serverTimestamp(),
-      }, { merge: true });
+    const currentTokenHash = currentEntitlement?.purchaseTokenHash;
+    const currentExpiry = Date.parse(currentEntitlement?.expiryTime || "");
+    const currentHasExpired = !Number.isFinite(currentExpiry) || currentExpiry <= Date.now();
+    const canReplaceCurrent =
+      !currentTokenHash ||
+      currentTokenHash === tokenHash ||
+      currentHasExpired ||
+      (linkedPurchaseTokenHash && linkedPurchaseTokenHash === currentTokenHash);
+
+    if (!canReplaceCurrent) {
+      throw new TokenOwnershipError("Another SYMPHONY Plus subscription is already linked to this account. Manage or replace that subscription through Google Play first.");
     }
+
+    transaction.set(entitlementRef, {
+      active: true,
+      status: details.status,
+      productId: details.productId,
+      basePlanId: details.basePlanId,
+      expiryTime: details.expiryTime,
+      purchaseTokenHash: tokenHash,
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
   });
 }
 
@@ -214,8 +226,17 @@ async function verifyAndApplyPurchase(uid, purchaseToken) {
     throw new Error("Google Play did not return an allowed SYMPHONY Plus product and base plan.");
   }
 
+  const expectedAccountId = sha256(uid);
+  const observedAccountId = purchase.externalAccountIdentifiers?.obfuscatedExternalAccountId;
+  if (!observedAccountId || observedAccountId !== expectedAccountId) {
+    throw new TokenOwnershipError("This Google Play purchase is not linked to the signed-in SYMPHONY account.");
+  }
+
   const tokenHash = sha256(purchaseToken);
-  await recordObservedPurchase(uid, tokenHash, details);
+  const linkedPurchaseTokenHash = purchase.linkedPurchaseToken
+    ? sha256(purchase.linkedPurchaseToken)
+    : null;
+  await recordObservedPurchase(uid, tokenHash, details, linkedPurchaseTokenHash);
 
   if (!details.active) {
     await deactivateEntitlementIfCurrent(uid, tokenHash, details);
@@ -223,7 +244,7 @@ async function verifyAndApplyPurchase(uid, purchaseToken) {
   }
 
   await acknowledgeIfRequired(purchaseToken, purchase);
-  await recordActiveEntitlement(uid, tokenHash, details);
+  await recordActiveEntitlement(uid, tokenHash, details, linkedPurchaseTokenHash);
   return { ...details, active: true };
 }
 
@@ -244,14 +265,17 @@ async function refreshPurchaseFromNotification(purchaseToken) {
     return;
   }
 
-  await recordObservedPurchase(uid, tokenHash, details);
+  const linkedPurchaseTokenHash = purchase.linkedPurchaseToken
+    ? sha256(purchase.linkedPurchaseToken)
+    : null;
+  await recordObservedPurchase(uid, tokenHash, details, linkedPurchaseTokenHash);
   if (!details.active) {
     await deactivateEntitlementIfCurrent(uid, tokenHash, details);
     return;
   }
 
   await acknowledgeIfRequired(purchaseToken, purchase);
-  await recordActiveEntitlement(uid, tokenHash, details);
+  await recordActiveEntitlement(uid, tokenHash, details, linkedPurchaseTokenHash);
 }
 
 async function verifyPubSubPush(request) {
