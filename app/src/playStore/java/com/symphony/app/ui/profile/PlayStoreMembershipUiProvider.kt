@@ -374,6 +374,14 @@ private fun PlayStoreMembershipCard(accountUid: String?) {
                 }
             }
 
+            if (plans.isNotEmpty()) {
+                Text(
+                    "Subscriptions renew automatically for the selected billing period until cancelled. You can manage or cancel your subscription in Google Play. The displayed price is supplied by Google Play for your region.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
             if (!isAccountSignedIn) {
                 Text(
                     "Sign in to your SYMPHONY account to connect a purchase to your account.",
