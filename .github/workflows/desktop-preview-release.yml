@@ -6,7 +6,7 @@ on:
       version:
         description: "Desktop preview version (for example 0.1.0-preview)"
         required: true
-        default: "0.1.0-preview"
+        default: "0.1.0"
         type: string
 
 permissions:
@@ -27,8 +27,8 @@ jobs:
         env:
           DESKTOP_VERSION: ${{ inputs.version }}
         run: |
-          if ($env:DESKTOP_VERSION -notmatch '^0\.\d+\.\d+(-[a-zA-Z0-9.-]+)?$') {
-            throw "Use a preview version such as 0.1.0-preview."
+          if ($env:DESKTOP_VERSION -notmatch '^0\.\d+\.\d+$') {
+            throw "Use a numeric preview package version such as 0.1.0."
           }
 
       - name: Checkout Desktop candidate
@@ -45,8 +45,8 @@ jobs:
 
       - name: Compile and verify Desktop runtime
         run: |
-          .\gradlew.bat :desktopApp:compileKotlin
-          .\gradlew.bat :desktopApp:verifyDesktopRuntime
+          .\gradlew.bat -PdesktopVersion=$env:DESKTOP_VERSION :desktopApp:compileKotlin
+          .\gradlew.bat -PdesktopVersion=$env:DESKTOP_VERSION :desktopApp:verifyDesktopRuntime
 
       - name: Verify Desktop entry point
         shell: pwsh
@@ -56,7 +56,7 @@ jobs:
           }
 
       - name: Package Windows installers
-        run: .\gradlew.bat :desktopApp:packageExe :desktopApp:packageMsi
+        run: .\gradlew.bat -PdesktopVersion=$env:DESKTOP_VERSION :desktopApp:packageExe :desktopApp:packageMsi
 
       - name: Stage installers, checksums and release notes
         shell: pwsh
@@ -110,4 +110,4 @@ jobs:
           DESKTOP_VERSION: ${{ inputs.version }}
         run: |
           $tag = "desktop-v$($env:DESKTOP_VERSION)"
-          gh release create $tag desktop-preview-assets/* --repo $env:GITHUB_REPOSITORY --title "SYMPHONY Desktop $($env:DESKTOP_VERSION) Preview" --notes-file desktop-preview-assets/RELEASE_NOTES.md --draft --prerelease
+          gh release create $tag desktop-preview-assets/* --repo $env:GITHUB_REPOSITORY --title "SYMPHONY Desktop $($env:DESKTOP_VERSION) Preview" --notes-file desktop-preview-assets/RELEASE_NOTES.md --target $env:GITHUB_SHA --draft --prerelease
