@@ -31,6 +31,7 @@ The API applies per-IP limits to entitlement reads, purchase verification and Pu
 - `ANDROID_PACKAGE_NAME` — must be `com.symphony.app`
 - `PLAY_SUBSCRIPTION_PRODUCT_ID` — must match the Play Console product ID; currently specified as `symphony_plus`
 - `PLAY_ALLOWED_BASE_PLAN_IDS` — comma-separated allowed plan IDs; currently `monthly,annual`
+- `SYMPHONY_PLUS_PURCHASES_ENABLED` — must remain `false` until Smruti has approved the Plus benefits and confirmed the launch gate; defaults to false
 - `RTDN_AUDIENCE` — exact audience configured for authenticated Pub/Sub push delivery
 - `RTDN_SERVICE_ACCOUNT_EMAIL` — exact Pub/Sub push service-account email expected in the verified OIDC token
 - `TRUST_PROXY_HOPS` — number of trusted reverse-proxy hops; defaults to `1` for Render
@@ -73,7 +74,7 @@ The existing SYMPHONY Jam service is not reused: it is a separate free beta serv
 
 ## Rollout safety
 
-- The Android client purchase buttons remain disabled until an HTTPS verifier URL is configured in `SYMPHONY_BILLING_API_URL`.
+- The Android client purchase buttons remain disabled unless `SYMPHONY_PLUS_PURCHASES_ENABLED=true` is explicitly configured for the Play Store variant and an HTTPS verifier URL is configured in `SYMPHONY_BILLING_API_URL`. The server independently rejects first-time purchase tokens while sales are disabled, but continues to verify an already-linked token for restore/refresh.
 - The server grants access only for the configured product and allowed base plans in an entitled Google subscription state with a future expiry.
 - Pending, on-hold, paused, expired, refunded or revoked subscriptions do not grant active entitlement.
 - No Premium feature gates are implemented here. The project owner will select the Premium feature list separately.
