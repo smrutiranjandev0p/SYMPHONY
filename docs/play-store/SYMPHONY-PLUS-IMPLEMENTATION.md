@@ -20,7 +20,7 @@ This document is a development specification. It does not claim that billing, th
 - Configure these as auto-renewing subscriptions only after the exact renewal, cancellation, tax, grace-period and account-hold settings are reviewed in Play Console.
 - Use Google Play's localized product price and currency at runtime. ₹49 and ₹399 are the India reference prices, not hard-coded worldwide prices.
 - Keep core local playback, local library access, queue and essential player controls available to free users. Do not put existing basic playback behind a paywall.
-- **Do not decide, advertise, or gate any specific feature as Premium in this implementation.** Smruti will choose the exact subscription benefits separately. Build the subscription purchase, verification, entitlement, restore, renewal and cancellation foundation so that feature entitlements can be configured later without another billing rewrite. Until the owner-approved feature list exists, do not place existing features behind a paywall.
+- **Do not decide, advertise, or gate any specific feature as Premium in this implementation.** Smruti will choose the exact subscription benefits separately. Build the subscription purchase, verification, entitlement, restore, renewal and cancellation foundation so that feature entitlements can be configured later without another billing rewrite. Until the owner-approved feature list exists, do not place existing features behind a paywall. Keep new purchase launch disabled by default until Smruti has approved the benefits; restore and manage flows for an existing purchase must remain available.
 
 ## 2. Hard distribution boundary — do not leak billing into GitHub APKs
 
