@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash } from "node:crypto";
 import express from "express";
 import { cert, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
@@ -9,7 +9,7 @@ import { evaluateSubscription } from "./subscription-state.js";
 import { matchesObfuscatedAccountId } from "./account-binding.js";
 import { canReplaceEntitlement } from "./entitlement-ownership.js";
 import { canVerifyPurchase } from "./purchase-sales-gate.js";
-import { accountDeletionTombstoneId, isRecentlyAuthenticated } from "./account-deletion.js";
+import { accountDeletionTombstoneId, createDeletionRequestToken, deletionRequestDocumentId, isRecentlyAuthenticated, isValidPendingDeletionRequest } from "./account-deletion.js";
 
 function requiredEnv(name) {
   const value = process.env[name]?.trim();
@@ -279,8 +279,8 @@ async function createExternalAccountDeletionRequest(email) {
     throw error;
   }
 
-  const token = randomBytes(32).toString("base64url");
-  const requestRef = firestore.collection("accountDeletionRequests").doc(sha256(token));
+  const token = createDeletionRequestToken();
+  const requestRef = firestore.collection("accountDeletionRequests").doc(deletionRequestDocumentId(token));
   await requestRef.set({
     uid: user.uid,
     status: "PENDING",
@@ -297,18 +297,12 @@ async function createExternalAccountDeletionRequest(email) {
 }
 
 async function consumeExternalAccountDeletionRequest(token) {
-  const requestRef = firestore.collection("accountDeletionRequests").doc(sha256(token));
+  const requestRef = firestore.collection("accountDeletionRequests").doc(deletionRequestDocumentId(token));
   return firestore.runTransaction(async (transaction) => {
     const snapshot = await transaction.get(requestRef);
     if (!snapshot.exists) throw new InvalidExternalDeletionRequestError("This deletion link is invalid or expired.");
     const record = snapshot.data();
-    const expiryMillis = record?.expiresAt?.toMillis?.() ?? Date.parse(record?.expiresAt || "");
-    if (
-      record?.status !== "PENDING" ||
-      !Number.isFinite(expiryMillis) ||
-      expiryMillis <= Date.now() ||
-      typeof record?.uid !== "string"
-    ) {
+    if (!isValidPendingDeletionRequest(record)) {
       throw new InvalidExternalDeletionRequestError("This deletion link is invalid or expired.");
     }
 
