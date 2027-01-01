@@ -24,6 +24,16 @@ test("active monthly subscription grants an active entitlement", () => {
   assert.equal(result.basePlanId, "monthly");
 });
 
+test("active annual subscription grants an annual entitlement", () => {
+  const result = evaluateSubscription(
+    purchase("SUBSCRIPTION_STATE_ACTIVE", "annual"),
+    { now: NOW },
+  );
+  assert.equal(result.validProduct, true);
+  assert.equal(result.active, true);
+  assert.equal(result.basePlanId, "annual");
+});
+
 test("cancelled subscription remains active until its paid expiry", () => {
   const result = evaluateSubscription(purchase("SUBSCRIPTION_STATE_CANCELED"), { now: NOW });
   assert.equal(result.active, true);
@@ -41,6 +51,11 @@ test("pending subscription never grants entitlement", () => {
 
 test("on-hold subscription does not grant entitlement", () => {
   const result = evaluateSubscription(purchase("SUBSCRIPTION_STATE_ON_HOLD"), { now: NOW });
+  assert.equal(result.active, false);
+});
+
+test("paused subscription does not grant entitlement", () => {
+  const result = evaluateSubscription(purchase("SUBSCRIPTION_STATE_PAUSED"), { now: NOW });
   assert.equal(result.active, false);
 });
 
