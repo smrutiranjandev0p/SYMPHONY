@@ -3,6 +3,7 @@
 
 from pathlib import Path
 import sys
+import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -28,6 +29,7 @@ play_membership = read(
     "app/src/playStore/java/com/symphony/app/ui/profile/PlayStoreMembershipUiProvider.kt"
 )
 main_manifest = read("app/src/main/AndroidManifest.xml")
+play_manifest = read("app/src/playStore/AndroidManifest.xml")
 
 # The Desktop download action belongs to the normal GitHub APK only.
 desktop_guard = "if (!com.symphony.app.BuildConfig.PLAY_STORE_DISTRIBUTION)"
@@ -66,7 +68,7 @@ require("BuildConfig.SYMPHONY_PLUS_PURCHASES_ENABLED" in play_membership,
         "The Play Store purchase UI must require explicit owner approval.")
 require('buildConfigField("String", "SYMPHONY_ACCOUNT_API_URL"' in build,
         "Every Android distribution must have the shared account API URL field.")
-require('"/v1/account/me"' in account_repository,
+require("/v1/account/me" in account_repository,
         "The account repository must call the server-side deletion endpoint.")
 require("clearAccountProfile()" in account_repository,
         "Account deletion must clear device-local profile details.")
@@ -74,6 +76,30 @@ require("com.android.vending.BILLING" not in main_manifest,
         "Shared manifest must not declare the Google Play Billing permission.")
 require("com.google.android.gms.permission.AD_ID" not in main_manifest,
         "Shared manifest must not declare the Advertising ID permission.")
+
+# The Play Store overlay must remove GitHub-only and ad identifier permissions.
+ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
+TOOLS_NS = "{http://schemas.android.com/tools}"
+play_root = ET.fromstring(play_manifest)
+removed_permissions = {
+    element.get(ANDROID_NS + "name")
+    for element in play_root.findall("uses-permission")
+    if element.get(TOOLS_NS + "node") == "remove"
+}
+require("android.permission.REQUEST_INSTALL_PACKAGES" in removed_permissions,
+        "The Play Store overlay must remove the GitHub self-updater install permission.")
+require("com.google.android.gms.permission.AD_ID" in removed_permissions,
+        "The Play Store overlay must remove Advertising ID permission.")
+
+main_root = ET.fromstring(main_manifest)
+facebook_metadata = {
+    element.get(ANDROID_NS + "name"): element.get(ANDROID_NS + "value")
+    for element in main_root.findall("./application/meta-data")
+}
+require(facebook_metadata.get("com.facebook.sdk.AdvertiserIDCollectionEnabled") == "false",
+        "Facebook advertiser-ID collection must remain disabled.")
+require(facebook_metadata.get("com.facebook.sdk.AutoLogAppEventsEnabled") == "false",
+        "Facebook automatic app-event logging must remain disabled.")
 
 # No shared Android source file may import the BillingClient SDK.
 main_java = ROOT / "app/src/main/java"
