@@ -1,0 +1,72 @@
+# SYMPHONY Billing Server
+
+A separate backend for Google Play subscription verification and entitlement state. It is intentionally isolated from the Jam server and the Android APK build.
+
+## Runtime
+
+- Node.js 22+
+- Express 5
+- Firebase Admin SDK for Firebase ID-token verification and Cloud Firestore persistence
+- Google Play Developer API for subscription verification and acknowledgement
+
+The service does not grant entitlements from client claims or local preferences. The app sends a purchase token over HTTPS; the server verifies it with Google Play, binds it to the authenticated Firebase UID, acknowledges it when needed, and only then records an active entitlement.
+
+## Endpoints
+
+| Method | Path | Authentication | Purpose |
+| --- | --- | --- | --- |
+| GET | /healthz | None | Liveness |
+| GET | /v1/entitlements/me | Firebase ID token | Read the authenticated user's entitlement |
+| POST | /v1/subscriptions/verify | Firebase ID token | Verify a purchase token and acknowledge a valid subscription |
+| POST | /v1/notifications/play | Google Pub/Sub OIDC token | Re-fetch subscription state after RTDN |
+
+## Required environment variables
+
+- `PORT` — service port (defaults to 10000)
+- `FIREBASE_PROJECT_ID` — Firebase project ID already used by SYMPHONY Authentication
+- `FIREBASE_SERVICE_ACCOUNT_JSON` — JSON for a server-side Firebase service account with Firebase Auth token verification and Firestore access
+- `PLAY_API_SERVICE_ACCOUNT_JSON` — JSON for a service account granted the required Google Play Developer API access for this app
+- `ANDROID_PACKAGE_NAME` — must be `com.symphony.app`
+- `PLAY_SUBSCRIPTION_PRODUCT_ID` — must match the Play Console product ID; currently specified as `symphony_plus`
+- `PLAY_ALLOWED_BASE_PLAN_IDS` — comma-separated allowed plan IDs; currently `monthly,annual`
+- `RTDN_AUDIENCE` — exact audience configured for authenticated Pub/Sub push delivery
+- `RTDN_SERVICE_ACCOUNT_EMAIL` — exact Pub/Sub push service-account email expected in the verified OIDC token
+
+The same service account may be used for Firebase and Play only when it has both sets of permissions. Separate credentials are recommended. Never put either service-account JSON in Git, the APK, or a public build log.
+
+## Firestore records
+
+- `playPurchaseTokens/{sha256(purchaseToken)}` stores the authenticated UID, validated product/base plan, current subscription state, expiry and acknowledgement state. The raw purchase token is not stored.
+- `symphonyEntitlements/{uid}` stores the current server-derived entitlement snapshot.
+
+A purchase token already linked to another UID is rejected. Firestore writes use transactions for token ownership checks. Raw purchase tokens are never logged.
+
+## Local development
+
+1. Create or select the Firebase project already used by SYMPHONY Authentication.
+2. Enable Cloud Firestore and create its database.
+3. Enable the Google Play Android Developer API and grant the Play service account the required access to the SYMPHONY app in Play Console.
+4. Create `FIREBASE_SERVICE_ACCOUNT_JSON` and `PLAY_API_SERVICE_ACCOUNT_JSON` secrets outside the repository.
+5. Configure the subscription product and base plans in Play Console before testing product queries.
+6. Configure RTDN to send authenticated Pub/Sub push messages to `/v1/notifications/play`.
+
+Then run:
+
+```sh
+npm install
+npm test
+npm start
+```
+
+## Deployment warning
+
+Do not deploy the billing verifier on a sleeping/free service as the production purchase backend. Google requires initial subscription purchases to be acknowledged within three days. A backend that is unavailable for extended periods can leave valid purchases unacknowledged. Use an always-available or reliably autoscaling host, persistent Firestore storage, monitoring and alerting before enabling live purchases.
+
+The existing SYMPHONY Jam service is not reused: it is a separate free beta service, has in-memory room state, and does not have the Firebase/Play credentials or purchase persistence required for billing.
+
+## Rollout safety
+
+- The Android client purchase buttons remain disabled until an HTTPS verifier URL is configured in `SYMPHONY_BILLING_API_URL`.
+- The server grants access only for the configured product and allowed base plans in an entitled Google subscription state with a future expiry.
+- Pending, on-hold, paused, expired, refunded or revoked subscriptions do not grant active entitlement.
+- No Premium feature gates are implemented here. The project owner will select the Premium feature list separately.
