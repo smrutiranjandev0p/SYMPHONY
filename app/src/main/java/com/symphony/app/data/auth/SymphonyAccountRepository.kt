@@ -2,6 +2,8 @@ package com.symphony.app.data.auth
 
 import android.app.Activity
 import android.content.Context
+import com.symphony.app.BuildConfig
+import com.symphony.app.data.local.SettingsPreferences
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -20,6 +22,11 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONObject
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -48,6 +55,7 @@ sealed interface SymphonyAccountState {
 @Singleton
 class SymphonyAccountRepository @Inject constructor(
     @ApplicationContext context: Context,
+    private val settingsPreferences: SettingsPreferences,
 ) {
     private val firebaseApp: FirebaseApp? = FirebaseApp.getApps(context)
         .firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
@@ -168,6 +176,44 @@ class SymphonyAccountRepository @Inject constructor(
         user.reload().await()
         _state.value = requireAuth().currentUser?.toAccountState() ?: SymphonyAccountState.SignedOut
         "Profile name updated."
+    }
+
+    suspend fun deleteAccount(): Result<String> = authResult {
+        val firebaseAuth = requireAuth()
+        val user = firebaseAuth.currentUser
+            ?: error("Sign in to your SYMPHONY account before deleting it.")
+        val apiBaseUrl = BuildConfig.SYMPHONY_ACCOUNT_API_URL.trim().trimEnd('/')
+        check(apiBaseUrl.startsWith("https://", ignoreCase = true)) {
+            "Account deletion is unavailable because the secure SYMPHONY account service is not configured."
+        }
+        val idToken = user.getIdToken(false).await().token
+            ?: error("Firebase did not provide an account token. Sign in again and retry.")
+
+        val request = Request.Builder()
+            .url("$apiBaseUrl/v1/account/me")
+            .header("Authorization", "Bearer $idToken")
+            .delete()
+            .build()
+
+        val deleted = withContext(Dispatchers.IO) {
+            OkHttpClient().newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    val serverMessage = runCatching {
+                        JSONObject(body).optString("error")
+                    }.getOrNull().orEmpty()
+                    throw IllegalStateException(
+                        serverMessage.ifBlank { "Account deletion failed. Please retry or contact SYMPHONY support." },
+                    )
+                }
+                JSONObject(body).optBoolean("deleted")
+            }
+        }
+        check(deleted) { "The account service did not confirm deletion. Please retry." }
+
+        settingsPreferences.clearAccountProfile()
+        firebaseAuth.signOut()
+        "Your SYMPHONY account and server-side billing records were deleted. Google Play subscriptions are not cancelled automatically; cancel any active subscription separately in Google Play."
     }
 
     fun signOut() {
