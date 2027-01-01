@@ -110,8 +110,7 @@ private fun PlayStoreMembershipCard(accountUid: String?) {
         mutableStateOf("Connecting to Google Play…")
     }
 
-    val purchaseUpdateHandler: (BillingResult, List<Purchase>?) -> Unit =
-        rememberUpdatedState { billingResult: BillingResult, purchases: List<Purchase>? ->
+    val purchaseUpdateHandlerState = rememberUpdatedState<(BillingResult, List<Purchase>?) -> Unit> { billingResult, purchases ->
             when (billingResult.responseCode) {
                 BillingClient.BillingResponseCode.OK -> {
                     val completed = purchases.orEmpty()
@@ -160,13 +159,13 @@ private fun PlayStoreMembershipCard(accountUid: String?) {
                     statusMessage = "Google Play could not complete the purchase. Try again."
                 }
             }
-        }.value
+        }
 
     val billingClient = remember(context) {
         BillingClient.newBuilder(context.applicationContext)
             .setListener(
                 PurchasesUpdatedListener { result, purchases ->
-                    purchaseUpdateHandler(result, purchases)
+                    purchaseUpdateHandlerState.value(result, purchases)
                 },
             )
             .enablePendingPurchases(
