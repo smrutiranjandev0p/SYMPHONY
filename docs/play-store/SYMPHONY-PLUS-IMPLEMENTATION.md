@@ -6,7 +6,7 @@
 **Distribution scope:** Google Play `playStore` build only.  
 **Explicit exclusions:** Standard GitHub APKs, `release`, `rawRelease`, Android 7 legacy, vivo Origin package, and SYMPHONY Desktop.
 
-This document is a development specification. It does not claim that billing, the backend, Play Console products, or premium entitlements have been implemented.
+This document is a development specification. It does not claim that billing, the backend, Play Console products, or premium entitlements have been implemented. The Premium feature list is intentionally undecided and must be approved by the project owner before any feature gates are added.
 
 ## 1. Product decision
 
