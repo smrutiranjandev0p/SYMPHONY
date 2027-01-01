@@ -1,0 +1,143 @@
+name: Prepare SYMPHONY Desktop Preview release
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_branch:
+        description: "Desktop source branch to package"
+        required: true
+        default: "desktop-sync-v3.5"
+        type: string
+      version:
+        description: "Numeric installer version (for example 0.1.0; release will be marked Preview)"
+        required: true
+        default: "0.1.0"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: symphony-desktop-preview-release
+  cancel-in-progress: false
+
+jobs:
+  windows-preview:
+    name: Build and stage Windows Desktop Preview
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Validate release inputs
+        shell: pwsh
+        env:
+          DESKTOP_VERSION: ${{ inputs.version }}
+          DESKTOP_SOURCE_BRANCH: ${{ inputs.source_branch }}
+        run: |
+          if ($env:DESKTOP_VERSION -notmatch '^0\.\d+\.\d+$') {
+            throw "Use a numeric installer version such as 0.1.0."
+          }
+          if ($env:DESKTOP_SOURCE_BRANCH -notmatch '^(desktop-sync-v3\.\d+|Desktop-SYMPHONY)$') {
+            throw "Choose an approved Desktop source branch."
+          }
+
+      - name: Checkout Desktop candidate
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.source_branch }}
+
+      - name: Record exact Desktop source commit
+        shell: pwsh
+        run: |
+          $sha = git rev-parse HEAD
+          "DESKTOP_SOURCE_SHA=$sha" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "Packaging Desktop source commit $sha"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Compile and verify Desktop runtime
+        shell: pwsh
+        env:
+          DESKTOP_VERSION: ${{ inputs.version }}
+        run: |
+          .\gradlew.bat -PdesktopVersion=$env:DESKTOP_VERSION :desktopApp:compileKotlin
+          .\gradlew.bat -PdesktopVersion=$env:DESKTOP_VERSION :desktopApp:verifyDesktopRuntime
+
+      - name: Verify Desktop entry point
+        shell: pwsh
+        run: |
+          if (!(Test-Path "desktopApp/build/classes/kotlin/main/com/symphony/desktop/MainKt.class")) {
+            throw "Desktop MainKt.class was not compiled. Refusing to prepare an empty installer."
+          }
+
+      - name: Package Windows installers
+        shell: pwsh
+        env:
+          DESKTOP_VERSION: ${{ inputs.version }}
+        run: |
+          .\gradlew.bat -PdesktopVersion=$env:DESKTOP_VERSION :desktopApp:packageExe :desktopApp:packageMsi
+
+      - name: Stage installers, checksums and release notes
+        shell: pwsh
+        env:
+          DESKTOP_VERSION: ${{ inputs.version }}
+          DESKTOP_SOURCE_BRANCH: ${{ inputs.source_branch }}
+        run: |
+          $assets = "desktop-preview-assets"
+          New-Item -ItemType Directory -Force -Path $assets | Out-Null
+          $exe = Get-ChildItem "desktopApp/build/compose/binaries/main/exe" -Filter "*.exe" -File
+          $msi = Get-ChildItem "desktopApp/build/compose/binaries/main/msi" -Filter "*.msi" -File
+          if (!$exe -or !$msi) {
+            throw "Both Windows EXE and MSI installers are required."
+          }
+          Copy-Item $exe.FullName $assets
+          Copy-Item $msi.FullName $assets
+          Copy-Item "THIRD_PARTY_NOTICES.md" $assets
+          Copy-Item "DESKTOP-CHANGELOG.md" $assets
+          Get-ChildItem $assets -File |
+            Where-Object { $_.Name -ne "SHA256SUMS.txt" } |
+            ForEach-Object {
+              $hash = Get-FileHash $_.FullName -Algorithm SHA256
+              "$($hash.Hash.ToLower())  $($_.Name)"
+            } |
+            Set-Content -Path "$assets/SHA256SUMS.txt" -Encoding ascii
+          @"
+          # SYMPHONY Desktop $($env:DESKTOP_VERSION) — Preview
+
+          Source branch: $($env:DESKTOP_SOURCE_BRANCH)
+          Source commit: $($env:DESKTOP_SOURCE_SHA)
+
+          This is a draft preview release. Do not publish it until the owner has installed the MSI on a real Windows 10/11 x64 PC and completed the Desktop acceptance checklist.
+
+          ## Included
+          - Windows EXE and MSI installers
+          - SHA256SUMS.txt
+          - Third-party notices
+          - Desktop engineering changelog
+
+          ## Required manual validation before publishing
+          - Install and upgrade MSI on Windows 10/11 x64.
+          - Verify local MP3/WAV/AIFF/FLAC playback and selected output device.
+          - Verify online search/playback, seek, previous/next and extended listening.
+          - Verify media keys, system tray, app sleep/resume and close-to-tray.
+          - Verify Jam Android-to-Windows and Windows-to-Android sync/reconnect.
+          - Review remaining items in DESKTOP-PARITY.md.
+
+          This Preview is not a claim of full Android feature parity. See desktopApp/README.md and DESKTOP-PARITY.md for known limitations.
+          "@ | Set-Content -Path "$assets/RELEASE_NOTES.md" -Encoding utf8
+
+      - name: Create unpublished Desktop Preview release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DESKTOP_VERSION: ${{ inputs.version }}
+        run: |
+          $tag = "desktop-v$($env:DESKTOP_VERSION)"
+          $releaseAssets = @(Get-ChildItem "desktop-preview-assets" -File | ForEach-Object { $_.FullName })
+          gh release create $tag @releaseAssets --repo $env:GITHUB_REPOSITORY --title "SYMPHONY Desktop $($env:DESKTOP_VERSION) Preview" --notes-file desktop-preview-assets/RELEASE_NOTES.md --target $env:DESKTOP_SOURCE_SHA --draft --prerelease
