@@ -176,3 +176,8 @@ unverified or out of scope. No filler, no restating the request.
 - Do not rename, replace, regenerate, resize, restyle, or edit this banner or its README image path during routine version/documentation updates.
 - Do not change the banner's alt text or surrounding hero layout unless the repository owner explicitly asks for that specific change.
 - Version-number updates must never rename the banner asset. The banner remains the approved v1.4-named source even when the app release version advances.
+
+
+## Current v3.6.0 Plus candidate status
+
+PR #68 (`feature/symphony-plus-playstore-only` → `release/v3.6.0-complete-quality-candidate`) remains a draft and must not be merged or published automatically. It contains the isolated Play Store Billing integration, server-side subscription verifier, server-gated checkout, account-deletion endpoints, in-app Delete account confirmation, external email-confirmation page and privacy-policy draft. New sales remain disabled until the owner approves the actual benefit list and completes Play Console/service deployment gates. Current backend CI uses Node 24. The published `main` branch/release remains the separate v3.5 line until the candidate is explicitly merged and released.

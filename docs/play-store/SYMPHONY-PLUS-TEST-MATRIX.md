@@ -30,10 +30,12 @@
 ## C. Purchase and lifecycle (Play license testers only)
 
 - [ ] New purchase launch is disabled until owner-approved benefits, Play Console configuration and production backend are ready.
+- [x] The Play Store checkout button requires both the Play-only build approval flag and the backend `purchasesEnabled` response.
 - [ ] With server sales disabled, a first-time/unlinked purchase token receives a safe 403 response even if the UI is bypassed.
 - [x] Backend account deletion endpoint requires recent Firebase authentication and deletes Firebase Auth plus server-side billing records.
 - [x] Server-side deletion uses a hashed-UID tombstone to block late billing/RTDN writes and is retryable while the deletion is in progress.
-- [ ] In-app account deletion confirmation/re-auth UI is available for email/password, Google and Facebook identities.
+- [x] In-app Delete account confirmation UI calls the recent-authenticated endpoint; an expired session is told to sign out and sign in again.
+- [ ] Manually validate in-app deletion for email/password, Google and Facebook accounts on a real device.
 - [x] Public account-deletion request page and server email-confirmation endpoints are implemented in the feature branch.
 - [ ] Configure Resend API key, verified sender, public account-deletion page URL and exact Pages CORS origin.
 - [ ] Deploy GitHub Pages and verify request-email, 24-hour one-time confirmation and account deletion end-to-end.
@@ -88,6 +90,7 @@
 - [ ] Play Store APK and signed AAB build from the Play-only variant.
 - [ ] Merged Play Store manifest and resolved dependency graph have been inspected.
 - [ ] Play Store internal-testing installation, cold launch, profile and billing flows pass on a real device.
+- [x] Backend CI uses Node 24 and the Docker image uses Node 24 to satisfy the resolved Firebase utility's declared engine requirement.
 - [ ] Backend is deployed to a reliable HTTPS host with Firestore, restricted service accounts, RTDN and monitoring.
 - [ ] The project owner approves the actual Premium benefit list and explicitly enables new sales.
 - [ ] Only after the above gates pass may the Play Store candidate be promoted for review.
