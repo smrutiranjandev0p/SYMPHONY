@@ -269,6 +269,7 @@ async function sendExternalAccountDeletionEmail(email, token) {
         "If you did not request this, ignore this email.",
       ].join("\n"),
     }),
+    signal: AbortSignal.timeout(10_000),
   });
 
   if (!response.ok) {
