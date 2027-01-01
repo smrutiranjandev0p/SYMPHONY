@@ -11,6 +11,8 @@ A separate backend for Google Play subscription verification and entitlement sta
 
 The service does not grant entitlements from client claims or local preferences. The app sends a purchase token over HTTPS; the server verifies it with Google Play, binds it to the authenticated Firebase UID, acknowledges it when needed, and only then records an active entitlement.
 
+The API applies per-IP limits to entitlement reads, purchase verification and Pub/Sub delivery. The in-process limiter is a first-line abuse control, not a substitute for provider-level edge protection or a shared distributed rate-limit store when running multiple instances. The trusted proxy hop count must match the selected host; the default of one is set for the current Render deployment topology.
+
 ## Endpoints
 
 | Method | Path | Authentication | Purpose |
@@ -31,6 +33,7 @@ The service does not grant entitlements from client claims or local preferences.
 - `PLAY_ALLOWED_BASE_PLAN_IDS` — comma-separated allowed plan IDs; currently `monthly,annual`
 - `RTDN_AUDIENCE` — exact audience configured for authenticated Pub/Sub push delivery
 - `RTDN_SERVICE_ACCOUNT_EMAIL` — exact Pub/Sub push service-account email expected in the verified OIDC token
+- `TRUST_PROXY_HOPS` — number of trusted reverse-proxy hops; defaults to `1` for Render
 
 The same service account may be used for Firebase and Play only when it has both sets of permissions. Separate credentials are recommended. Never put either service-account JSON in Git, the APK, or a public build log.
 
