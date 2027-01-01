@@ -4,7 +4,7 @@ A separate backend for Google Play subscription verification and entitlement sta
 
 ## Runtime
 
-- Node.js 22+
+- Node.js 24.12+
 - Express 5
 - Firebase Admin SDK for Firebase ID-token verification and Cloud Firestore persistence
 - Google Play Developer API for subscription verification and acknowledgement
