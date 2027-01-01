@@ -615,6 +615,9 @@ dependencies {
 }
 
 tasks.register("verifyBillingDependencyIsolation") {
+    notCompatibleWithConfigurationCache(
+        "Inspects resolved Android variant component identifiers during task execution.",
+    )
     group = "verification"
     description = "Ensures Google Play Billing is packaged only in the playStore variant."
 
