@@ -63,6 +63,21 @@ const oidcVerifier = new google.auth.OAuth2();
 
 const app = express();
 app.disable("x-powered-by");
+const ACCOUNT_DELETION_ALLOWED_ORIGIN = process.env.ACCOUNT_DELETION_ALLOWED_ORIGIN?.trim() || "";
+app.use((request, response, next) => {
+  const origin = request.header("origin") || "";
+  if (origin && ACCOUNT_DELETION_ALLOWED_ORIGIN && origin === ACCOUNT_DELETION_ALLOWED_ORIGIN) {
+    response.setHeader("Access-Control-Allow-Origin", ACCOUNT_DELETION_ALLOWED_ORIGIN);
+    response.setHeader("Vary", "Origin");
+    response.setHeader("Access-Control-Allow-Methods", "POST, DELETE, OPTIONS");
+    response.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
+  }
+  if (request.method === "OPTIONS") {
+    response.status(204).end();
+    return;
+  }
+  next();
+});
 // Render and the supported reverse-proxy deployment path use one trusted proxy hop.
 // Override only when the chosen host documents a different proxy chain.
 app.set("trust proxy", Number.parseInt(process.env.TRUST_PROXY_HOPS ?? "1", 10));
