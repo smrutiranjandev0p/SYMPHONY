@@ -33,8 +33,9 @@ export function evaluateSubscription(
 
   const expiryMs = Date.parse(matchingLine.expiryTime ?? "");
   const hasFutureExpiry = Number.isFinite(expiryMs) && expiryMs > now;
+  const isAutoRenewingPlan = Boolean(matchingLine.autoRenewingPlan);
   const state = purchase?.subscriptionState ?? "UNKNOWN";
-  const active = ENTITLED_STATES.has(state) && hasFutureExpiry;
+  const active = ENTITLED_STATES.has(state) && hasFutureExpiry && isAutoRenewingPlan;
 
   return {
     validProduct: true,
