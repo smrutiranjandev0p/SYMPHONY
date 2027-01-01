@@ -9,6 +9,7 @@ import { evaluateSubscription } from "./subscription-state.js";
 import { matchesObfuscatedAccountId } from "./account-binding.js";
 import { canReplaceEntitlement } from "./entitlement-ownership.js";
 import { canVerifyPurchase } from "./purchase-sales-gate.js";
+import { accountDeletionTombstoneId, isRecentlyAuthenticated } from "./account-deletion.js";
 
 function requiredEnv(name) {
   const value = process.env[name]?.trim();
@@ -90,6 +91,15 @@ const notificationRateLimit = rateLimit({
   ipv6Subnet: 56,
   message: { error: "Notification rate limit reached." },
 });
+
+const accountDeletionRateLimit = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  ipv6Subnet: 56,
+  message: { error: "Too many account deletion attempts. Try again later." },
+});
 app.use((request, response, next) => {
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("Cache-Control", "no-store");
@@ -98,6 +108,7 @@ app.use((request, response, next) => {
 
 class TokenOwnershipError extends Error {}
 class NewPurchasesDisabledError extends Error {}
+class AccountDeletionInProgressError extends Error {}
 
 function sha256(value) {
   return createHash("sha256").update(value, "utf8").digest("hex");
@@ -114,10 +125,34 @@ function requireFirebaseUser(request, response, next) {
   firebaseAuth.verifyIdToken(match[1], true)
     .then((decoded) => {
       request.firebaseUid = decoded.uid;
+      request.firebaseAuthTime = decoded.auth_time;
       next();
     })
     .catch(() => {
       response.status(401).json({ error: "The SYMPHONY account session is invalid or expired." });
+    });
+}
+
+function requireRecentFirebaseAuthentication(request, response, next) {
+  if (!isRecentlyAuthenticated(request.firebaseAuthTime)) {
+    response.status(401).json({
+      error: "Please sign out and sign in again before deleting your SYMPHONY account.",
+      requiresRecentAuthentication: true,
+    });
+    return;
+  }
+  next();
+}
+
+function requireAccountNotDeleting(request, response, next) {
+  ensureAccountNotDeleting(request.firebaseUid)
+    .then(() => next())
+    .catch((error) => {
+      if (error instanceof AccountDeletionInProgressError) {
+        response.status(410).json({ error: error.message });
+        return;
+      }
+      response.status(503).json({ error: "Account status is temporarily unavailable." });
     });
 }
 
@@ -137,15 +172,68 @@ function entitlementDocument(uid) {
   return firestore.collection("symphonyEntitlements").doc(uid);
 }
 
+function accountDeletionDocument(uid) {
+  return firestore.collection("accountDeletionTombstones").doc(accountDeletionTombstoneId(uid));
+}
+
+async function ensureAccountNotDeleting(uid) {
+  const snapshot = await accountDeletionDocument(uid).get();
+  if (snapshot.exists) {
+    throw new AccountDeletionInProgressError("This SYMPHONY account is being deleted or has been deleted.");
+  }
+}
+
+async function deleteBillingRecords(uid) {
+  const tokenCollection = firestore.collection("playPurchaseTokens");
+  while (true) {
+    const snapshot = await tokenCollection.where("uid", "==", uid).limit(400).get();
+    if (snapshot.empty) break;
+
+    const batch = firestore.batch();
+    snapshot.docs.forEach((document) => batch.delete(document.ref));
+    await batch.commit();
+  }
+
+  await entitlementDocument(uid).delete();
+}
+
+async function deleteAccountAndBillingData(uid) {
+  const deletionRef = accountDeletionDocument(uid);
+  await firestore.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(deletionRef);
+    if (snapshot.exists) {
+      throw new AccountDeletionInProgressError("This SYMPHONY account is already being deleted or has been deleted.");
+    }
+    transaction.set(deletionRef, {
+      status: "DELETING",
+      requestedAt: FieldValue.serverTimestamp(),
+    });
+  });
+
+  await deleteBillingRecords(uid);
+  await firebaseAuth.deleteUser(uid);
+
+  // The tombstone stores only a hash of the UID and suppresses late billing/RTDN writes.
+  await deletionRef.set({
+    status: "DELETED",
+    completedAt: FieldValue.serverTimestamp(),
+    expiresAt: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
+  }, { merge: true });
+}
+
 async function recordObservedPurchase(uid, tokenHash, details, linkedPurchaseTokenHash) {
   const tokenRef = firestore.collection("playPurchaseTokens").doc(tokenHash);
   const entitlementRef = entitlementDocument(uid);
 
   await firestore.runTransaction(async (transaction) => {
-    const [tokenSnapshot, entitlementSnapshot] = await Promise.all([
+    const [tokenSnapshot, entitlementSnapshot, deletionSnapshot] = await Promise.all([
       transaction.get(tokenRef),
       transaction.get(entitlementRef),
+      transaction.get(accountDeletionDocument(uid)),
     ]);
+    if (deletionSnapshot.exists) {
+      throw new AccountDeletionInProgressError("This SYMPHONY account is being deleted or has been deleted.");
+    }
     const existing = tokenSnapshot.exists ? tokenSnapshot.data() : null;
     if (existing?.uid && existing.uid !== uid) {
       throw new TokenOwnershipError("This purchase is already linked to another SYMPHONY account.");
@@ -184,10 +272,14 @@ async function recordActiveEntitlement(uid, tokenHash, details, linkedPurchaseTo
   const entitlementRef = entitlementDocument(uid);
 
   await firestore.runTransaction(async (transaction) => {
-    const [tokenSnapshot, entitlementSnapshot] = await Promise.all([
+    const [tokenSnapshot, entitlementSnapshot, deletionSnapshot] = await Promise.all([
       transaction.get(tokenRef),
       transaction.get(entitlementRef),
+      transaction.get(accountDeletionDocument(uid)),
     ]);
+    if (deletionSnapshot.exists) {
+      throw new AccountDeletionInProgressError("This SYMPHONY account is being deleted or has been deleted.");
+    }
     const tokenRecord = tokenSnapshot.exists ? tokenSnapshot.data() : null;
     if (tokenRecord?.uid !== uid) {
       throw new TokenOwnershipError("This purchase is not linked to the authenticated account.");
@@ -223,7 +315,13 @@ async function recordActiveEntitlement(uid, tokenHash, details, linkedPurchaseTo
 async function deactivateEntitlementIfCurrent(uid, tokenHash, details) {
   const entitlementRef = entitlementDocument(uid);
   await firestore.runTransaction(async (transaction) => {
-    const snapshot = await transaction.get(entitlementRef);
+    const [snapshot, deletionSnapshot] = await Promise.all([
+      transaction.get(entitlementRef),
+      transaction.get(accountDeletionDocument(uid)),
+    ]);
+    if (deletionSnapshot.exists) {
+      throw new AccountDeletionInProgressError("This SYMPHONY account is being deleted or has been deleted.");
+    }
     if (!snapshot.exists || snapshot.data()?.purchaseTokenHash !== tokenHash) return;
 
     transaction.set(entitlementRef, {
@@ -383,7 +481,7 @@ app.get("/healthz", (_request, response) => {
   response.status(200).json({ ok: true, service: "symphony-billing" });
 });
 
-app.get("/v1/entitlements/me", entitlementRateLimit, requireFirebaseUser, async (request, response) => {
+app.get("/v1/entitlements/me", entitlementRateLimit, requireFirebaseUser, requireAccountNotDeleting, async (request, response) => {
   try {
     const snapshot = await entitlementDocument(request.firebaseUid).get();
     const record = snapshot.exists ? snapshot.data() : null;
@@ -403,7 +501,7 @@ app.get("/v1/entitlements/me", entitlementRateLimit, requireFirebaseUser, async 
   }
 });
 
-app.post("/v1/subscriptions/verify", verificationRateLimit, requireFirebaseUser, async (request, response) => {
+app.post("/v1/subscriptions/verify", verificationRateLimit, requireFirebaseUser, requireAccountNotDeleting, async (request, response) => {
   const purchaseToken = typeof request.body?.purchaseToken === "string"
     ? request.body.purchaseToken.trim()
     : "";
@@ -432,6 +530,10 @@ app.post("/v1/subscriptions/verify", verificationRateLimit, requireFirebaseUser,
   } catch (error) {
     if (error instanceof NewPurchasesDisabledError) {
       response.status(403).json({ error: error.message });
+      return;
+    }
+    if (error instanceof AccountDeletionInProgressError) {
+      response.status(410).json({ error: error.message });
       return;
     }
     if (error instanceof TokenOwnershipError) {
@@ -469,10 +571,41 @@ app.post("/v1/notifications/play", notificationRateLimit, async (request, respon
     await refreshPurchaseFromNotification(notification.purchaseToken);
     response.status(204).end();
   } catch (error) {
+    if (error instanceof AccountDeletionInProgressError) {
+      response.status(204).end();
+      return;
+    }
     console.error("Play notification processing failed.", { errorType: error?.name || "UnknownError" });
     response.status(401).json({ error: "The Play notification could not be authenticated or processed." });
   }
 });
+
+app.delete(
+  "/v1/account/me",
+  accountDeletionRateLimit,
+  requireFirebaseUser,
+  requireRecentFirebaseAuthentication,
+  async (request, response) => {
+    try {
+      await deleteAccountAndBillingData(request.firebaseUid);
+      response.status(200).json({
+        deleted: true,
+        subscriptionCancellationRequired: true,
+        subscriptionManagementUrl: "https://play.google.com/store/account/subscriptions?package=com.symphony.app",
+        message: "Your SYMPHONY account and server-side billing records were deleted. Google Play subscriptions are not cancelled automatically.",
+      });
+    } catch (error) {
+      if (error instanceof AccountDeletionInProgressError) {
+        response.status(410).json({ error: error.message });
+        return;
+      }
+      console.error("Account deletion failed.", { errorType: error?.name || "UnknownError" });
+      response.status(503).json({
+        error: "Account deletion could not be completed. Retry while signed in or contact SYMPHONY support.",
+      });
+    }
+  },
+);
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`SYMPHONY billing verifier listening on port ${PORT}`);
