@@ -274,6 +274,20 @@ private fun PlayStoreMembershipCard(accountUid: String?) {
                 latestBackendConfigured.value
             ) {
                 val expectedUid = latestAccountUid.value ?: return@LifecycleEventObserver
+                scope.launch {
+                    serverPurchasesEnabled = false
+                    try {
+                        val entitlement = fetchEntitlement(apiBaseUrl, expectedUid)
+                        isActive = entitlement.active
+                        serverPurchasesEnabled = entitlement.purchasesEnabled
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        // Fail closed. The checkout button stays disabled until the server is reachable.
+                        serverPurchasesEnabled = false
+                        statusMessage = "Could not refresh subscription availability. New purchases remain disabled."
+                    }
+                }
                 queryOwnedPurchases(billingClient) { owned ->
                     owned.filter {
                         it.purchaseState == Purchase.PurchaseState.PURCHASED &&
@@ -346,29 +360,55 @@ private fun PlayStoreMembershipCard(accountUid: String?) {
                     Button(
                         onClick = {
                             if (!purchaseEnabled) return@Button
-                            val activity = context.findActivity()
-                            if (activity == null) {
-                                statusMessage = "Could not open Google Play from this screen."
-                                return@Button
-                            }
                             val firebaseUser = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull()
                             if (firebaseUser == null || firebaseUser.uid != accountUid) {
                                 statusMessage = "Your SYMPHONY account changed. Reopen Profile and try again."
                                 return@Button
                             }
-                            val productParams = BillingFlowParams.ProductDetailsParams.newBuilder()
-                                .setProductDetails(plan.productDetails)
-                                .setOfferToken(plan.offerToken)
-                                .build()
-                            val flowParams = BillingFlowParams.newBuilder()
-                                .setProductDetailsParamsList(listOf(productParams))
-                                .setObfuscatedAccountId(obfuscatedAccountId(firebaseUser.uid))
-                                .build()
-                            val result = billingClient.launchBillingFlow(activity, flowParams)
-                            if (result.responseCode != BillingClient.BillingResponseCode.OK) {
-                                statusMessage = "Google Play could not start the purchase. Try again."
-                            } else {
-                                statusMessage = "Complete your purchase in Google Play."
+                            isBusy = true
+                            statusMessage = "Confirming subscription availability…"
+                            scope.launch {
+                                try {
+                                    // Re-check the backend switch immediately before opening paid checkout.
+                                    val entitlement = fetchEntitlement(apiBaseUrl, firebaseUser.uid)
+                                    isActive = entitlement.active
+                                    serverPurchasesEnabled = entitlement.purchasesEnabled
+                                    if (!newPurchasesEnabled || !entitlement.purchasesEnabled) {
+                                        statusMessage = "New subscriptions are currently disabled. No checkout was opened."
+                                        return@launch
+                                    }
+                                    val currentUser = FirebaseAuth.getInstance().currentUser
+                                    if (currentUser == null || currentUser.uid != accountUid) {
+                                        statusMessage = "Your SYMPHONY account changed. Reopen Profile and try again."
+                                        return@launch
+                                    }
+                                    val activity = context.findActivity()
+                                    if (activity == null || activity.isFinishing || activity.isDestroyed) {
+                                        statusMessage = "Could not open Google Play from this screen."
+                                        return@launch
+                                    }
+                                    val productParams = BillingFlowParams.ProductDetailsParams.newBuilder()
+                                        .setProductDetails(plan.productDetails)
+                                        .setOfferToken(plan.offerToken)
+                                        .build()
+                                    val flowParams = BillingFlowParams.newBuilder()
+                                        .setProductDetailsParamsList(listOf(productParams))
+                                        .setObfuscatedAccountId(obfuscatedAccountId(currentUser.uid))
+                                        .build()
+                                    val result = billingClient.launchBillingFlow(activity, flowParams)
+                                    if (result.responseCode != BillingClient.BillingResponseCode.OK) {
+                                        statusMessage = "Google Play could not start the purchase. Try again."
+                                    } else {
+                                        statusMessage = "Complete your purchase in Google Play."
+                                    }
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (_: Exception) {
+                                    serverPurchasesEnabled = false
+                                    statusMessage = "Could not confirm that new subscriptions are available. No checkout was opened. Try again."
+                                } finally {
+                                    isBusy = false
+                                }
                             }
                         },
                         enabled = purchaseEnabled,
@@ -429,17 +469,18 @@ private fun PlayStoreMembershipCard(accountUid: String?) {
                         queryOwnedPurchases(billingClient) { owned ->
                             scope.launch {
                                 try {
+                                    val expectedUid = accountUid
+                                        ?: throw IllegalStateException("Sign in to your SYMPHONY account first.")
                                     val purchased = owned.filter {
                                         it.purchaseState == Purchase.PurchaseState.PURCHASED &&
                                             it.productsList.any { product -> product.productId == SUBSCRIPTION_PRODUCT_ID }
                                     }
-                                    if (purchased.isEmpty()) {
-                                        isActive = fetchEntitlement(apiBaseUrl, accountUid ?: throw IllegalStateException("Sign in to your SYMPHONY account first."))
-                                    } else {
-                                        isActive = purchased.any { purchase ->
-                                            verifyPurchase(context, apiBaseUrl, purchase, accountUid ?: throw IllegalStateException("Sign in to your SYMPHONY account first."))
-                                        }
+                                    purchased.forEach { purchase ->
+                                        verifyPurchase(context, apiBaseUrl, purchase, expectedUid)
                                     }
+                                    val entitlement = fetchEntitlement(apiBaseUrl, expectedUid)
+                                    isActive = entitlement.active
+                                    serverPurchasesEnabled = entitlement.purchasesEnabled
                                     statusMessage = if (isActive) {
                                         "Your active SYMPHONY Plus membership has been restored."
                                     } else {

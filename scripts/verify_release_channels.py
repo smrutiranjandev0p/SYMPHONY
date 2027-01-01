@@ -69,6 +69,10 @@ require("BuildConfig.SYMPHONY_PLUS_PURCHASES_ENABLED" in play_membership,
         "The Play Store purchase UI must require explicit owner approval.")
 require("serverPurchasesEnabled" in play_membership and 'purchasesEnabled: SYMPHONY_PLUS_PURCHASES_ENABLED' in billing_server,
         "New purchase launch must require the backend sales flag as well as the Play-only build flag.")
+require("val entitlement = fetchEntitlement(apiBaseUrl, firebaseUser.uid)" in play_membership,
+        "The purchase click must re-check backend approval immediately before launching checkout.")
+require("event == androidx.lifecycle.Lifecycle.Event.ON_RESUME" in play_membership and "serverPurchasesEnabled = entitlement.purchasesEnabled" in play_membership,
+        "The backend purchase switch must be refreshed when the app resumes.")
 require("val purchaseEnabled = newPurchasesEnabled &&\n        serverPurchasesEnabled &&" in play_membership,
         "The purchase action must be disabled when the backend sales flag is false.")
 require('buildConfigField("String", "SYMPHONY_ACCOUNT_API_URL"' in build,
