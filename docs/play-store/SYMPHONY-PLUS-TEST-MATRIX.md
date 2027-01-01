@@ -31,7 +31,11 @@
 
 - [ ] New purchase launch is disabled until owner-approved benefits, Play Console configuration and production backend are ready.
 - [ ] With server sales disabled, a first-time/unlinked purchase token receives a safe 403 response even if the UI is bypassed.
-- [ ] In-app account deletion is available for email/password, Google and Facebook identities, with recent-auth reauthentication where required.
+- [x] Backend account deletion endpoint requires recent Firebase authentication and deletes Firebase Auth plus server-side billing records.
+- [x] Server-side deletion uses a hashed-UID tombstone to block late billing/RTDN writes and is retryable while the deletion is in progress.
+- [ ] In-app account deletion confirmation/re-auth UI is available for email/password, Google and Facebook identities.
+- [ ] External web account-deletion request resource is published and tested.
+- [ ] Firestore TTL is configured for `accountDeletionTombstones.expiresAt` (90-day tombstone retention).
 - [ ] Account deletion removes the Firebase Auth identity and server-side billing records without exposing Firestore billing collections to the client.
 - [ ] The external account-deletion request URL is published in the Play Store listing.
 - [ ] The user is told that deleting the SYMPHONY account does not cancel a Google Play subscription; Play cancellation/management instructions are provided.
