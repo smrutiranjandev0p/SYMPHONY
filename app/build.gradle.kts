@@ -264,7 +264,7 @@ android {
         applicationId = if (vivoOrigin) "com.tencent.qqmusic" else "com.symphony.app"
         buildConfigField("boolean", "VIVO_ORIGIN", vivoOrigin.toString())
         buildConfigField("boolean", "PLAY_STORE_DISTRIBUTION", "false")
-        buildConfigField("String", "SYMPHONY_BILLING_API_URL", "\"${symphonyBillingApiUrl}\"")
+        buildConfigField("String", "SYMPHONY_BILLING_API_URL", "\"\"")
         minSdk = configuredMinSdk
         buildConfigField("boolean", "FFMPEG_DECODER_AVAILABLE", ffmpegDecoderAvailable.toString())
         targetSdk = 36
@@ -427,6 +427,7 @@ android {
             isShrinkResources = false
             signingConfig = signingConfigs.getByName("release_config")
             buildConfigField("boolean", "PLAY_STORE_DISTRIBUTION", "true")
+            buildConfigField("String", "SYMPHONY_BILLING_API_URL", "\"${symphonyBillingApiUrl}\"")
         }
         debug {
             isDebuggable = true
