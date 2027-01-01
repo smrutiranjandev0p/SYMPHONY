@@ -55,7 +55,7 @@ require('buildConfigField("boolean", "PLAY_STORE_DISTRIBUTION", "true")' in buil
         "The playStore build type must set PLAY_STORE_DISTRIBUTION=true.")
 require('buildConfigField("String", "SYMPHONY_BILLING_API_URL", "\\\"\\\"")' in build,
         "The standard BuildConfig billing URL must remain empty.")
-require(r'buildConfigField("String", "SYMPHONY_BILLING_API_URL", "\""${symphonyBillingApiUrl}\"")' in build,
+require(r'buildConfigField("String", "SYMPHONY_BILLING_API_URL", "\"${symphonyBillingApiUrl}\"")' in build,
         "The billing API URL must be injected only in the playStore build type.")
 require("com.android.vending.BILLING" not in main_manifest,
         "Shared manifest must not declare the Google Play Billing permission.")
