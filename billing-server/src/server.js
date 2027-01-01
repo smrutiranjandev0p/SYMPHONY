@@ -39,6 +39,7 @@ const RTDN_SERVICE_ACCOUNT_EMAIL = requiredEnv("RTDN_SERVICE_ACCOUNT_EMAIL").toL
 const ACCOUNT_DELETION_EMAIL_API_KEY = process.env.ACCOUNT_DELETION_EMAIL_API_KEY?.trim() || "";
 const ACCOUNT_DELETION_EMAIL_FROM = process.env.ACCOUNT_DELETION_EMAIL_FROM?.trim() || "";
 const ACCOUNT_DELETION_WEB_URL = process.env.ACCOUNT_DELETION_WEB_URL?.trim() || "";
+const ACCOUNT_DELETION_ALLOWED_ORIGIN = process.env.ACCOUNT_DELETION_ALLOWED_ORIGIN?.trim() || "";
 if (ACCOUNT_DELETION_ALLOWED_ORIGIN && !isExactHttpsOrigin(ACCOUNT_DELETION_ALLOWED_ORIGIN)) {
   throw new Error("ACCOUNT_DELETION_ALLOWED_ORIGIN must be an exact HTTPS origin without a path or trailing slash.");
 }
@@ -69,7 +70,6 @@ const oidcVerifier = new google.auth.OAuth2();
 
 const app = express();
 app.disable("x-powered-by");
-const ACCOUNT_DELETION_ALLOWED_ORIGIN = process.env.ACCOUNT_DELETION_ALLOWED_ORIGIN?.trim() || "";
 app.use((request, response, next) => {
   const origin = request.header("origin") || "";
   if (origin && ACCOUNT_DELETION_ALLOWED_ORIGIN && origin === ACCOUNT_DELETION_ALLOWED_ORIGIN) {
