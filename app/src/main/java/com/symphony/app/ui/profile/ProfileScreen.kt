@@ -70,7 +70,6 @@ import coil.compose.AsyncImage
 import com.symphony.app.data.auth.SymphonyAccountState
 import com.symphony.app.data.local.SettingsPreferences
 import com.symphony.app.data.local.SymphonyAccountProfile
-import com.symphony.app.ui.profile.MembershipUiProviderFactory
 import com.symphony.app.ui.auth.AccountAuthViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
