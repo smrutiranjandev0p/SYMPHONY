@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Desktop preview version (for example 0.1.0-preview)"
+        description: "Numeric installer version (for example 0.1.0; release will be marked Preview)"
         required: true
         default: "0.1.0"
         type: string
