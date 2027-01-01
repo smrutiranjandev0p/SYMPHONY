@@ -307,6 +307,13 @@ async function refreshPurchaseFromNotification(purchaseToken) {
   if (!uid) return;
 
   const purchase = await getPlaySubscription(purchaseToken);
+  const observedAccountId = purchase.externalAccountIdentifiers?.obfuscatedExternalAccountId;
+  if (!matchesObfuscatedAccountId(uid, observedAccountId)) {
+    // Ignore notifications whose purchase no longer proves the account link.
+    // Pub/Sub receives 204 so a malformed/mismatched event does not retry forever.
+    return;
+  }
+
   const details = evaluateSubscription(purchase, {
     productId: PRODUCT_ID,
     allowedBasePlanIds: BASE_PLAN_IDS,
