@@ -248,6 +248,7 @@ android {
 
     val facebookAppId = resolveSecret("FACEBOOK_APP_ID")
     val facebookClientToken = resolveSecret("FACEBOOK_CLIENT_TOKEN")
+    val symphonyBillingApiUrl = resolveSecret("SYMPHONY_BILLING_API_URL")
 
     // vivo Origin Island / music widget build: `-PvivoOrigin=true`.
     // OriginOS only follows apps whose package name is on vivo's own
@@ -263,6 +264,7 @@ android {
         applicationId = if (vivoOrigin) "com.tencent.qqmusic" else "com.symphony.app"
         buildConfigField("boolean", "VIVO_ORIGIN", vivoOrigin.toString())
         buildConfigField("boolean", "PLAY_STORE_DISTRIBUTION", "false")
+        buildConfigField("String", "SYMPHONY_BILLING_API_URL", "\"${symphonyBillingApiUrl}\"")
         minSdk = configuredMinSdk
         buildConfigField("boolean", "FFMPEG_DECODER_AVAILABLE", ffmpegDecoderAvailable.toString())
         targetSdk = 36
@@ -478,6 +480,8 @@ android {
 }
 
 dependencies {
+    // Google Play Billing is restricted to the Play Store build variant.
+    playStoreImplementation(libs.billing.client)
     implementation("com.google.android.gms:play-services-cast-framework:22.3.1")
     implementation("org.nanohttpd:nanohttpd:2.3.1")
     implementation(libs.androidx.core.ktx)
