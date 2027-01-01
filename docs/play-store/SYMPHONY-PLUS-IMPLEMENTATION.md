@@ -20,7 +20,7 @@ This document is a development specification. It does not claim that billing, th
 - Configure these as auto-renewing subscriptions only after the exact renewal, cancellation, tax, grace-period and account-hold settings are reviewed in Play Console.
 - Use Google Play's localized product price and currency at runtime. ₹49 and ₹399 are the India reference prices, not hard-coded worldwide prices.
 - Keep core local playback, local library access, queue and essential player controls available to free users. Do not put existing basic playback behind a paywall.
-- Only gate additional features after each feature's implementation, operating cost, support burden and third-party rights are reviewed. Candidate premium areas include advanced Sound Lab controls/presets, deeper listening statistics, selected personalization and advanced AutoMix controls; these are candidates, not promises that every item is currently available.
+- **Do not decide, advertise, or gate any specific feature as Premium in this implementation.** Smruti will choose the exact subscription benefits separately. Build the subscription purchase, verification, entitlement, restore, renewal and cancellation foundation so that feature entitlements can be configured later without another billing rewrite. Until the owner-approved feature list exists, do not place existing features behind a paywall.
 
 ## 2. Hard distribution boundary — do not leak billing into GitHub APKs
 
@@ -78,10 +78,10 @@ A successful client callback is not proof of entitlement.
 
 ## 5. Membership UX
 
-Reuse the existing Profile screen and its Membership & billing section.
+Reuse the existing Profile screen and its Membership & billing section. The next Google Play update is the priority target for enabling the subscription flow, subject to the verification, Play Console and release gates below. The exact benefits included with SYMPHONY Plus are intentionally undecided and must be supplied by Smruti before any feature gate is enabled.
 
 Required states:
-- Free plan with monthly and annual choices.
+- Free plan with monthly and annual choices; no specific premium-feature list is shown until owner-approved.
 - Purchase in progress and pending payment.
 - Active Plus membership with plan, renewal/expiry information and manage-subscription action.
 - Cancelled-but-still-active membership.
@@ -127,7 +127,7 @@ The UI must clearly disclose that subscriptions renew automatically when configu
 - [ ] Acknowledge eligible new purchase tokens.
 - [ ] Implement owned-purchase restore and Play subscription management.
 - [ ] Add RTDN handling and state reconciliation.
-- [ ] Wire premium feature gates without changing free local playback.
+- [ ] Implement entitlement plumbing, but leave all feature gates disabled until Smruti approves the exact SYMPHONY Plus benefits.
 
 ### P2 — Validation and rollout
 - [ ] Test monthly and annual purchases with Play license testers.
@@ -157,4 +157,4 @@ Track monthly recurring revenue separately from cash received:
 
 ---
 
-**Safety rule:** This feature branch is not a release branch. Do not merge into `main`, do not change the normal GitHub APK, and do not publish subscriptions until implementation, backend verification, Play Console configuration and the variant-isolation tests are complete.
+**Safety rule:** This feature branch is not a release branch. Do not merge into `main`, do not change the normal GitHub APK, and do not publish subscriptions until implementation, backend verification, Play Console configuration and the variant-isolation tests are complete. Do not invent subscription benefits or gate any feature until Smruti explicitly approves the feature list.
