@@ -54,6 +54,17 @@ The authenticated endpoint `DELETE /v1/account/me` requires a Firebase ID token 
 
 The Firebase Auth delete is intentionally last. If billing-record deletion fails, the Firebase identity remains available for a fresh, recent-auth retry. The process is idempotent while the tombstone is in `DELETING` state. Configure Firestore TTL on `accountDeletionTombstones.expiresAt` when deploying the rules.
 
+## External account-deletion request page
+
+The public request route is `POST /v1/account/deletion-requests` with a JSON body containing `email`. It returns the same 202 response whether an account exists or not, avoiding account enumeration. When a matching account exists, the server sends a one-time email confirmation link through Resend. The link expires after 24 hours and opens the public account-deletion page; that page submits the token to `POST /v1/account/deletion-confirmations`. The confirmation token is random, stored only as a SHA-256 hash, single-use and rate-limited.
+
+Required optional environment variables:
+- `ACCOUNT_DELETION_EMAIL_API_KEY` — Resend API key.
+- `ACCOUNT_DELETION_EMAIL_FROM` — verified sender identity/domain configured in Resend.
+- `ACCOUNT_DELETION_WEB_URL` — public HTTPS URL of the GitHub Pages account-deletion page, without a query string.
+
+Until all three settings are configured and the page is deployed, the external request route returns 503 and the Play Store deletion requirement remains incomplete. Merge the Firestore rules for both `accountDeletionTombstones` and `accountDeletionRequests` into the project's existing ruleset, and configure TTL for `expiresAt` on both collections.
+
 Deleting a SYMPHONY account does **not** cancel a Google Play subscription. The endpoint returns the Google Play subscription-management URL and the app must clearly tell the user to cancel there to prevent future charges. Account deletion must remain unavailable in the Play Store release until the in-app flow and the external account-deletion request page are published and tested.
 
 ## Firestore records
