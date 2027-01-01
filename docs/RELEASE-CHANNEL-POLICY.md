@@ -31,7 +31,7 @@ SYMPHONY's GitHub APK and Google Play build are intentionally different distribu
 - Enable SYMPHONY Plus subscription purchase, restore, account entitlement and subscription-management flows only in the Play Store distribution variant.
 - Use the existing `playStore` build type and `PLAY_STORE_DISTRIBUTION` boundary. Billing must not become a global Android dependency.
 - No ads and no advertising monetization.
-- The exact benefits included in SYMPHONY Plus are intentionally undecided. Do not select, label, describe, or enforce any premium-feature gates until Smruti provides the approved list.
+- The exact benefits included in SYMPHONY Plus are intentionally undecided. Do not select, label, describe, or enforce any premium-feature gates until Smruti provides the approved list. Keep new purchase launch disabled by default until the approved benefits are implemented; restore and manage for an existing purchase must remain available.
 - Do not block free local playback or basic library/player functionality as part of subscription setup.
 - The next Play Store update is not ready to submit until purchase verification, renewal/cancellation/refund/expiry handling, restore, account linking, privacy disclosures and variant-isolation tests have passed.
 
