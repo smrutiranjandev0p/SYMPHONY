@@ -624,6 +624,7 @@ app.get("/v1/entitlements/me", entitlementRateLimit, requireFirebaseUser, requir
 
     response.status(200).json({
       active,
+      purchasesEnabled: SYMPHONY_PLUS_PURCHASES_ENABLED,
       status: record?.status || "NOT_SUBSCRIBED",
       productId: active ? record?.productId ?? null : null,
       basePlanId: active ? record?.basePlanId ?? null : null,
