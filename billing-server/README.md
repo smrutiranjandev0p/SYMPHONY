@@ -42,6 +42,20 @@ The same service account may be used for Firebase and Play only when it has both
 
 `firestore.rules` is a **billing-only rules fragment**. Merge its two collection match blocks into the Firebase project's existing deployed Firestore ruleset; do not blindly replace an existing ruleset with this fragment, because unmatched collections would become inaccessible. If the Firebase project is intentionally dedicated only to these billing collections, the fragment can be deployed as the complete ruleset. The two billing collections are denied to all direct client reads and writes. The verifier uses the Firebase Admin SDK and is authorized separately through IAM. Do not broaden the client rules to make the Android app read entitlement documents directly; the app must use the authenticated HTTPS endpoints.
 
+## Account deletion
+
+The authenticated endpoint `DELETE /v1/account/me` requires a Firebase ID token whose `auth_time` is no more than five minutes old. The server then:
+
+1. Creates a tombstone document keyed by SHA-256 of the Firebase UID (never the raw UID).
+2. Blocks new entitlement reads, purchase verification and concurrent RTDN writes for that account.
+3. Deletes all `playPurchaseTokens` documents owned by the UID and its `symphonyEntitlements` document.
+4. Deletes the Firebase Authentication user.
+5. Marks the tombstone deleted and sets `expiresAt` to 90 days for Firestore TTL cleanup.
+
+The Firebase Auth delete is intentionally last. If billing-record deletion fails, the Firebase identity remains available for a fresh, recent-auth retry. The process is idempotent while the tombstone is in `DELETING` state. Configure Firestore TTL on `accountDeletionTombstones.expiresAt` when deploying the rules.
+
+Deleting a SYMPHONY account does **not** cancel a Google Play subscription. The endpoint returns the Google Play subscription-management URL and the app must clearly tell the user to cancel there to prevent future charges. Account deletion must remain unavailable in the Play Store release until the in-app flow and the external account-deletion request page are published and tested.
+
 ## Firestore records
 
 - `playPurchaseTokens/{sha256(purchaseToken)}` stores the authenticated UID, validated product/base plan, current subscription state, expiry and acknowledgement state. The raw purchase token is not stored.
