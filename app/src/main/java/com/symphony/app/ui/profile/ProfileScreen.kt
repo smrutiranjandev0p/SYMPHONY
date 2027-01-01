@@ -70,6 +70,7 @@ import coil.compose.AsyncImage
 import com.symphony.app.data.auth.SymphonyAccountState
 import com.symphony.app.data.local.SettingsPreferences
 import com.symphony.app.data.local.SymphonyAccountProfile
+import com.symphony.app.ui.profile.MembershipUiProviderFactory
 import com.symphony.app.ui.auth.AccountAuthViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -145,6 +146,7 @@ fun ProfileScreen(
     val isSaving by viewModel.isSaving.collectAsStateWithLifecycle()
     val saved by viewModel.saved.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
+    val membershipUiProvider = remember { MembershipUiProviderFactory.create() }
 
     var displayName by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
@@ -410,7 +412,9 @@ fun ProfileScreen(
             }
 
             if (com.symphony.app.BuildConfig.PLAY_STORE_DISTRIBUTION) {
-                Card(
+                membershipUiProvider?.Content(
+                    isAccountSignedIn = accountState is SymphonyAccountState.SignedIn,
+                ) ?: Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                     shape = RoundedCornerShape(24.dp),
                 ) {
@@ -424,7 +428,7 @@ fun ProfileScreen(
                             subtitle = "SYMPHONY Plus",
                         )
                         Text(
-                            "Subscription options will appear here when Google Play Billing and secure purchase verification are ready.",
+                            "The Play Store membership component could not be loaded. No purchase has been started.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
