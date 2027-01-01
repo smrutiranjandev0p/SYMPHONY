@@ -219,15 +219,17 @@ async function recordActiveEntitlement(uid, tokenHash, details, linkedPurchaseTo
 
 async function deactivateEntitlementIfCurrent(uid, tokenHash, details) {
   const entitlementRef = entitlementDocument(uid);
-  const snapshot = await entitlementRef.get();
-  if (!snapshot.exists || snapshot.data()?.purchaseTokenHash !== tokenHash) return;
+  await firestore.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(entitlementRef);
+    if (!snapshot.exists || snapshot.data()?.purchaseTokenHash !== tokenHash) return;
 
-  await entitlementRef.set({
-    active: false,
-    status: details.status,
-    expiryTime: details.expiryTime,
-    updatedAt: FieldValue.serverTimestamp(),
-  }, { merge: true });
+    transaction.set(entitlementRef, {
+      active: false,
+      status: details.status,
+      expiryTime: details.expiryTime,
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+  });
 }
 
 async function acknowledgeIfRequired(purchaseToken, purchase) {
