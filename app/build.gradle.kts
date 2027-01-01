@@ -630,8 +630,8 @@ tasks.register("verifyBillingDependencyIsolation") {
         )
         val leakingVariants = standardConfigurations.filter { configurationName ->
             val configuration = configurations.getByName(configurationName)
-            configuration.incoming.artifacts.artifacts.any { artifact ->
-                artifact.id.componentIdentifier.displayName.startsWith(billingPrefix)
+            configuration.incoming.resolutionResult.allComponents.any { component ->
+                component.id.displayName.startsWith(billingPrefix)
             }
         }
         check(leakingVariants.isEmpty()) {
@@ -639,8 +639,8 @@ tasks.register("verifyBillingDependencyIsolation") {
         }
 
         val playStoreConfiguration = configurations.getByName("playStoreRuntimeClasspath")
-        val playStoreHasBilling = playStoreConfiguration.incoming.artifacts.artifacts.any { artifact ->
-            artifact.id.componentIdentifier.displayName.startsWith(billingPrefix)
+        val playStoreHasBilling = playStoreConfiguration.incoming.resolutionResult.allComponents.any { component ->
+            component.id.displayName.startsWith(billingPrefix)
         }
         check(playStoreHasBilling) {
             "The Play Store variant must include com.android.billingclient:billing."
