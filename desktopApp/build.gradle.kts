@@ -45,7 +45,7 @@ compose.desktop {
         mainClass = "com.symphony.desktop.MainKt"
         nativeDistributions {
             packageName = "SYMPHONY"
-            packageVersion = "0.1.0"
+            packageVersion = providers.gradleProperty("desktopVersion").orElse("0.1.0").get()
             targetFormats(
                 org.jetbrains.compose.desktop.application.dsl.TargetFormat.Exe,
                 org.jetbrains.compose.desktop.application.dsl.TargetFormat.Msi,
