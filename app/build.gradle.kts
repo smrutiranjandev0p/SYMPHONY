@@ -481,7 +481,7 @@ android {
 
 dependencies {
     // Google Play Billing is restricted to the Play Store build variant.
-    playStoreImplementation(libs.billing.client)
+    add("playStoreImplementation", libs.billing.client)
     implementation("com.google.android.gms:play-services-cast-framework:22.3.1")
     implementation("org.nanohttpd:nanohttpd:2.3.1")
     implementation(libs.androidx.core.ktx)
