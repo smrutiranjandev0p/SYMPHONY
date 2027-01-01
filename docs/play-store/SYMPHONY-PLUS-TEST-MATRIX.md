@@ -31,6 +31,11 @@
 
 - [ ] New purchase launch is disabled until owner-approved benefits, Play Console configuration and production backend are ready.
 - [ ] With server sales disabled, a first-time/unlinked purchase token receives a safe 403 response even if the UI is bypassed.
+- [ ] In-app account deletion is available for email/password, Google and Facebook identities, with recent-auth reauthentication where required.
+- [ ] Account deletion removes the Firebase Auth identity and server-side billing records without exposing Firestore billing collections to the client.
+- [ ] The external account-deletion request URL is published in the Play Store listing.
+- [ ] The user is told that deleting the SYMPHONY account does not cancel a Google Play subscription; Play cancellation/management instructions are provided.
+- [ ] The privacy policy accurately discloses Firebase Authentication, subscription verification data, Google Play payment processing, retention and account deletion.
 - [ ] With server sales disabled, only a purchase token already linked to the same Firebase UID can be restored/refreshed; another UID is rejected.
 - [ ] Monthly purchase completes with the expected localized Google Play price and correct base plan ID.
 - [ ] Annual purchase completes with the expected localized Google Play price and correct base plan ID.
