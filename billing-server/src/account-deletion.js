@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 
 export function isRecentlyAuthenticated(
   authTimeSeconds,
@@ -25,4 +25,25 @@ export function accountDeletionTombstoneId(firebaseUid) {
   }
 
   return createHash("sha256").update(firebaseUid, "utf8").digest("hex");
+}
+
+export function createDeletionRequestToken() {
+  return randomBytes(32).toString("base64url");
+}
+
+export function deletionRequestDocumentId(token) {
+  if (typeof token !== "string" || token.length < 40 || token.length > 128) {
+    throw new TypeError("A valid external deletion token is required.");
+  }
+  return createHash("sha256").update(token, "utf8").digest("hex");
+}
+
+export function isValidPendingDeletionRequest(record, nowMs = Date.now()) {
+  if (!record || typeof record.uid !== "string" || !record.uid.trim() || record.status !== "PENDING") {
+    return false;
+  }
+  if (!Number.isFinite(nowMs)) return false;
+
+  const expiryMillis = record.expiresAt?.toMillis?.() ?? Date.parse(record.expiresAt || "");
+  return Number.isFinite(expiryMillis) && expiryMillis > nowMs;
 }
