@@ -12,6 +12,7 @@ function purchase(state, basePlanId = "monthly", expiryTime = "2027-02-01T00:00:
       productId: "symphony_plus",
       expiryTime,
       offerDetails: { basePlanId },
+      autoRenewingPlan: { autoRenewEnabled: true },
     }],
   };
 }
@@ -62,5 +63,13 @@ test("unrelated products are rejected", () => {
   item.lineItems[0].productId = "another_product";
   const result = evaluateSubscription(item, { now: NOW });
   assert.equal(result.validProduct, false);
+  assert.equal(result.active, false);
+});
+
+test("prepaid plans are not accepted as the configured auto-renewing product", () => {
+  const value = purchase("SUBSCRIPTION_STATE_ACTIVE");
+  delete value.lineItems[0].autoRenewingPlan;
+  const result = evaluateSubscription(value, { now: NOW });
+  assert.equal(result.validProduct, true);
   assert.equal(result.active, false);
 });
