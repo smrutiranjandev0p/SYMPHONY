@@ -137,6 +137,9 @@ jobs:
       - name: Grant Gradle execute permission
         run: chmod +x gradlew
 
+      - name: Verify Play Billing variant isolation
+        run: ./gradlew --no-daemon :app:verifyBillingDependencyIsolation
+
       - name: Verify download, playback and scrobbler regressions
         run: >-
           ./gradlew :app:testDebugUnitTest
