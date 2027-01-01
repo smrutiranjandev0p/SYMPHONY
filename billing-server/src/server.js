@@ -384,7 +384,7 @@ app.post("/v1/subscriptions/verify", verificationRateLimit, requireFirebaseUser,
       return;
     }
     // Never log purchase tokens or request bodies.
-    console.error("Subscription verification failed:", error?.message || "unknown error");
+    console.error("Subscription verification failed.", { errorType: error?.name || "UnknownError" });
     response.status(503).json({ error: "Google Play could not verify this subscription. Try again." });
   }
 });
@@ -414,7 +414,7 @@ app.post("/v1/notifications/play", notificationRateLimit, async (request, respon
     await refreshPurchaseFromNotification(notification.purchaseToken);
     response.status(204).end();
   } catch (error) {
-    console.error("Play notification processing failed:", error?.message || "unknown error");
+    console.error("Play notification processing failed.", { errorType: error?.name || "UnknownError" });
     response.status(401).json({ error: "The Play notification could not be authenticated or processed." });
   }
 });
