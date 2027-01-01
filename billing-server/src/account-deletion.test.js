@@ -1,4 +1,5 @@
 import test from "node:test";
+import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import {
   accountDeletionTombstoneId,
@@ -108,4 +109,27 @@ test("external deletion page URL must be HTTPS without embedded query or fragmen
   assert.equal(isHttpsPageUrl("https://example.com/account-deletion/#confirm"), false);
   assert.equal(isHttpsPageUrl("javascript:alert(1)"), false);
   assert.equal(isHttpsPageUrl(""), false);
+});
+
+test("server startup validates the configured CORS origin before initializing Firebase", () => {
+  const serverPath = new URL("./server.js", import.meta.url);
+  const result = spawnSync(
+    process.execPath,
+    [serverPath.pathname],
+    {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        FIREBASE_PROJECT_ID: "symphony-test-project",
+        RTDN_AUDIENCE: "https://symphony-test.example.com/rtdn",
+        RTDN_SERVICE_ACCOUNT_EMAIL: "rtdn-test@symphony-test-project.iam.gserviceaccount.com",
+        ACCOUNT_DELETION_ALLOWED_ORIGIN: "https://example.com/account-deletion/",
+      },
+    },
+  );
+
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /ACCOUNT_DELETION_ALLOWED_ORIGIN must be an exact HTTPS origin/);
+  assert.doesNotMatch(result.stderr, /Cannot access 'ACCOUNT_DELETION_ALLOWED_ORIGIN'/);
+  assert.doesNotMatch(result.stderr, /FIREBASE_SERVICE_ACCOUNT_JSON/);
 });
