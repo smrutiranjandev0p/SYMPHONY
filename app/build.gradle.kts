@@ -614,6 +614,37 @@ dependencies {
     implementation(project(":audio:decent-usb-audio-driver"))
 }
 
+tasks.register("verifyBillingDependencyIsolation") {
+    group = "verification"
+    description = "Ensures Google Play Billing is packaged only in the playStore variant."
+
+    doLast {
+        val billingPrefix = "com.android.billingclient:billing:"
+        val standardConfigurations = listOf(
+            "debugRuntimeClasspath",
+            "releaseRuntimeClasspath",
+            "rawReleaseRuntimeClasspath",
+        )
+        val leakingVariants = standardConfigurations.filter { configurationName ->
+            val configuration = configurations.getByName(configurationName)
+            configuration.incoming.artifacts.artifacts.any { artifact ->
+                artifact.id.componentIdentifier.displayName.startsWith(billingPrefix)
+            }
+        }
+        check(leakingVariants.isEmpty()) {
+            "Google Play Billing leaked into standard APK variants: ${leakingVariants.joinToString()}"
+        }
+
+        val playStoreConfiguration = configurations.getByName("playStoreRuntimeClasspath")
+        val playStoreHasBilling = playStoreConfiguration.incoming.artifacts.artifacts.any { artifact ->
+            artifact.id.componentIdentifier.displayName.startsWith(billingPrefix)
+        }
+        check(playStoreHasBilling) {
+            "The Play Store variant must include com.android.billingclient:billing."
+        }
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
