@@ -69,6 +69,8 @@ require("BuildConfig.SYMPHONY_PLUS_PURCHASES_ENABLED" in play_membership,
         "The Play Store purchase UI must require explicit owner approval.")
 require("serverPurchasesEnabled" in play_membership and 'purchasesEnabled: SYMPHONY_PLUS_PURCHASES_ENABLED' in billing_server,
         "New purchase launch must require the backend sales flag as well as the Play-only build flag.")
+require("val purchaseEnabled = newPurchasesEnabled &&\n        serverPurchasesEnabled &&" in play_membership,
+        "The purchase action must be disabled when the backend sales flag is false.")
 require('buildConfigField("String", "SYMPHONY_ACCOUNT_API_URL"' in build,
         "Every Android distribution must have the shared account API URL field.")
 require("/v1/account/me" in account_repository,
