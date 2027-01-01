@@ -22,7 +22,9 @@ This checklist tracks the Google Play distribution separately from the GitHub AP
 - [x] In-app Delete account confirmation UI and authenticated server deletion endpoint are implemented on draft PR #68.
 - [x] External email-confirmation page and one-time token request endpoints are implemented on draft PR #68.
 - [ ] Configure and deploy the billing/account service, Firestore rules/TTL, RTDN and Resend email flow.
-- [ ] Complete the v3.6.0 account-deletion and privacy launch gates before any Play submission.\n## Developer account
+- [ ] Complete the v3.6.0 account-deletion and privacy launch gates before any Play submission.
+
+## Developer account
 
 - [x] Complete Google identity verification (developer confirmed verified on 1 December 2026)
 - [ ] Complete phone number verification
