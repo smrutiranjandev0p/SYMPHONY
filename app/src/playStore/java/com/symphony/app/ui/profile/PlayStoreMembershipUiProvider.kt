@@ -89,13 +89,14 @@ private data class StorePlan(
 @Keep
 class PlayStoreMembershipUiProvider : MembershipUiProvider {
     @Composable
-    override fun Content(isAccountSignedIn: Boolean) {
-        PlayStoreMembershipCard(isAccountSignedIn)
+    override fun Content(accountUid: String?) {
+        PlayStoreMembershipCard(accountUid)
     }
 }
 
 @Composable
-private fun PlayStoreMembershipCard(isAccountSignedIn: Boolean) {
+private fun PlayStoreMembershipCard(accountUid: String?) {
+    val isAccountSignedIn = accountUid != null
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val apiBaseUrl = BuildConfig.SYMPHONY_BILLING_API_URL.trim().trimEnd('/')
@@ -130,7 +131,7 @@ private fun PlayStoreMembershipCard(isAccountSignedIn: Boolean) {
                                             isBusy = true
                                             statusMessage = "Verifying your purchase securely…"
                                             try {
-                                                val active = verifyPurchase(context, apiBaseUrl, purchase)
+                                                val active = verifyPurchase(context, apiBaseUrl, purchase, accountUid ?: throw IllegalStateException("Sign in to your SYMPHONY account before purchasing."))
                                                 isActive = active
                                                 statusMessage = if (active) {
                                                     "Your SYMPHONY Plus membership is verified."
@@ -221,30 +222,37 @@ private fun PlayStoreMembershipCard(isAccountSignedIn: Boolean) {
         }
     }
 
-    androidx.compose.runtime.LaunchedEffect(isAccountSignedIn, billingReady) {
-        if (isAccountSignedIn && billingReady && backendConfigured) {
-            scope.launch {
-                try {
-                    isActive = fetchEntitlement(apiBaseUrl)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    statusMessage = "Could not refresh membership status. Try Restore."
-                }
-            }
-            queryOwnedPurchases(billingClient) { owned ->
-                owned.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }
-                    .forEach { purchase ->
-                        scope.launch {
-                            try {
-                                isActive = verifyPurchase(context, apiBaseUrl, purchase)
-                            } catch (cancelled: CancellationException) {
-                                throw cancelled
-                            } catch (_: Exception) {
-                                statusMessage = "A previous purchase could not be verified. Use Restore to retry."
-                            }
-                        }
+    androidx.compose.runtime.LaunchedEffect(accountUid, billingReady) {
+        // Never carry one account's cached membership into another account.
+        isActive = false
+        if (accountUid == null) {
+            statusMessage = "Sign in to your SYMPHONY account to check membership."
+            return@LaunchedEffect
+        }
+        if (!billingReady || !backendConfigured) return@LaunchedEffect
+
+        try {
+            isActive = fetchEntitlement(apiBaseUrl, accountUid)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            statusMessage = "Could not refresh membership status. Try Restore."
+        }
+
+        queryOwnedPurchases(billingClient) { owned ->
+            owned.filter {
+                it.purchaseState == Purchase.PurchaseState.PURCHASED &&
+                    it.productsList.any { product -> product.productId == SUBSCRIPTION_PRODUCT_ID }
+            }.forEach { purchase ->
+                scope.launch {
+                    try {
+                        isActive = verifyPurchase(context, apiBaseUrl, purchase, accountUid)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        statusMessage = "A previous purchase could not be verified. Use Restore to retry."
                     }
+                }
             }
         }
     }
@@ -303,8 +311,8 @@ private fun PlayStoreMembershipCard(isAccountSignedIn: Boolean) {
                                 return@Button
                             }
                             val firebaseUser = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull()
-                            if (firebaseUser == null) {
-                                statusMessage = "Sign in to your SYMPHONY account before purchasing."
+                            if (firebaseUser == null || firebaseUser.uid != accountUid) {
+                                statusMessage = "Your SYMPHONY account changed. Reopen Profile and try again."
                                 return@Button
                             }
                             val productParams = BillingFlowParams.ProductDetailsParams.newBuilder()
@@ -365,10 +373,10 @@ private fun PlayStoreMembershipCard(isAccountSignedIn: Boolean) {
                                             it.productsList.any { product -> product.productId == SUBSCRIPTION_PRODUCT_ID }
                                     }
                                     if (purchased.isEmpty()) {
-                                        isActive = fetchEntitlement(apiBaseUrl)
+                                        isActive = fetchEntitlement(apiBaseUrl, accountUid ?: throw IllegalStateException("Sign in to your SYMPHONY account first."))
                                     } else {
                                         isActive = purchased.any { purchase ->
-                                            verifyPurchase(context, apiBaseUrl, purchase)
+                                            verifyPurchase(context, apiBaseUrl, purchase, accountUid ?: throw IllegalStateException("Sign in to your SYMPHONY account first."))
                                         }
                                     }
                                     statusMessage = if (isActive) {
@@ -479,8 +487,10 @@ private fun queryOwnedPurchases(
     )
 }
 
-private suspend fun fetchEntitlement(apiBaseUrl: String): Boolean {
-    val user = FirebaseAuth.getInstance().currentUser ?: return false
+private suspend fun fetchEntitlement(apiBaseUrl: String, expectedUid: String): Boolean {
+    val user = FirebaseAuth.getInstance().currentUser
+        ?: throw IllegalStateException("Sign in to a SYMPHONY account first.")
+    if (user.uid != expectedUid) throw IllegalStateException("The active SYMPHONY account changed.")
     val idToken = user.getIdToken(false).await().token
         ?: throw IllegalStateException("Firebase did not return an account token.")
     val request = Request.Builder()
@@ -500,10 +510,14 @@ private suspend fun verifyPurchase(
     context: Context,
     apiBaseUrl: String,
     purchase: Purchase,
+    expectedUid: String,
 ): Boolean {
     if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) return false
     val user = FirebaseAuth.getInstance().currentUser
         ?: throw IllegalStateException("Sign in to your SYMPHONY account before restoring membership.")
+    if (user.uid != expectedUid) {
+        throw IllegalStateException("The active SYMPHONY account changed. Reopen Profile and try again.")
+    }
     val idToken = user.getIdToken(false).await().token
         ?: throw IllegalStateException("Firebase did not return an account token.")
     val payload = JSONObject()
