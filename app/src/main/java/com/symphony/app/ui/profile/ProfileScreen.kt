@@ -1,6 +1,7 @@
 package com.symphony.app.ui.profile
 
 import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -33,6 +34,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -151,6 +154,18 @@ fun ProfileScreen(
     var email by rememberSaveable { mutableStateOf("") }
     var avatarUri by rememberSaveable { mutableStateOf("") }
     var hasEdited by rememberSaveable { mutableStateOf(false) }
+    var showDeleteAccountConfirmation by rememberSaveable { mutableStateOf(false) }
+    var acknowledgePlaySubscription by rememberSaveable { mutableStateOf(false) }
+    val accountDeleted by accountViewModel.accountDeleted.collectAsStateWithLifecycle()
+    val accountDeletionAvailable = com.symphony.app.BuildConfig.SYMPHONY_ACCOUNT_API_URL
+        .trim().startsWith("https://", ignoreCase = true)
+
+    LaunchedEffect(accountDeleted) {
+        if (accountDeleted) {
+            accountViewModel.resetAccountDeleted()
+            onSignedOut()
+        }
+    }
 
     LaunchedEffect(profile) {
         if (!hasEdited) {
@@ -374,6 +389,28 @@ fun ProfileScreen(
                                 Icon(Icons.Filled.Logout, contentDescription = null)
                                 Text("  Sign out")
                             }
+
+                            androidx.compose.material3.OutlinedButton(
+                                onClick = {
+                                    acknowledgePlaySubscription = false
+                                    showDeleteAccountConfirmation = true
+                                },
+                                enabled = !accountBusy && accountDeletionAvailable,
+                                modifier = Modifier.fillMaxWidth().height(48.dp),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = MaterialTheme.colorScheme.error,
+                                ),
+                            ) {
+                                Text("Delete account")
+                            }
+                            if (!accountDeletionAvailable) {
+                                Text(
+                                    "Account deletion is unavailable until the secure SYMPHONY account service is configured. This release must not be published while the service is unavailable.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            }
                         }
                         SymphonyAccountState.SignedOut -> {
                             RowIconTitle(
@@ -437,6 +474,84 @@ fun ProfileScreen(
 
             Spacer(Modifier.height(8.dp))
         }
+    }
+
+    if (showDeleteAccountConfirmation) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!accountBusy) {
+                    showDeleteAccountConfirmation = false
+                    acknowledgePlaySubscription = false
+                }
+            },
+            title = { Text("Delete your SYMPHONY account?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "This permanently deletes your Firebase account, server-side SYMPHONY membership records and device-local SYMPHONY profile details. You will be signed out.",
+                    )
+                    Text(
+                        "This action requires a recent sign-in. If the request is rejected, sign out, sign in again and retry.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        "Deleting your SYMPHONY account does not cancel a Google Play subscription. Cancel it separately in Google Play to stop future charges.",
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    TextButton(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(
+                                        Intent.ACTION_VIEW,
+                                        Uri.parse("https://play.google.com/store/account/subscriptions?package=com.symphony.app"),
+                                    ),
+                                )
+                            }.onFailure {
+                                accountViewModel.showError("Could not open Google Play subscription management.")
+                            }
+                        },
+                    ) {
+                        Text("Manage Google Play subscriptions")
+                    }
+                    androidx.compose.foundation.layout.Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(
+                            checked = acknowledgePlaySubscription,
+                            onCheckedChange = { acknowledgePlaySubscription = it },
+                        )
+                        Text(
+                            "I understand that account deletion will not cancel Google Play billing.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = acknowledgePlaySubscription && !accountBusy,
+                    onClick = {
+                        showDeleteAccountConfirmation = false
+                        accountViewModel.deleteAccount()
+                    },
+                ) {
+                    Text("Delete account", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !accountBusy,
+                    onClick = {
+                        showDeleteAccountConfirmation = false
+                        acknowledgePlaySubscription = false
+                    },
+                ) {
+                    Text("Cancel")
+                }
+            },
+        )
     }
 }
 
