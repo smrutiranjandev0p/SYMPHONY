@@ -32,3 +32,55 @@ test("empty Firebase UID cannot create a deletion tombstone", () => {
   assert.throws(() => accountDeletionTombstoneId(" "));
   assert.throws(() => accountDeletionTombstoneId(null));
 });
+
+import {
+  createDeletionRequestToken,
+  deletionRequestDocumentId,
+  isValidPendingDeletionRequest,
+} from "./account-deletion.js";
+
+test("external deletion token is random, URL-safe and never used as its document ID", () => {
+  const first = createDeletionRequestToken();
+  const second = createDeletionRequestToken();
+  assert.match(first, /^[A-Za-z0-9_-]{43}$/);
+  assert.notEqual(first, second);
+  const documentId = deletionRequestDocumentId(first);
+  assert.match(documentId, /^[a-f0-9]{64}$/);
+  assert.notEqual(documentId, first);
+  assert.equal(documentId, deletionRequestDocumentId(first));
+});
+
+test("external deletion token hash rejects malformed tokens", () => {
+  assert.throws(() => deletionRequestDocumentId(""));
+  assert.throws(() => deletionRequestDocumentId("short"));
+  assert.throws(() => deletionRequestDocumentId(null));
+});
+
+test("only pending external deletion requests with a future expiry are valid", () => {
+  const now = Date.parse("2027-01-01T10:00:00.000Z");
+  assert.equal(isValidPendingDeletionRequest({
+    uid: "firebase-uid",
+    status: "PENDING",
+    expiresAt: new Date(now + 60_000),
+  }, now), true);
+  assert.equal(isValidPendingDeletionRequest({
+    uid: "firebase-uid",
+    status: "PROCESSING",
+    expiresAt: new Date(now + 60_000),
+  }, now), false);
+  assert.equal(isValidPendingDeletionRequest({
+    uid: "firebase-uid",
+    status: "PENDING",
+    expiresAt: new Date(now),
+  }, now), false);
+  assert.equal(isValidPendingDeletionRequest({
+    uid: "",
+    status: "PENDING",
+    expiresAt: new Date(now + 60_000),
+  }, now), false);
+  assert.equal(isValidPendingDeletionRequest({
+    uid: "firebase-uid",
+    status: "PENDING",
+    expiresAt: { toMillis: () => now + 60_000 },
+  }, now), true);
+});
