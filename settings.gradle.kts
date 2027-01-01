@@ -27,4 +27,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "SYMPHONY"
 include(":app")
+include(":desktopApp")
 include(":audio:decent-usb-audio-driver")
