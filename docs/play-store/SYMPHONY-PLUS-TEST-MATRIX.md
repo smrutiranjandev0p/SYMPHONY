@@ -65,6 +65,7 @@
 - [ ] With Play Billing unavailable, local playback remains fully usable and the UI offers a retry.
 - [ ] Backend returns no-store responses and rate limits entitlement, verify and RTDN endpoints.
 - [ ] Firestore client rules deny direct reads/writes to `playPurchaseTokens` and `symphonyEntitlements`.
+- [ ] Merge the billing rules fragment into the existing project ruleset without replacing unrelated collection rules.
 - [ ] Server credentials exist only in server secret storage, never in APK or repository.
 - [ ] Privacy policy, Data Safety and account deletion flow match the deployed SDK/backend behaviour.
 - [ ] No advertising SDK, ads UI or Advertising ID is present.
