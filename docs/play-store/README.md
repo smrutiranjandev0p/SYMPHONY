@@ -13,9 +13,16 @@ This checklist tracks the Google Play distribution separately from the GitHub AP
 - [ ] Enrol in Play App Signing; securely retain the upload keystore and credentials outside source control
 - [ ] Verify signing certificate continuity and app bundle contents
 
-## v3.6.0 candidate status\n\n- [x] Play Store APK candidate built and verified by GitHub Actions.\n- [x] Signed Play Store AAB candidate built and verified by GitHub Actions.\n- [x] Standard, Android 7 legacy and vivo APK candidates built and signature/checksum verified.\n- [ ] Install the Play Store APK on a real device and run purchase/restore/account-deletion acceptance tests.\n- [x] In-app Delete account confirmation UI and authenticated server deletion endpoint are implemented on draft PR #68.
+## v3.6.0 candidate status
+
+- [x] Play Store APK and signed AAB were built and verified on earlier candidate commits.
+- [x] Standard, Android 7 legacy and vivo APK variants were built and signature/checksum verified on earlier candidate commits.
+- [ ] Complete the final v3.6.0 CI run containing the latest server-gated checkout and account-deletion changes.
+- [ ] Install the Play Store APK on a real device and run purchase, restore and account-deletion acceptance tests.
+- [x] In-app Delete account confirmation UI and authenticated server deletion endpoint are implemented on draft PR #68.
 - [x] External email-confirmation page and one-time token request endpoints are implemented on draft PR #68.
-- [ ] Configure and deploy the billing/account service, Firestore rules/TTL, RTDN and Resend email flow.\n- [ ] Complete the v3.6.0 account-deletion and privacy launch gates before any Play submission.\n\n## Developer account
+- [ ] Configure and deploy the billing/account service, Firestore rules/TTL, RTDN and Resend email flow.
+- [ ] Complete the v3.6.0 account-deletion and privacy launch gates before any Play submission.\n## Developer account
 
 - [x] Complete Google identity verification (developer confirmed verified on 1 December 2026)
 - [ ] Complete phone number verification
