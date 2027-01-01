@@ -241,10 +241,10 @@ async function deleteBillingRecords(uid) {
 }
 
 async function sendExternalAccountDeletionEmail(email, token) {
-  if (!ACCOUNT_DELETION_EMAIL_API_KEY || !ACCOUNT_DELETION_EMAIL_FROM || !ACCOUNT_DELETION_WEB_URL) {
+  if (!ACCOUNT_DELETION_EMAIL_API_KEY || !ACCOUNT_DELETION_EMAIL_FROM || !ACCOUNT_DELETION_WEB_URL || !ACCOUNT_DELETION_ALLOWED_ORIGIN) {
     throw new Error("External account deletion email is not configured.");
   }
-  if (!ACCOUNT_DELETION_WEB_URL.startsWith("https://")) {
+  if (!isHttpsPageUrl(ACCOUNT_DELETION_WEB_URL)) {
     throw new Error("ACCOUNT_DELETION_WEB_URL must use HTTPS.");
   }
 
@@ -728,7 +728,12 @@ app.post("/v1/account/deletion-requests", externalDeletionRequestRateLimit, asyn
     return;
   }
 
-  if (!ACCOUNT_DELETION_EMAIL_API_KEY || !ACCOUNT_DELETION_EMAIL_FROM || !ACCOUNT_DELETION_WEB_URL) {
+  if (
+    !ACCOUNT_DELETION_EMAIL_API_KEY ||
+    !ACCOUNT_DELETION_EMAIL_FROM ||
+    !ACCOUNT_DELETION_WEB_URL ||
+    !ACCOUNT_DELETION_ALLOWED_ORIGIN
+  ) {
     response.status(503).json({ error: "External account deletion requests are not configured yet." });
     return;
   }
