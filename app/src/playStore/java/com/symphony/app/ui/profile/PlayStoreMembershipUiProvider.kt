@@ -109,8 +109,6 @@ private fun PlayStoreMembershipCard(isAccountSignedIn: Boolean) {
         mutableStateOf("Connecting to Google Play…")
     }
 
-    val latestSignedIn by rememberUpdatedState(isAccountSignedIn)
-
     val purchaseUpdateHandler: (BillingResult, List<Purchase>?) -> Unit =
         rememberUpdatedState { billingResult: BillingResult, purchases: List<Purchase>? ->
             when (billingResult.responseCode) {
@@ -179,7 +177,7 @@ private fun PlayStoreMembershipCard(isAccountSignedIn: Boolean) {
             .build()
     }
 
-    DisposableEffect(billingClient, isAccountSignedIn) {
+    DisposableEffect(billingClient) {
         var disposed = false
         billingClient.startConnection(
             object : BillingClientStateListener {
@@ -207,32 +205,6 @@ private fun PlayStoreMembershipCard(isAccountSignedIn: Boolean) {
                         }
                     }
 
-                    if (isAccountSignedIn && backendConfigured) {
-                        scope.launch {
-                            try {
-                                isActive = fetchEntitlement(context, apiBaseUrl)
-                            } catch (cancelled: CancellationException) {
-                                throw cancelled
-                            } catch (_: Exception) {
-                                statusMessage = "Could not refresh membership status. Try Restore."
-                            }
-                        }
-                    }
-
-                    if (isAccountSignedIn && backendConfigured) {
-                        queryOwnedPurchases(billingClient) { owned ->
-                            owned.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }
-                                .forEach { purchase ->
-                                    scope.launch {
-                                        runCatching {
-                                            verifyPurchase(context, apiBaseUrl, purchase)
-                                        }.onSuccess { active ->
-                                            isActive = active
-                                        }
-                                    }
-                                }
-                        }
-                    }
                 }
 
                 override fun onBillingServiceDisconnected() {
@@ -246,6 +218,34 @@ private fun PlayStoreMembershipCard(isAccountSignedIn: Boolean) {
         onDispose {
             disposed = true
             billingClient.endConnection()
+        }
+    }
+
+    androidx.compose.runtime.LaunchedEffect(isAccountSignedIn, billingReady) {
+        if (isAccountSignedIn && billingReady && backendConfigured) {
+            scope.launch {
+                try {
+                    isActive = fetchEntitlement(apiBaseUrl)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    statusMessage = "Could not refresh membership status. Try Restore."
+                }
+            }
+            queryOwnedPurchases(billingClient) { owned ->
+                owned.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }
+                    .forEach { purchase ->
+                        scope.launch {
+                            try {
+                                isActive = verifyPurchase(context, apiBaseUrl, purchase)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                statusMessage = "A previous purchase could not be verified. Use Restore to retry."
+                            }
+                        }
+                    }
+            }
         }
     }
 
@@ -365,7 +365,7 @@ private fun PlayStoreMembershipCard(isAccountSignedIn: Boolean) {
                                             it.productsList.any { product -> product.productId == SUBSCRIPTION_PRODUCT_ID }
                                     }
                                     if (purchased.isEmpty()) {
-                                        isActive = fetchEntitlement(context, apiBaseUrl)
+                                        isActive = fetchEntitlement(apiBaseUrl)
                                     } else {
                                         isActive = purchased.any { purchase ->
                                             verifyPurchase(context, apiBaseUrl, purchase)
@@ -479,7 +479,7 @@ private fun queryOwnedPurchases(
     )
 }
 
-private suspend fun fetchEntitlement(context: Context, apiBaseUrl: String): Boolean {
+private suspend fun fetchEntitlement(apiBaseUrl: String): Boolean {
     val user = FirebaseAuth.getInstance().currentUser ?: return false
     val idToken = user.getIdToken(false).await().token
         ?: throw IllegalStateException("Firebase did not return an account token.")
