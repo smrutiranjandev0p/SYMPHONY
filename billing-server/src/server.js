@@ -176,7 +176,7 @@ async function recordObservedPurchase(uid, tokenHash, details, linkedPurchaseTok
   });
 }
 
-async function recordActiveEntitlement(uid, tokenHash, details, linkedPurchaseTokenHash) {
+async function recordActiveEntitlement(uid, tokenHash, details, linkedPurchaseTokenHash, acknowledgementState) {
   const tokenRef = firestore.collection("playPurchaseTokens").doc(tokenHash);
   const entitlementRef = entitlementDocument(uid);
 
@@ -196,7 +196,7 @@ async function recordActiveEntitlement(uid, tokenHash, details, linkedPurchaseTo
       basePlanId: details.basePlanId,
       subscriptionState: details.status,
       expiryTime: details.expiryTime,
-      acknowledgementState: "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED",
+      acknowledgementState,
       updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
 
@@ -240,6 +240,21 @@ async function acknowledgeIfRequired(purchaseToken, purchase) {
   });
 }
 
+async function markPurchaseAcknowledged(uid, tokenHash) {
+  const tokenRef = firestore.collection("playPurchaseTokens").doc(tokenHash);
+  await firestore.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(tokenRef);
+    const record = snapshot.exists ? snapshot.data() : null;
+    if (record?.uid !== uid) {
+      throw new TokenOwnershipError("This purchase is not linked to the authenticated account.");
+    }
+    transaction.set(tokenRef, {
+      acknowledgementState: "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED",
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+  });
+}
+
 async function verifyAndApplyPurchase(uid, purchaseToken) {
   const purchase = await getPlaySubscription(purchaseToken);
   const details = evaluateSubscription(purchase, {
@@ -266,8 +281,19 @@ async function verifyAndApplyPurchase(uid, purchaseToken) {
     return { ...details, active: false };
   }
 
+  // Persist the verified entitlement before acknowledging. If acknowledgement
+  // is temporarily unavailable, the retry path can finish it without losing ownership.
+  await recordActiveEntitlement(
+    uid,
+    tokenHash,
+    details,
+    linkedPurchaseTokenHash,
+    purchase.acknowledgementState,
+  );
   await acknowledgeIfRequired(purchaseToken, purchase);
-  await recordActiveEntitlement(uid, tokenHash, details, linkedPurchaseTokenHash);
+  if (purchase.acknowledgementState !== "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED") {
+    await markPurchaseAcknowledged(uid, tokenHash);
+  }
   return { ...details, active: true };
 }
 
@@ -297,8 +323,17 @@ async function refreshPurchaseFromNotification(purchaseToken) {
     return;
   }
 
+  await recordActiveEntitlement(
+    uid,
+    tokenHash,
+    details,
+    linkedPurchaseTokenHash,
+    purchase.acknowledgementState,
+  );
   await acknowledgeIfRequired(purchaseToken, purchase);
-  await recordActiveEntitlement(uid, tokenHash, details, linkedPurchaseTokenHash);
+  if (purchase.acknowledgementState !== "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED") {
+    await markPurchaseAcknowledged(uid, tokenHash);
+  }
 }
 
 async function verifyPubSubPush(request) {
