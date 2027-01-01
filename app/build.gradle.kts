@@ -259,6 +259,15 @@ android {
     // on many phones, while com.tencent.qqmusic is user-confirmed to show on the
     // island and is almost never already installed outside China.
     val vivoOrigin = (project.findProperty("vivoOrigin") as? String)?.toBoolean() == true
+    val requestsPlayStore = gradle.startParameter.taskNames.any { taskName ->
+        taskName.contains("PlayStore", ignoreCase = true)
+    }
+    if (vivoOrigin && requestsPlayStore) {
+        throw GradleException(
+            "The Play Store subscription build must use applicationId com.symphony.app; " +
+                "the vivo Origin package is a separate GitHub distribution.",
+        )
+    }
 
     defaultConfig {
         applicationId = if (vivoOrigin) "com.tencent.qqmusic" else "com.symphony.app"
