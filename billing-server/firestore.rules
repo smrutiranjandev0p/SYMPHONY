@@ -12,5 +12,11 @@ service cloud.firestore {
     match /symphonyEntitlements/{uid} {
       allow read, write: if false;
     }
+
+    // Pseudonymous account-deletion tombstones stop late RTDN/purchase events
+    // from recreating server-side records after Firebase account deletion.
+    match /accountDeletionTombstones/{hashedUid} {
+      allow read, write: if false;
+    }
   }
 }
