@@ -739,8 +739,12 @@ app.post("/v1/account/deletion-requests", externalDeletionRequestRateLimit, asyn
       message: "If a SYMPHONY account exists for that email, a confirmation link will be sent.",
     });
   } catch (error) {
+    // Keep the response identical for known and unknown addresses, including mail-delivery failures.
     console.error("External account deletion request failed.", { errorType: error?.name || "UnknownError" });
-    response.status(503).json({ error: "The deletion request could not be processed. Try again later." });
+    response.status(202).json({
+      accepted: true,
+      message: "If a SYMPHONY account exists for that email, a confirmation link will be sent.",
+    });
   }
 });
 
