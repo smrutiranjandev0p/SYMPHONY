@@ -9,6 +9,7 @@ import androidx.core.content.FileProvider
 import com.google.common.truth.Truth.assertThat
 import com.symphony.app.util.FileExportHelper
 import io.mockk.every
+import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.test.runTest
@@ -19,6 +20,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.io.ByteArrayOutputStream
 import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
