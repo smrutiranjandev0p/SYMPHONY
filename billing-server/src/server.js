@@ -486,7 +486,17 @@ async function acknowledgeIfRequired(purchaseToken, purchase) {
 async function markPurchaseAcknowledged(uid, tokenHash) {
   const tokenRef = firestore.collection("playPurchaseTokens").doc(tokenHash);
   await firestore.runTransaction(async (transaction) => {
-    const snapshot = await transaction.get(tokenRef);
+    const [snapshot, deletionSnapshot] = await Promise.all([
+      transaction.get(tokenRef),
+      transaction.get(accountDeletionDocument(uid)),
+    ]);
+    // The tombstone is deliberately read in the same transaction as the
+    // token record. If account deletion starts concurrently, Firestore retries
+    // this transaction and the acknowledgement write cannot recreate a token
+    // document after deleteBillingRecords() removes it.
+    if (deletionSnapshot.exists) {
+      throw new AccountDeletionInProgressError("This SYMPHONY account is being deleted or has been deleted.");
+    }
     const record = snapshot.exists ? snapshot.data() : null;
     if (record?.uid !== uid) {
       throw new TokenOwnershipError("This purchase is not linked to the authenticated account.");
