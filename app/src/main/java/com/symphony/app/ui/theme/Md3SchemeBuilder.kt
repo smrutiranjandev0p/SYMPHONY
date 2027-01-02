@@ -244,13 +244,31 @@ object Md3SchemeBuilder {
      * (dark, light) schemes for now-playing artwork using a single major dominant color.
      */
     private fun ColorScheme.withArtworkPrimary(seed: String, isDark: Boolean): ColorScheme {
-        val hsl = FloatArray(3)
-        androidx.core.graphics.ColorUtils.colorToHSL(parseColor(seed), hsl)
-        val saturation = if (isAchromatic(seed)) 0f else hsl[1].coerceIn(0f, 0.9f)
+        val saturation = if (isAchromatic(seed)) 0f else saturationOf(seed).coerceIn(0f, 0.9f)
 
-        fun role(lightness: Float): Color = Color(
-            androidx.core.graphics.ColorUtils.HSLToColor(floatArrayOf(hsl[0], saturation, lightness)),
-        )
+        fun role(lightness: Float): Color {
+            // Keep the hue in degrees and the saturation in [0, 1] from this
+            // class's tested parser. Construct sRGB directly so the cover hue
+            // cannot be lost through an intermediate platform color conversion.
+            val hue = hueOf(seed).toFloat()
+            val chroma = (1f - kotlin.math.abs(2f * lightness - 1f)) * saturation
+            val sector = hue / 60f
+            val x = chroma * (1f - kotlin.math.abs(sector % 2f - 1f))
+            val (red, green, blue) = when (sector.toInt().coerceIn(0, 5)) {
+                0 -> Triple(chroma, x, 0f)
+                1 -> Triple(x, chroma, 0f)
+                2 -> Triple(0f, chroma, x)
+                3 -> Triple(0f, x, chroma)
+                4 -> Triple(x, 0f, chroma)
+                else -> Triple(chroma, 0f, x)
+            }
+            val match = lightness - chroma / 2f
+            return Color(
+                red = (red + match).coerceIn(0f, 1f),
+                green = (green + match).coerceIn(0f, 1f),
+                blue = (blue + match).coerceIn(0f, 1f),
+            )
+        }
 
         val artworkPrimary = role(if (isDark) 0.76f else 0.38f)
         val artworkContainer = role(if (isDark) 0.30f else 0.94f)
@@ -267,7 +285,6 @@ object Md3SchemeBuilder {
             surfaceTint = artworkPrimary,
         )
     }
-
     fun buildArtworkSchemes(
         seed: String,
         @Suppress("UNUSED_PARAMETER") second: String? = null,
