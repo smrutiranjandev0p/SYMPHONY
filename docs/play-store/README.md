@@ -16,29 +16,29 @@ This checklist tracks the Google Play distribution separately from the GitHub AP
 ## v3.6.0 candidate status
 
 - [x] Play Store-only billing implementation and account-deletion code remain isolated on draft PR #68; no merge into `main`.
-- [x] Android build #751 completed successfully on 1 January 2027 from code commit `67547fe729049b5f4f9ec02e907553384bf698a7`.
-- [x] Release-channel separation, Firebase/Vivo OAuth configuration and Play Billing dependency-isolation checks passed.
-- [x] 167 targeted Android regression tests passed across 29 JUnit suites, with zero failures or errors. This is the selected download/playback/scrobbler regression set, not the complete 1,277-test baseline suite.
-- [x] Standard release, Android 7 legacy and Vivo APK variants were built; CI APK-signature checks and SHA-256 generation passed.
-- [x] Play Store test APK and signed AAB were built; AAB upload-certificate fingerprint, JAR signature and Play Store manifest-permission checks passed.
-- [x] Downloaded CI artifacts were independently checked against their SHA-256 manifests; the AAB signature also verified locally.
-- [x] Billing backend CI #57 passed all 32 tests, syntax validation and Docker image build.
-- [x] Both Android workflows now run the real shared `:app:testDebugUnitTest` task. The Play Store source set is separately compiled by `assemblePlayStore` / `bundlePlayStore` and cold-launched on Android 15; this project does not generate a `testPlayStoreUnitTest` task.
-- [x] Build and Play Store candidate workflows no longer call the nonexistent Play Store unit-test task.
-- [x] Android CI limits Gradle test forks to one and uses Google's Maven Central mirror for Robolectric SDK artifacts after Maven Central returned HTTP 429 in the full-suite run.
-- [x] Full-suite analysis for Android build #756: 1,201 tests ran; 1,171 passed and 30 failed. Sixteen failures were Robolectric SDK downloads throttled with HTTP 429; the other 14 exposed stale test assumptions or defects in playlist ID protection, suggestion filtering, mood shelf filtering, title matching, theme palette, test mocks, and JUnit method shape. These have been addressed on the feature branch; the full suite must be rerun before release.
-- [ ] Current validation: Play Store candidate workflow #38 (run ID `53244833719`) has passed Firebase/provider checks, release-channel separation, billing/ads isolation, version/signing/R8 policy, and Android 15 edge-to-edge audit; it is currently executing the full shared Debug unit-test suite.
-- [ ] Candidate workflow #39 (run ID `53245114854`) is queued for the latest feature-branch head `e432e617a8c898c0b73491eebaccc2b06d5781f5`, which also includes a deterministic MediaStore export test.
-- [ ] Confirm a full-suite pass, then verify Play Store APK/AAB packaging, signatures, manifest, emulator cold launch and uploaded artifacts from the latest commit.
+- [x] Android build #751 completed on 1 January 2027 from code commit `67547fe729049b5f4f9ec02e907553384bf698a7`.
+- [x] The #751 release-channel, Firebase/Vivo OAuth, Play Billing isolation, standard/legacy/Vivo APK builds, Play Store test APK, signed AAB, signature checks and manifest-permission checks passed.
+- [x] The #751 selected download/playback/scrobbler regression set passed 167 tests across 29 JUnit suites. This is not the complete shared unit-test suite.
+- [x] The full Debug suite is now using the real shared `:app:testDebugUnitTest` task. This project does not create a separate `:app:testPlayStoreUnitTest` task; Play Store-only source is compiled by the Play Store APK/AAB tasks and cold-launched separately.
+- [x] Robolectric uses Google's Maven Central mirror and a single test fork after earlier HTTP 429 throttling.
+- [x] Backend CI #58 passed 33 tests, Node syntax validation and Docker build after adding an account-deletion tombstone read to purchase acknowledgement.
+- [x] Backend CI #60 passed the npm lockfile bootstrap path, `npm ci`, 33 tests, syntax validation and Docker build; `billing-server/package-lock.json` is now committed (lockfile v3, 203 package entries).
+- [x] Backend CI #62 passed using the committed lockfile, `npm ci`, 33 tests, syntax validation and Docker build. The final backend CI workflow has read-only repository permissions.
+- [x] Android build #756 exposed 30 failures in 1,201 tests; most were Robolectric dependency throttling. That run also exposed stale test assumptions and several app/test issues, which were corrected on this feature branch.
+- [x] Play Store candidate #44 compiled and ran all 1,288 tests after the test-import fix; 1,285 passed and 3 artwork palette assertions failed. The latest artwork implementation now constructs RGB directly from the tested HSL hue/saturation calculation.
+- [ ] Current standard Android build #776 (run ID `53248060331`) has passed Firebase/provider, Vivo OAuth, release-channel and Play Billing isolation checks and is executing the full 1,288-test shared Debug suite against commit `747a7b8dde897b976b1b92b9f2707033f6a44f54`.
+- [ ] Current Play Store candidate #49 (run ID `53248064092`) is queued for the same feature-branch head; its pre-test gates must pass and the full suite must pass before APK/AAB packaging.
+- [ ] After a full-suite pass, verify standard/legacy/Vivo APK builds, Play Store APK, signatures/checksums, merged manifest, Android 15 cold launch, signed AAB and uploaded artifacts.
 - [ ] Configure and deploy a dedicated HTTPS billing/account service. The Render workspace currently has only the separate free Jam beta and an unrelated bot; neither is suitable for billing. Do not repurpose Jam.
-- [ ] The existing build log identifies Firebase project `symphony-e4591`. The Play Store build had `SYMPHONY_ACCOUNT_API_URL` and `SYMPHONY_BILLING_API_URL` unset, with sales disabled; account deletion and new purchases therefore remain unavailable by design.
-- [ ] Add Firebase Admin service-account JSON, Google Play Developer API service-account JSON, RTDN audience and authenticated Pub/Sub service account, plus Resend key/sender and the public deletion-page URLs to the dedicated service's secret store. Never commit these values or place them in the APK.
+- [ ] The build environment still reports `SYMPHONY_ACCOUNT_API_URL`, `SYMPHONY_BILLING_API_URL` and `SYMPHONY_PLUS_PURCHASES_ENABLED` empty. Account deletion and new purchases therefore remain unavailable by design.
+- [ ] Add Firebase Admin service-account JSON, Google Play Developer API service-account JSON, RTDN audience and authenticated Pub/Sub service account, plus Resend key/sender and public deletion-page URLs to the dedicated service's secret store. Never commit these values or place them in the APK.
 - [ ] Merge the Firestore rules fragment into the existing project ruleset, enable TTL for both deletion collections, deploy the external deletion page and verify the email-confirmation flow.
 - [ ] Install the Play Store candidate on a real device and complete account-deletion plus license-tester purchase/restore/cancel/refund/account-switch acceptance.
 - [ ] Complete developer account contact/phone details, store listing, Data Safety, content rating, app-access and policy declarations.
 - [ ] Submit a Play Console testing build only after the service, account-deletion and purchase lifecycle gates pass.
 
 CI artifacts from #751 are temporary build evidence, not a GitHub Release or Play Console upload. No production release or subscription purchase has been enabled.
+
 ## Developer account
 
 - [x] Complete Google identity verification (developer confirmed verified on 1 December 2026)
