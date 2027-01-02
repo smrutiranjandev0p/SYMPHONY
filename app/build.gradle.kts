@@ -491,10 +491,10 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
-        // Robolectric otherwise uses repo1.maven.org at test runtime. The canonical
-        // Maven Central host is more reliable on hosted CI runners.
+        // Google-hosted Maven Central mirror avoids the HTTP 429 rate limiting
+        // encountered when Robolectric downloads Android SDK jars in CI.
         unitTests.all {
-            it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+            it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
         }
     }
 }
@@ -715,6 +715,9 @@ configurations.all {
 
 tasks.withType<Test> {
     maxHeapSize = "2048m"
+    // Robolectric downloads SDK jars at test startup. Serial forks avoid
+    // bursting Maven requests and triggering repository throttling.
+    maxParallelForks = 1
     if (System.getenv("CI") != null) {
         javaLauncher.set(project.extensions.getByType<org.gradle.jvm.toolchain.JavaToolchainService>().launcherFor {
             languageVersion.set(org.gradle.jvm.toolchain.JavaLanguageVersion.of(17))
