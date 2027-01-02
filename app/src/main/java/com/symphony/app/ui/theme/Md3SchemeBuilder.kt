@@ -137,11 +137,13 @@ object Md3SchemeBuilder {
             )
         } else {
             ColorScheme(
-                primary = Color(mdc.primary().getArgb(this)),
-                onPrimary = Color(mdc.onPrimary().getArgb(this)),
-                primaryContainer = Color(mdc.primaryContainer().getArgb(this)),
-                onPrimaryContainer = Color(mdc.onPrimaryContainer().getArgb(this)),
-                inversePrimary = Color(mdc.inversePrimary().getArgb(this)),
+                // Keep the light artwork palette on the same dominant cover hue
+                // instead of SchemeNeutral's intentionally rotated primary hue.
+                primary = Color(primaryPalette.tone(40)),
+                onPrimary = Color(primaryPalette.tone(100)),
+                primaryContainer = Color(primaryPalette.tone(90)),
+                onPrimaryContainer = Color(primaryPalette.tone(10)),
+                inversePrimary = Color(primaryPalette.tone(80)),
                 secondary = Color(mdc.secondary().getArgb(this)),
                 onSecondary = Color(mdc.onSecondary().getArgb(this)),
                 secondaryContainer = Color(mdc.secondaryContainer().getArgb(this)),
@@ -196,7 +198,10 @@ object Md3SchemeBuilder {
         val hct = Hct.fromInt(argb)
         val baseScheme = SchemeNeutral(hct, isDark, 0.0)
         // Allow vivid covers to slightly influence primary chroma (8..16) while keeping it deeply muted
-        val priChroma = hct.chroma.coerceIn(8.0, 16.0)
+        // Preserve perceptible artwork saturation: a narrow 8–16 range made
+        // vivid and muted covers render almost identically. The source hue is
+        // retained while vivid art is allowed a stronger primary accent.
+        val priChroma = hct.chroma.coerceIn(8.0, 48.0)
         val priPalette = TonalPalette.fromHueAndChroma(hct.hue, priChroma)
 
         return DynamicScheme(
