@@ -15,7 +15,7 @@ This checklist tracks the Google Play distribution separately from the GitHub AP
 
 ## v3.6.0 candidate status
 
-- [x] Play Store-only billing implementation and account-deletion code remain isolated on draft PR #68; no merge into main.
+- [x] Play Store-only billing implementation and account-deletion code remain isolated on draft PR #68; no merge into `main`.
 - [x] Android build #751 completed successfully on 1 January 2027 from code commit `67547fe729049b5f4f9ec02e907553384bf698a7`.
 - [x] Release-channel separation, Firebase/Vivo OAuth configuration and Play Billing dependency-isolation checks passed.
 - [x] 167 targeted Android regression tests passed across 29 JUnit suites, with zero failures or errors. This is the selected download/playback/scrobbler regression set, not the complete 1,277-test baseline suite.
@@ -23,9 +23,12 @@ This checklist tracks the Google Play distribution separately from the GitHub AP
 - [x] Play Store test APK and signed AAB were built; AAB upload-certificate fingerprint, JAR signature and Play Store manifest-permission checks passed.
 - [x] Downloaded CI artifacts were independently checked against their SHA-256 manifests; the AAB signature also verified locally.
 - [x] Billing backend CI #57 passed all 32 tests, syntax validation and Docker image build.
-- [x] The full Android workflow now runs the complete `:app:testDebugUnitTest` suite, then compiles the Play Store-only source set and cold-launches its APK on an Android 15 emulator. This project does not generate a separate `testPlayStoreUnitTest` task; do not call one.
-- [ ] Current full validation: Build SYMPHONY APK #756 is running. It passed release-channel, Firebase/Vivo OAuth and Play Billing isolation checks and is executing the complete Debug unit-test suite. Android APK/AAB packaging and Android 15 cold launch remain pending.
-- [ ] A previous CI attempt #754 stopped before running tests because the workflow referenced the non-existent `testPlayStoreUnitTest` task. This was a workflow configuration error, not an app test failure; the task selection was corrected before #756.
+- [x] Both Android workflows now run the real shared `:app:testDebugUnitTest` task. The Play Store source set is separately compiled by `assemblePlayStore` / `bundlePlayStore` and cold-launched on Android 15; this project does not generate a `testPlayStoreUnitTest` task.
+- [x] Build and Play Store candidate workflows no longer call the nonexistent Play Store unit-test task.
+- [x] Android CI limits Gradle test forks to one and uses Google's Maven Central mirror for Robolectric SDK artifacts after Maven Central returned HTTP 429 in the full-suite run.
+- [x] Full-suite analysis for Android build #756: 1,201 tests ran; 1,171 passed and 30 failed. Sixteen failures were Robolectric SDK downloads throttled with HTTP 429; the other 14 exposed stale test assumptions or defects in playlist ID protection, suggestion filtering, mood shelf filtering, title matching, theme palette, test mocks, and JUnit method shape. These have been addressed on the feature branch; the full suite must be rerun before release.
+- [ ] Current validation: Android build #771 is queued and Play Store candidate workflow #37 is queued for the latest feature-branch commit `c3464c1c6e6dbe89adaed54650bd975aca401cad`. Older #36 checked out the previous commit and is not release evidence.
+- [ ] Confirm the full Debug test suite is green, then verify Play Store APK/AAB packaging, signatures, manifest and Android 15 cold launch from the latest commit.
 - [ ] Configure and deploy a dedicated HTTPS billing/account service. The Render workspace currently has only the separate free Jam beta and an unrelated bot; neither is suitable for billing. Do not repurpose Jam.
 - [ ] The existing build log identifies Firebase project `symphony-e4591`. The Play Store build had `SYMPHONY_ACCOUNT_API_URL` and `SYMPHONY_BILLING_API_URL` unset, with sales disabled; account deletion and new purchases therefore remain unavailable by design.
 - [ ] Add Firebase Admin service-account JSON, Google Play Developer API service-account JSON, RTDN audience and authenticated Pub/Sub service account, plus Resend key/sender and the public deletion-page URLs to the dedicated service's secret store. Never commit these values or place them in the APK.
