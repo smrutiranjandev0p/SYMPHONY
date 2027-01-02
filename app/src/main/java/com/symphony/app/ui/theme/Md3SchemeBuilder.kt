@@ -137,13 +137,11 @@ object Md3SchemeBuilder {
             )
         } else {
             ColorScheme(
-                // Keep the light artwork palette on the same dominant cover hue
-                // instead of SchemeNeutral's intentionally rotated primary hue.
-                primary = Color(primaryPalette.tone(40)),
-                onPrimary = Color(primaryPalette.tone(100)),
-                primaryContainer = Color(primaryPalette.tone(90)),
-                onPrimaryContainer = Color(primaryPalette.tone(10)),
-                inversePrimary = Color(primaryPalette.tone(80)),
+                primary = Color(mdc.primary().getArgb(this)),
+                onPrimary = Color(mdc.onPrimary().getArgb(this)),
+                primaryContainer = Color(mdc.primaryContainer().getArgb(this)),
+                onPrimaryContainer = Color(mdc.onPrimaryContainer().getArgb(this)),
+                inversePrimary = Color(mdc.inversePrimary().getArgb(this)),
                 secondary = Color(mdc.secondary().getArgb(this)),
                 onSecondary = Color(mdc.onSecondary().getArgb(this)),
                 secondaryContainer = Color(mdc.secondaryContainer().getArgb(this)),
@@ -198,10 +196,7 @@ object Md3SchemeBuilder {
         val hct = Hct.fromInt(argb)
         val baseScheme = SchemeNeutral(hct, isDark, 0.0)
         // Allow vivid covers to slightly influence primary chroma (8..16) while keeping it deeply muted
-        // Preserve perceptible artwork saturation: a narrow 8–16 range made
-        // vivid and muted covers render almost identically. The source hue is
-        // retained while vivid art is allowed a stronger primary accent.
-        val priChroma = hct.chroma.coerceIn(8.0, 48.0)
+        val priChroma = hct.chroma.coerceIn(8.0, 16.0)
         val priPalette = TonalPalette.fromHueAndChroma(hct.hue, priChroma)
 
         return DynamicScheme(
@@ -248,16 +243,44 @@ object Md3SchemeBuilder {
     /**
      * (dark, light) schemes for now-playing artwork using a single major dominant color.
      */
+    private fun ColorScheme.withArtworkPrimary(seed: String, isDark: Boolean): ColorScheme {
+        val hsl = FloatArray(3)
+        androidx.core.graphics.ColorUtils.colorToHSL(parseColor(seed), hsl)
+        val saturation = if (isAchromatic(seed)) 0f else hsl[1].coerceIn(0f, 0.9f)
+
+        fun role(lightness: Float): Color = Color(
+            androidx.core.graphics.ColorUtils.HSLToColor(floatArrayOf(hsl[0], saturation, lightness)),
+        )
+
+        val artworkPrimary = role(if (isDark) 0.76f else 0.38f)
+        val artworkContainer = role(if (isDark) 0.30f else 0.94f)
+        val inverse = role(0.60f)
+        fun readableForeground(background: Color): Color =
+            if (contrast(background, Color.Black) >= contrast(background, Color.White)) Color.Black else Color.White
+
+        return copy(
+            primary = artworkPrimary,
+            onPrimary = readableForeground(artworkPrimary),
+            primaryContainer = artworkContainer,
+            onPrimaryContainer = readableForeground(artworkContainer),
+            inversePrimary = inverse,
+            surfaceTint = artworkPrimary,
+        )
+    }
+
     fun buildArtworkSchemes(
         seed: String,
         @Suppress("UNUSED_PARAMETER") second: String? = null,
         amoled: Boolean,
         useLegacyColors: Boolean = false,
     ): Pair<ColorScheme, ColorScheme> {
-        val darkScheme = generateDynamicScheme(seed, isDark = true).toComposeColorScheme(useLegacyColors).let {
+        val darkBase = generateDynamicScheme(seed, isDark = true).toComposeColorScheme(useLegacyColors).let {
             if (amoled) applyAmoledTheme(it) else it
         }
-        val lightScheme = generateDynamicScheme(seed, isDark = false).toComposeColorScheme(useLegacyColors)
+        val darkScheme = darkBase.withArtworkPrimary(seed, isDark = true)
+        val lightScheme = generateDynamicScheme(seed, isDark = false)
+            .toComposeColorScheme(useLegacyColors)
+            .withArtworkPrimary(seed, isDark = false)
         return darkScheme to lightScheme
     }
 
