@@ -177,10 +177,13 @@ jobs:
           print(f"Edge-to-edge source audit passed across {scanned} Kotlin/Java/XML files.")
           PY
 
-      - name: Run complete Debug and Play Store unit-test suites
+      - name: Run complete shared Android unit-test suite
         shell: bash
         run: |
-          ./gradlew --no-daemon --no-configuration-cache --stacktrace :app:testDebugUnitTest :app:testPlayStoreUnitTest
+          # This Android Gradle configuration has no separate Play Store unit-test
+          # component. Run the complete shared test suite once; the Play Store-only
+          # source set is compiled and exercised by the APK build + Android 15 launch.
+          ./gradlew --no-daemon --no-configuration-cache --stacktrace :app:testDebugUnitTest
           python3 - <<'PY'
           from pathlib import Path
           import xml.etree.ElementTree as ET
