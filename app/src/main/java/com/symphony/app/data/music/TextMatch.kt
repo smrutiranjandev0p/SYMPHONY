@@ -194,6 +194,14 @@ internal object TextMatch {
         if (normWanted == normCandidate) return true
         if (normWanted.isBlank() || normCandidate.isBlank()) return false
 
+        // Compare normalized base titles before artist-prefix cleanup. A movie
+        // attribution ("From …") and a featuring clause are metadata, not
+        // different song names; this also avoids making the match depend on
+        // whether the candidate title happens to begin with the artist string.
+        val baseWanted = normalize(baseTitle(wantedTitle))
+        val originalBaseCandidate = normalize(baseTitle(candidateTitle))
+        if (baseWanted.isNotBlank() && baseWanted == originalBaseCandidate) return true
+
         val cleanCandidate = if (artist.isNotBlank()) {
             val normArtist = normalize(artist)
             if (normArtist.isNotBlank() && normCandidate.startsWith(normArtist)) {
@@ -203,7 +211,6 @@ internal object TextMatch {
 
         if (cleanCandidate == normWanted) return true
 
-        val baseWanted = normalize(baseTitle(wantedTitle))
         val baseCandidate = normalize(baseTitle(cleanCandidate))
         if (baseWanted.isNotBlank() && baseWanted == baseCandidate) return true
 

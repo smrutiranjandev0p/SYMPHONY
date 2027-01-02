@@ -182,6 +182,7 @@ class YtMusicRecommendationsTest {
         }
         assertThat(canceled).isTrue()
         assertThat(calls).containsExactly("next")
+        Unit
     }
 
     @Test

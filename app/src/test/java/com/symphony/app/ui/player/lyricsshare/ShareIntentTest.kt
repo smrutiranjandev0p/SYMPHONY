@@ -1,6 +1,7 @@
 package com.symphony.app.ui.player.lyricsshare
 
 import android.content.Context
+import android.content.ContentResolver
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
@@ -8,6 +9,7 @@ import androidx.core.content.FileProvider
 import com.google.common.truth.Truth.assertThat
 import com.symphony.app.util.FileExportHelper
 import io.mockk.every
+import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.test.runTest
@@ -17,9 +19,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.io.ByteArrayOutputStream
 import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
 class ShareIntentTest {
 
     private lateinit var context: Context
@@ -75,14 +80,27 @@ class ShareIntentTest {
 
     @Test
     fun saveImageToGallery_insertsIntoMediaStoreAndReturnsContentUri() = runTest {
-        val result = fileExportHelper.saveImageToGallery(
+        // Robolectric's default MediaStore provider does not implement insert();
+        // mock the platform boundary so this test verifies the real export
+        // sequence (insert -> write PNG -> clear IS_PENDING) deterministically.
+        val mockContext = mockk<Context>()
+        val resolver = mockk<ContentResolver>()
+        val uri = Uri.parse("content://media/external/images/media/42")
+        every { mockContext.contentResolver } returns resolver
+        every { resolver.insert(any(), any()) } returns uri
+        every { resolver.openOutputStream(uri) } returns ByteArrayOutputStream()
+        every { resolver.update(uri, any(), null, null) } returns 1
+
+        val helper = FileExportHelper(mockContext)
+        val result = helper.saveImageToGallery(
             bitmap = sampleBitmap,
             title = "Saved Lyrics Card",
         )
 
         assertThat(result.isSuccess).isTrue()
-        val uri = result.getOrNull()
-        assertThat(uri).isNotNull()
-        assertThat(uri!!.scheme).isEqualTo("content")
+        assertThat(result.getOrNull()).isEqualTo(uri)
+        io.mockk.verify(exactly = 1) { resolver.insert(any(), any()) }
+        io.mockk.verify(exactly = 1) { resolver.openOutputStream(uri) }
+        io.mockk.verify(exactly = 1) { resolver.update(uri, any(), null, null) }
     }
 }

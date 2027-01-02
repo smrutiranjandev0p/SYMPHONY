@@ -1,6 +1,6 @@
 # SYMPHONY — Google Play launch checklist
 
-This checklist tracks the Google Play distribution separately from the GitHub APK channel. SYMPHONY v3.5 (versionCode 60) is merged into main and published on GitHub. Its signed Play Store AAB has been submitted to Closed Testing; Google review and tester availability are still pending. GitHub APK publication does not mean Google Play approval or production availability.
+This checklist tracks the Google Play distribution separately from the GitHub APK channel. The current published mainline/GitHub release remains SYMPHONY v3.5 (versionCode 60). A v3.6.0 (versionCode 66) candidate is being developed on an isolated draft PR #68; it has not been merged into main, uploaded to Play Console or publicly released. CI artifacts for v3.6.0 are temporary build evidence only. GitHub APK publication does not mean Google Play approval or production availability.
 
 ## Build configuration
 
@@ -12,6 +12,33 @@ This checklist tracks the Google Play distribution separately from the GitHub AP
 - [x] Merge v3.5 into main and publish the GitHub v3.5 release with all four APK variants and SHA-256 checksums. The mainline merge records device validation of the standard APK and Play Store test APK.
 - [ ] Enrol in Play App Signing; securely retain the upload keystore and credentials outside source control
 - [ ] Verify signing certificate continuity and app bundle contents
+
+## v3.6.0 candidate status
+
+- [x] Play Store-only billing implementation and account-deletion code remain isolated on draft PR #68; no merge into `main`.
+- [x] Android build #751 completed on 1 January 2027 from code commit `67547fe729049b5f4f9ec02e907553384bf698a7`.
+- [x] The #751 release-channel, Firebase/Vivo OAuth, Play Billing isolation, standard/legacy/Vivo APK builds, Play Store test APK, signed AAB, signature checks and manifest-permission checks passed.
+- [x] The #751 selected download/playback/scrobbler regression set passed 167 tests across 29 JUnit suites. This is not the complete shared unit-test suite.
+- [x] The full Debug suite is now using the real shared `:app:testDebugUnitTest` task. This project does not create a separate `:app:testPlayStoreUnitTest` task; Play Store-only source is compiled by the Play Store APK/AAB tasks and cold-launched separately.
+- [x] Robolectric uses Google's Maven Central mirror and a single test fork after earlier HTTP 429 throttling.
+- [x] Backend CI #58 passed 33 tests, Node syntax validation and Docker build after adding an account-deletion tombstone read to purchase acknowledgement.
+- [x] Backend CI #60 passed the npm lockfile bootstrap path, `npm ci`, 33 tests, syntax validation and Docker build; `billing-server/package-lock.json` is now committed (lockfile v3, 203 package entries).
+- [x] Backend CI #62 passed using the committed lockfile, `npm ci`, 33 tests, syntax validation and Docker build. The final backend CI workflow has read-only repository permissions.
+- [x] Android build #756 exposed 30 failures in 1,201 tests; most were Robolectric dependency throttling. That run also exposed stale test assumptions and several app/test issues, which were corrected on this feature branch.
+- [x] Play Store candidate #44 compiled and ran all 1,288 tests after the test-import fix; 1,285 passed and 3 artwork palette assertions failed. The latest artwork implementation now constructs RGB directly from the tested HSL hue/saturation calculation.
+- [x] Standard Android build #776 (run ID `53248060331`) passed the complete shared Debug unit-test suite: **1,288 tests, 0 failures, 0 errors, 0 skipped**. JUnit artifact ID `18445402328` was downloaded and independently parsed.
+- [x] Standard Android build #776 (run ID `53248060331`) completed every packaging/validation step after the green suite: standard release + Android 7 legacy + Vivo Origin APKs, Play Store test APK, Play Store AAB, checksum/signature checks and Android 15 cold launch. Artifacts: standard APK bundle `18446442307`, Play Store test APK `18447345042`, Play Store AAB `18445988379`, regression report `18445402328`.
+- [x] Play Store candidate #50 (run ID `53248494117`) and the newer candidate #51 (run ID `53248959159`) both completed successfully. Candidate #51 passed all 1,288 tests, Play Billing/ads isolation, channel/version/signing/R8 checks, Android 15 cold launch, AAB signer verification, mapping/build metadata and merged-manifest permission checks. Complete candidate artifact: `18446641546`.
+- [x] Downloaded artifacts were independently checked: all three standard APK checksums match; the Play Store test APK checksum matches; the Play Store AAB checksum and JAR signature verify. The AAB signer SHA-256 matches the existing Play Console upload certificate.
+- [ ] Configure and deploy a dedicated HTTPS billing/account service. The Render workspace currently has only the separate free Jam beta and an unrelated bot; neither is suitable for billing. Do not repurpose Jam.
+- [ ] The build environment still reports `SYMPHONY_ACCOUNT_API_URL`, `SYMPHONY_BILLING_API_URL` and `SYMPHONY_PLUS_PURCHASES_ENABLED` unset/disabled. Account deletion and new purchases therefore remain unavailable by design.
+- [ ] Add Firebase Admin service-account JSON, Google Play Developer API service-account JSON, RTDN audience and authenticated Pub/Sub service account, plus Resend key/sender and public deletion-page URLs to the dedicated service's secret store. Never commit these values or place them in the APK.
+- [ ] Merge the Firestore rules fragment into the existing project ruleset, enable TTL for both deletion collections, deploy the external deletion page and verify the email-confirmation flow.
+- [ ] Install the Play Store candidate on a real device and complete account-deletion plus license-tester purchase/restore/cancel/refund/account-switch acceptance.
+- [ ] Complete developer account contact/phone details, store listing, Data Safety, content rating, app-access and policy declarations.
+- [ ] Submit a Play Console testing build only after the service, account-deletion and purchase lifecycle gates pass.
+
+CI artifacts from #751 are temporary build evidence, not a GitHub Release or Play Console upload. No production release or subscription purchase has been enabled.
 
 ## Developer account
 

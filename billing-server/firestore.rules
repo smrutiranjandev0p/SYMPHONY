@@ -1,0 +1,26 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Subscription records are private server-side billing state. The verifier
+    // uses the Firebase Admin SDK, which is governed by IAM rather than these
+    // client rules. No Android/desktop client may read or write them directly.
+    match /playPurchaseTokens/{purchaseTokenHash} {
+      allow read, write: if false;
+    }
+
+    match /symphonyEntitlements/{uid} {
+      allow read, write: if false;
+    }
+
+    // Pseudonymous account-deletion tombstones stop late RTDN/purchase events
+    // from recreating server-side records after Firebase account deletion.
+    match /accountDeletionTombstones/{hashedUid} {
+      allow read, write: if false;
+    }
+
+    match /accountDeletionRequests/{requestTokenHash} {
+      allow read, write: if false;
+    }
+  }
+}

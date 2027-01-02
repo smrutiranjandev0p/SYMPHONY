@@ -5,6 +5,7 @@ on:
   pull_request:
     branches:
       - main
+      - release/v3.6.0-complete-quality-candidate
     paths:
       - "app/**"
       - "audio/**"
@@ -21,7 +22,8 @@ permissions:
 
 concurrency:
   group: play-store-v360-candidate-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: true
+  # Let a running full release validation finish; keep only the newest queued update.
+  cancel-in-progress: false
 
 jobs:
   bundle:
@@ -37,6 +39,9 @@ jobs:
       FIREBASE_GOOGLE_SERVICES_JSON_B64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
       FACEBOOK_APP_ID: ${{ secrets.FACEBOOK_APP_ID }}
       FACEBOOK_CLIENT_TOKEN: ${{ secrets.FACEBOOK_CLIENT_TOKEN }}
+      SYMPHONY_ACCOUNT_API_URL: ${{ vars.SYMPHONY_ACCOUNT_API_URL }}
+      SYMPHONY_BILLING_API_URL: ${{ secrets.SYMPHONY_BILLING_API_URL }}
+      SYMPHONY_PLUS_PURCHASES_ENABLED: ${{ secrets.SYMPHONY_PLUS_PURCHASES_ENABLED }}
 
     steps:
       - name: Checkout candidate source
@@ -96,6 +101,12 @@ jobs:
 
       - name: Grant Gradle execute permission
         run: chmod +x ./gradlew
+
+      - name: Verify release-channel source separation
+        run: python3 scripts/verify_release_channels.py
+
+      - name: Verify Play Billing and advertising SDK isolation
+        run: ./gradlew --no-daemon --no-configuration-cache :app:verifyBillingDependencyIsolation
 
       - name: Verify version, signing configuration and R8 release policy
         shell: bash
@@ -166,19 +177,33 @@ jobs:
           print(f"Edge-to-edge source audit passed across {scanned} Kotlin/Java/XML files.")
           PY
 
-      - name: Verify app source unchanged since the fully tested candidate
+      - name: Run complete shared Android unit-test suite
         shell: bash
         run: |
-          set -euo pipefail
-          VERIFIED_TESTED_COMMIT="8e89a360582e24973d8c255b0fa0ce6382318b87"
-          git fetch --no-tags --depth=10 origin "$GITHUB_HEAD_REF"
-          if ! git diff --quiet "$VERIFIED_TESTED_COMMIT" HEAD -- app/ audio/ build.gradle.kts settings.gradle.kts gradle.properties gradle/ buildSrc/ compose_compiler_config.conf; then
-            echo "::error::App or Gradle build sources changed after the full unit-test suite passed on $VERIFIED_TESTED_COMMIT."
-            exit 1
-          fi
-          echo "Verified: app, audio, dependency and build configuration are unchanged since the 1,277-test baseline comparison passed on $VERIFIED_TESTED_COMMIT."
-          echo "Only CI workflow orchestration changed; reusing the already-passed full unit-test evidence."
-          
+          # This Android Gradle configuration has no separate Play Store unit-test
+          # component. Run the complete shared test suite once; the Play Store-only
+          # source set is compiled and exercised by the APK build + Android 15 launch.
+          ./gradlew --no-daemon --no-configuration-cache --stacktrace :app:testDebugUnitTest
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          reports = sorted(Path("app/build/test-results").glob("test*UnitTest/TEST-*.xml"))
+          if not reports:
+              raise SystemExit("::error::No JUnit XML reports were produced by the Android unit-test suites.")
+
+          totals = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0}
+          for report in reports:
+              suite = ET.parse(report).getroot()
+              for key in totals:
+                  totals[key] += int(suite.attrib.get(key, 0))
+
+          print(f"Full Android unit-test report: {len(reports)} suites; " +
+                ", ".join(f"{key}={value}" for key, value in totals.items()))
+          if totals["tests"] == 0 or totals["failures"] or totals["errors"]:
+              raise SystemExit("::error::Full Android unit-test suite did not pass.")
+          PY
+
       - name: Build signed Play Store APK for emulator smoke test
         env:
           RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}

@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "docs/play-store/privacy-policy.html"
+      - "docs/play-store/account-deletion.html"
       - ".github/workflows/privacy-pages.yml"
   workflow_dispatch:
 
@@ -30,6 +31,22 @@ jobs:
         run: |
           mkdir -p _site/privacy-policy
           cp docs/play-store/privacy-policy.html _site/privacy-policy/index.html
+          mkdir -p _site/account-deletion
+          cp docs/play-store/account-deletion.html _site/account-deletion/index.html
+
+      - name: Configure public account deletion API
+        env:
+          SYMPHONY_ACCOUNT_API_URL: ${{ vars.SYMPHONY_ACCOUNT_API_URL }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          path = Path("_site/account-deletion/index.html")
+          html = path.read_text(encoding="utf-8")
+          api_url = os.environ.get("SYMPHONY_ACCOUNT_API_URL", "").strip().rstrip("/")
+          path.write_text(html.replace("__SYMPHONY_ACCOUNT_API_URL__", api_url), encoding="utf-8")
+          PY
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

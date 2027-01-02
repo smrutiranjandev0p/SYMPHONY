@@ -248,6 +248,9 @@ android {
 
     val facebookAppId = resolveSecret("FACEBOOK_APP_ID")
     val facebookClientToken = resolveSecret("FACEBOOK_CLIENT_TOKEN")
+    val symphonyAccountApiUrl = resolveSecret("SYMPHONY_ACCOUNT_API_URL")
+    val symphonyBillingApiUrl = resolveSecret("SYMPHONY_BILLING_API_URL")
+    val symphonyPlusPurchasesEnabled = resolveSecret("SYMPHONY_PLUS_PURCHASES_ENABLED").equals("true", ignoreCase = true)
 
     // vivo Origin Island / music widget build: `-PvivoOrigin=true`.
     // OriginOS only follows apps whose package name is on vivo's own
@@ -258,11 +261,28 @@ android {
     // on many phones, while com.tencent.qqmusic is user-confirmed to show on the
     // island and is almost never already installed outside China.
     val vivoOrigin = (project.findProperty("vivoOrigin") as? String)?.toBoolean() == true
+    val requestsPlayStore = gradle.startParameter.taskNames.any { taskName ->
+        taskName.contains("PlayStore", ignoreCase = true)
+    }
+    if (vivoOrigin && requestsPlayStore) {
+        throw GradleException(
+            "The Play Store subscription build must use applicationId com.symphony.app; " +
+                "the vivo Origin package is a separate GitHub distribution.",
+        )
+    }
+    if (requestsPlayStore && symphonyPlusPurchasesEnabled && !symphonyBillingApiUrl.startsWith("https://", ignoreCase = true)) {
+        throw GradleException(
+            "New SYMPHONY Plus purchases cannot be enabled without an HTTPS billing verifier URL.",
+        )
+    }
 
     defaultConfig {
         applicationId = if (vivoOrigin) "com.tencent.qqmusic" else "com.symphony.app"
         buildConfigField("boolean", "VIVO_ORIGIN", vivoOrigin.toString())
         buildConfigField("boolean", "PLAY_STORE_DISTRIBUTION", "false")
+        buildConfigField("boolean", "SYMPHONY_PLUS_PURCHASES_ENABLED", "false")
+        buildConfigField("String", "SYMPHONY_BILLING_API_URL", "\"\"")
+        buildConfigField("String", "SYMPHONY_ACCOUNT_API_URL", "\"${symphonyAccountApiUrl}\"")
         minSdk = configuredMinSdk
         buildConfigField("boolean", "FFMPEG_DECODER_AVAILABLE", ffmpegDecoderAvailable.toString())
         targetSdk = 36
@@ -425,6 +445,8 @@ android {
             isShrinkResources = false
             signingConfig = signingConfigs.getByName("release_config")
             buildConfigField("boolean", "PLAY_STORE_DISTRIBUTION", "true")
+            buildConfigField("String", "SYMPHONY_BILLING_API_URL", "\"${symphonyBillingApiUrl}\"")
+            buildConfigField("boolean", "SYMPHONY_PLUS_PURCHASES_ENABLED", symphonyPlusPurchasesEnabled.toString())
         }
         debug {
             isDebuggable = true
@@ -469,15 +491,17 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
-        // Robolectric otherwise uses repo1.maven.org at test runtime. The canonical
-        // Maven Central host is more reliable on hosted CI runners.
+        // Google-hosted Maven Central mirror avoids the HTTP 429 rate limiting
+        // encountered when Robolectric downloads Android SDK jars in CI.
         unitTests.all {
-            it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+            it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
         }
     }
 }
 
 dependencies {
+    // Google Play Billing is restricted to the Play Store build variant.
+    add("playStoreImplementation", libs.billing.client)
     implementation("com.google.android.gms:play-services-cast-framework:22.3.1")
     implementation("org.nanohttpd:nanohttpd:2.3.1")
     implementation(libs.androidx.core.ktx)
@@ -610,6 +634,66 @@ dependencies {
     implementation(project(":audio:decent-usb-audio-driver"))
 }
 
+tasks.register("verifyBillingDependencyIsolation") {
+    notCompatibleWithConfigurationCache(
+        "Inspects resolved Android variant component identifiers during task execution.",
+    )
+    group = "verification"
+    description = "Ensures Google Play Billing is packaged only in the playStore variant."
+
+    doLast {
+        val billingPrefix = "com.android.billingclient:billing:"
+        val standardConfigurations = listOf(
+            "debugRuntimeClasspath",
+            "releaseRuntimeClasspath",
+            "rawReleaseRuntimeClasspath",
+        )
+        val leakingVariants = standardConfigurations.filter { configurationName ->
+            val configuration = configurations.getByName(configurationName)
+            configuration.incoming.resolutionResult.allComponents.any { component ->
+                component.id.displayName.startsWith(billingPrefix)
+            }
+        }
+        check(leakingVariants.isEmpty()) {
+            "Google Play Billing leaked into standard APK variants: ${leakingVariants.joinToString()}"
+        }
+
+        val playStoreConfiguration = configurations.getByName("playStoreRuntimeClasspath")
+        val playStoreHasBilling = playStoreConfiguration.incoming.resolutionResult.allComponents.any { component ->
+            component.id.displayName.startsWith(billingPrefix)
+        }
+        check(playStoreHasBilling) {
+            "The Play Store variant must include com.android.billingclient:billing."
+        }
+
+        val adRuntimeConfigurations = standardConfigurations + "playStoreRuntimeClasspath"
+        val advertisingSdkPrefixes = listOf(
+            "com.google.android.gms:play-services-ads",
+            "com.google.ads:google-ads",
+            "com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk",
+            "com.facebook.android:audience-network-sdk",
+            "com.applovin:applovin-sdk",
+            "com.unity3d.ads:unity-ads",
+            "com.ironsource.sdk:mediationsdk",
+            "com.vungle:vungle-ads",
+            "com.chartboost:chartboost-sdk",
+            "com.mbridge.msdk.oversea:mbridge",
+            "com.pangle.global:ads-sdk",
+            "com.inmobi.monetization:inmobi-ads",
+            "com.startapp:inapp-sdk",
+        )
+        val detectedAdvertisingSdks = adRuntimeConfigurations.flatMap { configurationName ->
+            configurations.getByName(configurationName).incoming.resolutionResult.allComponents
+                .map { it.id.displayName }
+                .filter { componentName -> advertisingSdkPrefixes.any { componentName.startsWith(it) } }
+                .map { componentName -> "$configurationName -> $componentName" }
+        }.distinct()
+        check(detectedAdvertisingSdks.isEmpty()) {
+            "Advertising SDKs are forbidden in SYMPHONY variants: ${detectedAdvertisingSdks.joinToString()}"
+        }
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
@@ -631,6 +715,9 @@ configurations.all {
 
 tasks.withType<Test> {
     maxHeapSize = "2048m"
+    // Robolectric downloads SDK jars at test startup. Serial forks avoid
+    // bursting Maven requests and triggering repository throttling.
+    maxParallelForks = 1
     if (System.getenv("CI") != null) {
         javaLauncher.set(project.extensions.getByType<org.gradle.jvm.toolchain.JavaToolchainService>().launcherFor {
             languageVersion.set(org.gradle.jvm.toolchain.JavaLanguageVersion.of(17))

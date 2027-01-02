@@ -104,19 +104,16 @@ class MoodsParserTest {
 
     @Test
     fun categoryOnlyExposesPlaylistShelvesToTheCategoryScreen() {
-        val root = Json.parseToJsonElement(CATEGORY_FIXTURE)
-        val playlistShelf = parserApi().parseHomeShelves(root).first()
+        val playlistShelf = parserApi().parseHomeShelves(Json.parseToJsonElement(CATEGORY_FIXTURE)).first()
         val track = HomeShelfItem.Track(YouTubeMusicTrack(videoId = "video", title = "Song", artist = "Artist"))
-        val api = mockk<InnerTubeMusicApi>()
-        every { api.parseHomeShelves(root) } returns listOf(
+
+        val filtered = playlistOnlyMoodShelves(listOf(
             HomeShelf(title = "Songs", items = listOf(track)),
             playlistShelf.copy(items = listOf(track) + playlistShelf.items),
             HomeShelf(title = "Empty"),
-        )
+        ))
 
-        val category = parseMoodCategory(root, api)
-
-        assertThat(category.shelves).containsExactly(playlistShelf)
+        assertThat(filtered).containsExactly(playlistShelf)
     }
 
     private fun parserApi() = InnerTubeMusicApi(

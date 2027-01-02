@@ -6,9 +6,9 @@ For any UI or visual work, also read [DESIGN.md](DESIGN.md).
 ## 0. App overview
 
 SYMPHONY is an independent native Android music player written in Kotlin and Jetpack
-Compose (`com.symphony.app`). The current coordinated release candidate is `v3.5`
-(`versionCode 60` for both standard APK and Play Store variants); check GitHub Releases
-and Actions before describing it as published. Its four primary destinations are Flow, Home, Statistics and
+Compose (`com.symphony.app`). The current coordinated release candidate is `v3.6.0`
+(`versionCode 66` for both standard APK and Play Store variants); this candidate is not a public
+release unless GitHub Releases and Play Console explicitly show it as published. Its four primary destinations are Flow, Home, Statistics and
 Library. Alongside YouTube Music browsing and playback, it includes offline
 downloads, local device audio, Spotify playlist imports/Canvas, Last.fm
 scrobbling and statistics, podcasts, Listen Together (`jam`), Discord Rich
@@ -176,3 +176,8 @@ unverified or out of scope. No filler, no restating the request.
 - Do not rename, replace, regenerate, resize, restyle, or edit this banner or its README image path during routine version/documentation updates.
 - Do not change the banner's alt text or surrounding hero layout unless the repository owner explicitly asks for that specific change.
 - Version-number updates must never rename the banner asset. The banner remains the approved v1.4-named source even when the app release version advances.
+
+
+## Current v3.6.0 Plus candidate status
+
+PR #68 (`feature/symphony-plus-playstore-only` → `release/v3.6.0-complete-quality-candidate`) remains a draft and must not be merged or published automatically. It contains the isolated Play Store Billing integration, server-side subscription verifier, server-gated checkout, account-deletion endpoints, in-app Delete account confirmation, external email-confirmation page and privacy-policy draft. New sales remain disabled until the owner approves the actual benefit list and completes Play Console/service deployment gates. Current backend CI uses Node 24. The published `main` branch/release remains the separate v3.5 line until the candidate is explicitly merged and released.

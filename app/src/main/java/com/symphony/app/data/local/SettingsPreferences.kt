@@ -569,6 +569,14 @@ class SettingsPreferences @Inject constructor(
         }
     }
 
+    suspend fun clearAccountProfile() {
+        dataStore.edit { p ->
+            p.remove(Keys.PROFILE_DISPLAY_NAME)
+            p.remove(Keys.PROFILE_EMAIL)
+            p.remove(Keys.PROFILE_AVATAR_URI)
+        }
+    }
+
     val settings: Flow<MiscSettings> = dataStore.data
         .recoverPreferences("SettingsPreferences")
         .map { p ->
