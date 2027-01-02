@@ -15,15 +15,23 @@ This checklist tracks the Google Play distribution separately from the GitHub AP
 
 ## v3.6.0 candidate status
 
-- [x] Play Store APK and signed AAB were built and verified on earlier candidate commits.
-- [x] Standard, Android 7 legacy and vivo APK variants were built and signature/checksum verified on earlier candidate commits.
-- [ ] Complete the final v3.6.0 CI run containing the latest server-gated checkout and account-deletion changes.
-- [ ] Install the Play Store APK on a real device and run purchase, restore and account-deletion acceptance tests.
-- [x] In-app Delete account confirmation UI and authenticated server deletion endpoint are implemented on draft PR #68.
-- [x] External email-confirmation page and one-time token request endpoints are implemented on draft PR #68.
-- [ ] Configure and deploy the billing/account service, Firestore rules/TTL, RTDN and Resend email flow.
-- [ ] Complete the v3.6.0 account-deletion and privacy launch gates before any Play submission.
+- [x] Play Store-only billing implementation and account-deletion code remain isolated on draft PR #68; no merge into main.
+- [x] Android build #751 completed successfully on 1 January 2027 from code commit `67547fe729049b5f4f9ec02e907553384bf698a7`.
+- [x] Release-channel separation, Firebase/Vivo OAuth configuration checks and Play Billing dependency-isolation checks passed.
+- [x] 167 targeted Android regression tests passed across 29 JUnit suites, with zero failures or errors. This is the selected download/playback/scrobbler regression set, not the complete 1,277-test baseline suite.
+- [x] Standard release, Android 7 legacy and Vivo APK variants were built; the CI APK-signature checks and SHA-256 generation passed.
+- [x] Play Store test APK and signed AAB were built; the AAB upload-certificate fingerprint, JAR signature and Play Store manifest-permission checks passed.
+- [x] Downloaded CI artifacts were independently checked against their SHA-256 manifests; the AAB signature also verified locally.
+- [x] Billing backend CI #57 passed all 32 tests, syntax validation and Docker image build.
+- [x] The candidate workflow was updated on 2 January 2027 to run both `:app:testDebugUnitTest` and `:app:testPlayStoreUnitTest` on the current branch, then build the candidate and cold-launch it on an Android 15 emulator.
+- [ ] Dispatch and complete that updated full-suite / Android 15 candidate workflow. The workflow has not yet been dispatched.
+- [ ] Configure and deploy the HTTPS account/billing service. The successful Android build had `SYMPHONY_ACCOUNT_API_URL` and `SYMPHONY_BILLING_API_URL` unset and sales disabled; account deletion and new purchases therefore remain unavailable by design.
+- [ ] Merge the Firestore rules fragment into the existing project ruleset, enable TTL for both deletion collections, and configure Resend plus authenticated RTDN.
+- [ ] Install the Play Store candidate on a real device and complete account-deletion and license-tester purchase/restore/cancel/refund/account-switch acceptance.
+- [ ] Complete developer account contact/phone details, store listing, Data Safety, content rating, app-access and policy declarations.
+- [ ] Submit a Play Console testing build only after the service, account-deletion and purchase lifecycle gates pass.
 
+CI artifacts from #751 are temporary build evidence, not a GitHub Release or a Play Console upload. The project remains on draft PR #68; no production release or subscription purchase has been enabled.
 ## Developer account
 
 - [x] Complete Google identity verification (developer confirmed verified on 1 December 2026)
