@@ -25,12 +25,13 @@ on:
 
 concurrency:
   group: android-apk-build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     name: Build Release APK
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     env:
       SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
       ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
@@ -362,7 +363,7 @@ jobs:
           disable-animations: true
           working-directory: ${{ github.workspace }}
           script: >-
-            set -euo pipefail; APK="$GITHUB_WORKSPACE/play-store-apk-output/SYMPHONY-v${APP_VERSION}-play-store-test.apk"; test -s "$APK" || { echo "::error::Play Store APK missing for Android 15 smoke test"; exit 1; }; adb install "$APK"; adb shell pm grant com.symphony.app android.permission.POST_NOTIFICATIONS; adb shell pm grant com.symphony.app android.permission.READ_MEDIA_AUDIO; adb shell am force-stop com.symphony.app; adb logcat -c; LAUNCHER_COMPONENT="$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER com.symphony.app | tr -d '\\r' | tail -n 1)"; test -n "$LAUNCHER_COMPONENT" || { echo "::error::Could not resolve SYMPHONY launcher activity"; exit 1; }; adb shell am start -W -n "$LAUNCHER_COMPONENT"; sleep 25; if ! adb shell pidof com.symphony.app >/dev/null; then echo "::error::SYMPHONY exited during Android 15 cold launch"; adb logcat -d -t 2500 | tail -n 500; exit 1; fi; WINDOW_FOCUS="$(adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true)"; RESUMED_ACTIVITY="$(adb shell dumpsys activity activities | grep -Ei 'mResumedActivity|topResumedActivity' || true)"; if ! printf '%s\\n%s' "$WINDOW_FOCUS" "$RESUMED_ACTIVITY" | grep -Fq 'com.symphony.app'; then echo "::error::SYMPHONY is not foregrounded after launch"; adb logcat -d -t 2500 | tail -n 500; exit 1; fi; echo "Android 15 cold-launch smoke test passed."
+            set -euo pipefail; APK="$GITHUB_WORKSPACE/play-store-apk-output/SYMPHONY-v${APP_VERSION}-play-store-test.apk"; test -s "$APK" || { echo "::error::Play Store APK missing for Android 15 smoke test"; exit 1; }; adb install "$APK"; adb shell pm grant com.symphony.app android.permission.POST_NOTIFICATIONS; adb shell pm grant com.symphony.app android.permission.READ_MEDIA_AUDIO; adb shell am force-stop com.symphony.app; adb logcat -c; LAUNCHER_COMPONENT="$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER com.symphony.app | tr -d '\r' | tail -n 1)"; test -n "$LAUNCHER_COMPONENT" || { echo "::error::Could not resolve SYMPHONY launcher activity"; exit 1; }; adb shell am start -W -n "$LAUNCHER_COMPONENT"; sleep 25; if ! adb shell pidof com.symphony.app >/dev/null; then echo "::error::SYMPHONY exited during Android 15 cold launch"; adb logcat -d -t 2500 | tail -n 500; exit 1; fi; WINDOW_FOCUS="$(adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true)"; RESUMED_ACTIVITY="$(adb shell dumpsys activity activities | grep -Ei 'mResumedActivity|topResumedActivity' || true)"; if ! printf '%s\n%s' "$WINDOW_FOCUS" "$RESUMED_ACTIVITY" | grep -Fq 'com.symphony.app'; then echo "::error::SYMPHONY is not foregrounded after launch"; adb logcat -d -t 2500 | tail -n 500; exit 1; fi; echo "Android 15 cold-launch smoke test passed."
 
       - name: Build and verify Play Store AAB variant
         env:
