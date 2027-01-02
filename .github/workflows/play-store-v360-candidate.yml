@@ -5,6 +5,7 @@ on:
   pull_request:
     branches:
       - main
+      - release/v3.6.0-complete-quality-candidate
     paths:
       - "app/**"
       - "audio/**"
@@ -21,7 +22,8 @@ permissions:
 
 concurrency:
   group: play-store-v360-candidate-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: true
+  # Let a running full release validation finish; keep only the newest queued update.
+  cancel-in-progress: false
 
 jobs:
   bundle:
