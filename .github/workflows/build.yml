@@ -146,53 +146,59 @@ jobs:
       - name: Verify Play Billing variant isolation
         run: ./gradlew --no-daemon --no-configuration-cache :app:verifyBillingDependencyIsolation
 
-      - name: Verify download, playback and scrobbler regressions
+      - name: Run complete Android Debug and Play Store unit-test suites
         shell: bash
         run: |
-          set +e
+          set -euo pipefail
           gradle_args=(
             :app:testDebugUnitTest
-            --tests 'com.symphony.app.data.download.YouTubeDownloadResolverTest'
-            --tests 'com.symphony.app.data.download.TrackDownloadTransferTest'
-            --tests 'com.symphony.app.data.download.DownloadPayloadValidationTest'
-            --tests 'com.symphony.app.data.music.AwaitSharedStreamTest'
-            --tests 'com.symphony.app.data.download.ClearAllDownloadsTest'
-            --tests 'com.symphony.app.data.download.AudioRestoreScanTest'
-            --tests 'com.symphony.app.data.download.Mp4FlacRemuxerTest'
-            --tests 'com.symphony.app.data.download.Fmp4IndexBuilderTest'
-            --tests 'com.symphony.app.playback.ChunkedRangeDataSourceTest'
-            --tests 'com.symphony.app.data.music.PlaybackCandidateRaceTest'
-            --tests 'com.symphony.app.playback.automix.*'
-            --tests 'com.symphony.app.data.scrobbler.*'
-            --tests 'com.symphony.app.data.repository.ScrobbleRepositoryTest'
-            --tests 'com.symphony.app.data.backup.BackupScrobblerCredentialsTest'
-            --tests 'com.symphony.app.ui.settings.SettingsClearAllDataTest'
-            --tests 'com.symphony.app.data.music.GlobalChartMixerTest'
-            --tests 'com.symphony.app.data.music.InnerTubeMusicMarketOverrideTest'
-            --tests 'com.symphony.app.playback.FfmpegCompatTest'
-            --tests 'com.symphony.app.playback.PlaybackToggleActionTest'
-            --tests 'com.symphony.app.data.recognition.AudioSourceDetectorTest'
+            :app:testPlayStoreUnitTest
             --stacktrace
           )
 
           for attempt in 1 2 3; do
-            log_file="$RUNNER_TEMP/symphony-regression-$attempt.log"
-            ./gradlew --no-daemon --max-workers=2 "${gradle_args[@]}" 2>&1 | tee "$log_file"
+            log_file="$RUNNER_TEMP/symphony-full-unit-tests-$attempt.log"
+            ./gradlew --no-daemon --no-configuration-cache --max-workers=2 "${gradle_args[@]}" 2>&1 | tee "$log_file"
             gradle_status=${PIPESTATUS[0]}
 
             if [ "$gradle_status" -eq 0 ]; then
-              exit 0
+              break
             fi
 
             if grep -Eqi 'Received status code 429|429: Too Many Requests|HTTP 429' "$log_file" && [ "$attempt" -lt 3 ]; then
               delay=$((attempt * 20))
-              echo "::warning::Maven Central returned HTTP 429 while resolving test dependencies. Retrying once after ${delay}s (attempt $((attempt + 1))/3)."
+              echo "::warning::Maven Central returned HTTP 429. Retrying the full unit-test suite after ${delay}s (attempt $((attempt + 1))/3)."
               sleep "$delay"
               continue
             fi
 
             exit "$gradle_status"
           done
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          roots = Path("app/build/test-results")
+          reports = sorted(roots.glob("testDebugUnitTest/TEST-*.xml")) + sorted(
+              roots.glob("testPlayStoreUnitTest/TEST-*.xml")
+          )
+          if not reports:
+              raise SystemExit("::error::No JUnit XML reports were produced.")
+
+          totals = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0}
+          for report in reports:
+              suite = ET.parse(report).getroot()
+              for key in totals:
+                  totals[key] += int(suite.attrib.get(key, 0))
+
+          print(
+              f"Full Debug + Play Store unit-test result: {len(reports)} suites; " +
+              ", ".join(f"{key}={value}" for key, value in totals.items())
+          )
+          if totals["tests"] == 0 or totals["failures"] or totals["errors"]:
+              raise SystemExit("::error::Full Debug + Play Store unit-test suite did not pass.")
+          PY
 
       - name: Upload regression test results
         if: always()
@@ -202,6 +208,8 @@ jobs:
           path: |
             app/build/reports/tests/testDebugUnitTest/
             app/build/test-results/testDebugUnitTest/
+            app/build/reports/tests/testPlayStoreUnitTest/
+            app/build/test-results/testPlayStoreUnitTest/
             app/build/automix-renders/
           if-no-files-found: ignore
 
@@ -336,6 +344,25 @@ jobs:
           path: play-store-apk-output/*
           if-no-files-found: error
           retention-days: 30
+
+      - name: Enable KVM for Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Cold-launch Play Store APK on Android 15
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
+          working-directory: ${{ github.workspace }}
+          script: >-
+            set -euo pipefail; APK="$GITHUB_WORKSPACE/play-store-apk-output/SYMPHONY-v${APP_VERSION}-play-store-test.apk"; test -s "$APK" || { echo "::error::Play Store APK missing for Android 15 smoke test"; exit 1; }; adb install "$APK"; adb shell pm grant com.symphony.app android.permission.POST_NOTIFICATIONS; adb shell pm grant com.symphony.app android.permission.READ_MEDIA_AUDIO; adb shell am force-stop com.symphony.app; adb logcat -c; LAUNCHER_COMPONENT="$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER com.symphony.app | tr -d '\\r' | tail -n 1)"; test -n "$LAUNCHER_COMPONENT" || { echo "::error::Could not resolve SYMPHONY launcher activity"; exit 1; }; adb shell am start -W -n "$LAUNCHER_COMPONENT"; sleep 25; if ! adb shell pidof com.symphony.app >/dev/null; then echo "::error::SYMPHONY exited during Android 15 cold launch"; adb logcat -d -t 2500 | tail -n 500; exit 1; fi; WINDOW_FOCUS="$(adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true)"; RESUMED_ACTIVITY="$(adb shell dumpsys activity activities | grep -Ei 'mResumedActivity|topResumedActivity' || true)"; if ! printf '%s\\n%s' "$WINDOW_FOCUS" "$RESUMED_ACTIVITY" | grep -Fq 'com.symphony.app'; then echo "::error::SYMPHONY is not foregrounded after launch"; adb logcat -d -t 2500 | tail -n 500; exit 1; fi; echo "Android 15 cold-launch smoke test passed."
 
       - name: Build and verify Play Store AAB variant
         env:
