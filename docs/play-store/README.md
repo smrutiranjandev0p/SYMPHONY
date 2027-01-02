@@ -17,21 +17,24 @@ This checklist tracks the Google Play distribution separately from the GitHub AP
 
 - [x] Play Store-only billing implementation and account-deletion code remain isolated on draft PR #68; no merge into main.
 - [x] Android build #751 completed successfully on 1 January 2027 from code commit `67547fe729049b5f4f9ec02e907553384bf698a7`.
-- [x] Release-channel separation, Firebase/Vivo OAuth configuration checks and Play Billing dependency-isolation checks passed.
+- [x] Release-channel separation, Firebase/Vivo OAuth configuration and Play Billing dependency-isolation checks passed.
 - [x] 167 targeted Android regression tests passed across 29 JUnit suites, with zero failures or errors. This is the selected download/playback/scrobbler regression set, not the complete 1,277-test baseline suite.
-- [x] Standard release, Android 7 legacy and Vivo APK variants were built; the CI APK-signature checks and SHA-256 generation passed.
-- [x] Play Store test APK and signed AAB were built; the AAB upload-certificate fingerprint, JAR signature and Play Store manifest-permission checks passed.
+- [x] Standard release, Android 7 legacy and Vivo APK variants were built; CI APK-signature checks and SHA-256 generation passed.
+- [x] Play Store test APK and signed AAB were built; AAB upload-certificate fingerprint, JAR signature and Play Store manifest-permission checks passed.
 - [x] Downloaded CI artifacts were independently checked against their SHA-256 manifests; the AAB signature also verified locally.
 - [x] Billing backend CI #57 passed all 32 tests, syntax validation and Docker image build.
-- [x] The candidate workflow was updated on 2 January 2027 to run both `:app:testDebugUnitTest` and `:app:testPlayStoreUnitTest` on the current branch, then build the candidate and cold-launch it on an Android 15 emulator.
-- [ ] Dispatch and complete that updated full-suite / Android 15 candidate workflow. The workflow has not yet been dispatched.
-- [ ] Configure and deploy the HTTPS account/billing service. The successful Android build had `SYMPHONY_ACCOUNT_API_URL` and `SYMPHONY_BILLING_API_URL` unset and sales disabled; account deletion and new purchases therefore remain unavailable by design.
-- [ ] Merge the Firestore rules fragment into the existing project ruleset, enable TTL for both deletion collections, and configure Resend plus authenticated RTDN.
-- [ ] Install the Play Store candidate on a real device and complete account-deletion and license-tester purchase/restore/cancel/refund/account-switch acceptance.
+- [x] The full Android workflow now runs the complete `:app:testDebugUnitTest` suite, then compiles the Play Store-only source set and cold-launches its APK on an Android 15 emulator. This project does not generate a separate `testPlayStoreUnitTest` task; do not call one.
+- [ ] Current full validation: Build SYMPHONY APK #756 is running. It passed release-channel, Firebase/Vivo OAuth and Play Billing isolation checks and is executing the complete Debug unit-test suite. Android APK/AAB packaging and Android 15 cold launch remain pending.
+- [ ] A previous CI attempt #754 stopped before running tests because the workflow referenced the non-existent `testPlayStoreUnitTest` task. This was a workflow configuration error, not an app test failure; the task selection was corrected before #756.
+- [ ] Configure and deploy a dedicated HTTPS billing/account service. The Render workspace currently has only the separate free Jam beta and an unrelated bot; neither is suitable for billing. Do not repurpose Jam.
+- [ ] The existing build log identifies Firebase project `symphony-e4591`. The Play Store build had `SYMPHONY_ACCOUNT_API_URL` and `SYMPHONY_BILLING_API_URL` unset, with sales disabled; account deletion and new purchases therefore remain unavailable by design.
+- [ ] Add Firebase Admin service-account JSON, Google Play Developer API service-account JSON, RTDN audience and authenticated Pub/Sub service account, plus Resend key/sender and the public deletion-page URLs to the dedicated service's secret store. Never commit these values or place them in the APK.
+- [ ] Merge the Firestore rules fragment into the existing project ruleset, enable TTL for both deletion collections, deploy the external deletion page and verify the email-confirmation flow.
+- [ ] Install the Play Store candidate on a real device and complete account-deletion plus license-tester purchase/restore/cancel/refund/account-switch acceptance.
 - [ ] Complete developer account contact/phone details, store listing, Data Safety, content rating, app-access and policy declarations.
 - [ ] Submit a Play Console testing build only after the service, account-deletion and purchase lifecycle gates pass.
 
-CI artifacts from #751 are temporary build evidence, not a GitHub Release or a Play Console upload. The project remains on draft PR #68; no production release or subscription purchase has been enabled.
+CI artifacts from #751 are temporary build evidence, not a GitHub Release or Play Console upload. No production release or subscription purchase has been enabled.
 ## Developer account
 
 - [x] Complete Google identity verification (developer confirmed verified on 1 December 2026)
