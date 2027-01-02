@@ -163,7 +163,7 @@ class YtMusicRecommendationsTest {
     }
 
     @Test
-    fun canceledPlayerLookupDoesNotContinueToHomeOrFeedback(): Unit = runBlocking {
+    fun canceledPlayerLookupDoesNotContinueToHomeOrFeedback() = runBlocking {
         val account = YtConnection(cookies = mapOf("SAPISID" to "fixture-cookie"), accountName = "Fixture")
         val api = api(MutableStateFlow(account))
         val calls = mutableListOf<String>()
@@ -182,6 +182,7 @@ class YtMusicRecommendationsTest {
         }
         assertThat(canceled).isTrue()
         assertThat(calls).containsExactly("next")
+        Unit
     }
 
     @Test
