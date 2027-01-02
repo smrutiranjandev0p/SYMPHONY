@@ -56,11 +56,14 @@ internal fun parseMoodGroups(root: JsonElement): List<MoodGroup> {
     }
 }
 
+internal fun playlistOnlyMoodShelves(shelves: List<HomeShelf>): List<HomeShelf> =
+    shelves.mapNotNull { shelf ->
+        val playlists = shelf.items.filterIsInstance<HomeShelfItem.Playlist>()
+        if (playlists.isEmpty()) null else shelf.copy(items = playlists)
+    }
+
 internal fun parseMoodCategory(root: JsonElement, api: InnerTubeMusicApi): MoodCategory =
     MoodCategory(
         title = homeRunsText(root.obj("header")?.obj("musicHeaderRenderer")?.obj("title")).orEmpty(),
-        shelves = api.parseHomeShelves(root).mapNotNull { shelf ->
-            val playlists = shelf.items.filterIsInstance<HomeShelfItem.Playlist>()
-            if (playlists.isEmpty()) null else shelf.copy(items = playlists)
-        },
+        shelves = playlistOnlyMoodShelves(api.parseHomeShelves(root)),
     )
