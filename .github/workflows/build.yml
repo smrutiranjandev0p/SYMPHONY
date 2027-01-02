@@ -151,9 +151,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # This project does not expose a Play Store unit-test task:
+          # the Play Store build type has no separate unit-test component.
+          # Run the complete shared Debug suite; the Play Store-only source
+          # is compiled by assemblePlayStore and cold-launched below.
           gradle_args=(
             :app:testDebugUnitTest
-            :app:testPlayStoreUnitTest
             --stacktrace
           )
 
@@ -181,9 +184,7 @@ jobs:
           import xml.etree.ElementTree as ET
 
           roots = Path("app/build/test-results")
-          reports = sorted(roots.glob("testDebugUnitTest/TEST-*.xml")) + sorted(
-              roots.glob("testPlayStoreUnitTest/TEST-*.xml")
-          )
+          reports = sorted(roots.glob("testDebugUnitTest/TEST-*.xml"))
           if not reports:
               raise SystemExit("::error::No JUnit XML reports were produced.")
 
@@ -209,8 +210,6 @@ jobs:
           path: |
             app/build/reports/tests/testDebugUnitTest/
             app/build/test-results/testDebugUnitTest/
-            app/build/reports/tests/testPlayStoreUnitTest/
-            app/build/test-results/testPlayStoreUnitTest/
             app/build/automix-renders/
           if-no-files-found: ignore
 
